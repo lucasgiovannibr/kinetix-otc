@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html" aria-current="page">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-login-conta-mundo-e-seleção-de-personagem">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</h1>
+<p>Só análise: nenhum código foi alterado. Os achados vêm da leitura do código do OTClient e do Canary local e da comparação com as fontes oficiais: pacotes em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code> e QML em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>. Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-1</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td><code>httpLogin</code> captura <code>self</code> (e não <code>this</code>) na tarefa e nos <code>addEvent</code>; o Lua guarda o objeto em <code>G.loginHttp</code> até a resposta do próprio pedido.</td>
+</tr>
+<tr>
+<td>01-27</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td><code>readErrorCode</code> aceita inteiro, float e texto numérico; qualquer exceção na tarefa vira <code>loginFailed(id, 'Invalid response...', -1)</code>. A parte C++ não tem cobertura offline.</td>
+</tr>
+<tr>
+<td>01-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Sem reenvio em HTTP aberto; certificado e hostname verificados com o <code>cacert.pem</code> procurado no workDir, na pasta do exe, no diretório atual e nos dados empacotados (aviso no log se faltar). <code>http://</code> força HTTP; <code>https://</code> ou porta 443 força HTTPS. Login HTTPS não testado.</td>
+</tr>
+<tr>
+<td>N-1</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td><code>init.lua</code> fica só com o login web local (<code>setUniqueServer</code>); <code>doLogin</code> sempre chama <code>tryHttpLogin</code>; o ramo ProtocolLogin e os testes <code>clientVersion &gt;= 1281</code> saíram.</td>
+</tr>
+<tr>
+<td>01-2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Feito junto, fora da tabela da Fase 1: o id do pedido é crescente (<code>G.lastRequestId + 1</code>).</td>
+</tr>
+<tr>
+<td>01-16</td>
+<td>parcial</td>
+<td>O ramo ProtocolLogin/porta 7171 saiu do <code>entergame.lua</code>; <code>modules/gamelib/protocollogin.lua</code> (sem uso) e o 0x11 continuam (Fase 5).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-2</td>
+<td>refutado</td>
+<td>Já corrigido na Fase 1: <code>entergame.lua</code> usa <code>G.lastRequestId</code> crescente; não há mais <code>math.random(1)</code> nem <code>randomseed</code> por login.</td>
+</tr>
+<tr>
+<td>01-3</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td><code>previewState</code> vem do número <code>world.previewstate</code> do login web. O sufixo ", Preview" vai em <code>characterInfo.worldLabel</code> e <strong>não</strong> em <code>worldName</code>: o <code>worldName</code> é a 1ª linha que o cliente manda ao conectar, e o Canary a compara com <code>SERVER_NAME</code> (<code>parseProxyIdentification</code>). Falta a lista de personagens (<code>characterlist.lua</code>) mostrar <code>worldLabel</code>.</td>
+</tr>
+<tr>
+<td>01-11</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Remember Email grava só a conta. A senha só é gravada com Auto login (extra do projeto); a chave <code>password</code> do <code>g_settings</code> foi apagada e senhas antigas sem Auto login são limpas. Na revisão: <code>EnterGame.reloadCharacterList()</code> recarrega a lista com a senha do login, porque o campo agora fica vazio (criar personagem não quebra mais).</td>
+</tr>
+<tr>
+<td>01-12</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Painel Welcome (<code>LoginWelcomeDialog</code>, 260 px: Login / or / Create New Account, textos do <code>client.en.qm</code>). Aparece quando <code>Services.createAccount</code> existe e não há e-mail lembrado (gatilho <code>ASSUMED(15.40)</code>). Sem tradução de "Welcome" e "or".</td>
+</tr>
+<tr>
+<td>01-21</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Senha com <code>max-length: 29</code>; <code>safeDecrypt</code> única (<code>EnterGame.safeDecrypt</code>); <code>ServerList.load</code> passa <code>server.httpLogin</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-5</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>01-6</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>01-7</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>01-13</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>01-14</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-5</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O pedido do login web leva as chaves oficiais do <code>client.exe</code>: <code>stayloggedin</code> (de <code>G.stayLogged</code>; antes sempre <code>true</code>), <code>clienttype</code> "Client", <code>clientversion</code> "15.40", <code>operatingsystem</code>, <code>assetversion</code> e, quando há, <code>token</code>, <code>emailcode</code>, <code>emailcoderequest</code>, <code>deviceverificationcode</code>, <code>trusteddevicetoken</code> e as chaves <code>loginconfirmation*</code>. O Lua monta o objeto (<code>EnterGame.buildLoginFields</code>) e o C++ (<code>buildLoginBody</code>, <code>httplogin.cpp</code>) junta e-mail, senha e <code>type</code>; saiu a chave <code>authenticatorToken</code>, que não é oficial. Com <code>errorCode</code> ≠ 0, o JSON inteiro vai ao 4º argumento de <code>EnterGame.loginFailed</code>. <code>clienttype</code>, <code>operatingsystem</code> e <code>assetversion</code> levam <code>ASSUMED(15.40)</code>. Site: <code>ClientLoginController</code> aceita as chaves novas sem recusar quem não as manda; <code>stayloggedin</code> faz o <code>sessionkey</code> valer 7 dias (<code>ot.client.session_ttl_stay_logged</code>).</td>
+</tr>
+<tr>
+<td>01-6</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O cliente lê <code>ismale</code> e <code>tutorial</code> do personagem; <code>location</code>, <code>restrictedstore</code> e <code>anticheatprotection</code> do mundo; <code>isreturner</code>, <code>showrewardnews</code>, <code>loginemail</code>, <code>returnernotification</code> e <code>charactertradepayments</code> da sessão; o status <code>frozen</code> é tratado e <code>premiumuntil</code> ausente não quebra mais o login. <code>istournamentworld</code> <strong>não</strong> existe no <code>client.exe</code> 15.40 (procurado em ASCII e UTF-16): saiu do cliente e do site. O site manda <code>restrictedstore=false</code>, <code>session.loginemail</code>, <code>session.charactertradepayments</code> e <code>frozen</code> para conta congelada só na economia (banimento continua <code>suspended</code>).</td>
+</tr>
+<tr>
+<td>01-7</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O <code>0x0A</code> leva o SO oficial (5 Windows e Linux, 6 Mac, <code>ASSUMED(15.40)</code>); o cliente não se apresenta mais pelo SO 10 a 12. Depois do <code>0x17</code> manda uma vez o hello <code>0x32</code> opcode 0 "OTCR"; o Canary responde <code>0x43</code> + <code>0x32</code> opcode 0, marca <code>client.otcr</code> e reenvia o visual OTCR das criaturas já na tela (<code>resendOTCRVisibleData</code>). Extended opcodes mandados antes da liberação (o idioma no <code>onGameStart</code>) esperam numa fila de até 32. <code>setCustomOs(-1)</code> não vira mais 65535 (<code>OsTypes.None = 0</code>). No Canary, <code>Player.isUsingOtClient</code>, <code>isUsingOTCR</code>, <code>BD.isWindowClient</code>, o calendário, o Daily Reward e o Task Board (<code>api.isOtClient</code>) passaram a <code>client.otcr</code>; espectador de livestream só liga o OTCR se o transmissor for OTCR. Ficou: <code>modules/gamelib/protocollogin.lua</code> (sem uso, 01-16) ainda chama <code>g_game.getOs</code>.</td>
+</tr>
+<tr>
+<td>01-13</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Janelas novas pelos QML oficiais (<code>logindialogs.lua</code>/<code>.otui</code>, textos do <code>client.en.qm</code>): Two-Factor Authentication, Two-Factor Email Code Authentication (com Resend), Device Verification Code Required e Login Confirmation (Primary Email, Secondary Email, SMS), com a caixa Trusted Device. O cliente guarda só o <code>trusteddevicetoken</code>, cifrado, por servidor e e-mail; a senha nunca. Banco: migração 67 (<code>account_trusted_devices</code>). Site: <code>TrustedDevices</code>, <code>Models/TrustedDevice</code> (30 dias), <code>TwoFactor::hasPendingEmailCode</code>; os aparelhos confiáveis são esquecidos ao ligar ou desligar a 2FA e ao trocar ou recuperar a senha. <code>LoginDetector::needsDeviceVerification</code> fica desligado por padrão (<code>OT_DEVICE_VERIFICATION</code>). <strong>O site não pede Login Confirmation</strong>: a regra de quando pedir não está em fonte oficial (o cliente já trata a resposta). <code>ASSUMED(15.40)</code>: <code>errorCode</code> 6, a marca <code>deviceverification</code>, <code>session.trusteddevicetoken</code> e a chave <code>sms</code>.</td>
+</tr>
+<tr>
+<td>01-14</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td><strong>Main Character Change</strong>: janela pelo <code>MainCharacterChangeDialog.qml</code> (0xE1 tipo 4, ver 07-6), oferta nova no Canary ("Main Character Change", id 65005, 250 coins, <code>ASSUMED(15.40)</code>) que grava <code>character_options.main</code>. <strong>About</strong>: o botão Info da página Help abre a janela do <code>AboutDialog.qml</code> (TibiaMainDialog 250 px) com os dados deste cliente, sem o copyright da CipSoft nem as licenças do Qt. <strong>Crash Report</strong>: módulo novo <code>client_crashreport</code> mostra o Error Report (<code>CrashReportDialog.qml</code>) quando o <code>crashreport.log</code> cresceu e grava <code>crashreport-&lt;data&gt;.txt</code> na pasta de gravação. <strong>Adiado:</strong> o envio do relatório (o oficial manda a tibia.com; o site local não tem rota). As últimas mensagens de log da sessão que caiu se perdem (o log é recriado a cada abertura).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-17</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>Janela mínima e inicial de 1020 x 650 (<code>clientMinWidth</code>/<code>clientMinHeight</code> do <code>TibiaStyle.qml</code>); fundo só com a imagem (saíram o <code>UIParticles</code> e o laço de efeitos); texto da build em <code>TibiaTextWhite</code>. <strong>Adiado:</strong> a caixa "Please Wait" / "Loading game files" do <code>clientwindow.qml</code>: os arquivos do jogo são lidos de uma vez pelo <code>game_things</code>, sem desenhar a tela no meio; pede carga assíncrona.</td>
+</tr>
+<tr>
+<td>01-18</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>O <code>default_info</code> virou um item só: título "Hint" (<code>hint_area_title</code>) e o texto <code>default_hint</code> do <code>client.en.qm</code>; saíram a dica com o link do github do mehah e a imagem <code>randomhint.png</code>. Tradução pt em <code>data/locales/pt.lua</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-16</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Saíram o 0x11 (<code>parseUpdateNeeded</code>, <code>processUpdateNeeded</code>, <code>onGameUpdateNeeded</code> do <code>characterlist.lua</code>) e o <code>modules/gamelib/protocollogin.lua</code> (no backup). A 7171 do <code>entergame.lua</code> já tinha saído na Fase 1.</td>
+</tr>
+<tr>
+<td>01-22</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>login-e-conta/analise.md</code>: "Connect Using DDoS Protection" existe só como texto no <code>client.en.qm</code>, sem tela no QML extraído; fica fora.</td>
+</tr>
+<tr>
+<td>16-12 (entrada)</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>Confirmado o estado 2 do Daily Reward na lista de personagens (ordem do enum <code>DailyRewardState</code> no <code>client.exe</code>, <code>TibiaDailyRewardStatus.qml</code> e <code>client.en.qm</code>). Os do login, criar conta, criar personagem e escolha de mundo ficam: pedem tráfego oficial.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>Os pacotes binários de entrada no jogo estão certos. Conferi com o <code>.txt</code> oficial os pacotes 0x0A LOGIN, 0x17, 0x16, 0x14 e 0x1F, e os campos e tipos batem. Os problemas estão em três lugares:</p>
+<ul>
+<li><strong>Login web (HTTP/JSON).</strong> Há dois defeitos que podem fechar o cliente:<ul>
+<li>uso de memória já liberada na tarefa assíncrona;</li>
+<li>exceção não tratada quando o JSON traz <code>errorCode</code> que não é número.</li>
+</ul>
+</li>
+</ul>
+<p>Há também falhas menores:
+    - o <code>requestId</code> é sempre 1;
+    - quando o HTTPS falha, o cliente tenta de novo em HTTP aberto;
+    - o certificado não é verificado;
+    - faltam chaves do pedido oficial;
+    - vários campos da resposta são ignorados.
+- <strong>Identificação como OTClient (SO 10/11/12).</strong> Isso faz o Canary ligar extensões fora do protocolo oficial (opcode 0x43 e campos extras).
+- <strong>Janelas oficiais ausentes.</strong> Faltam Welcome, Login Confirmation, 2FA por e-mail, Main Character Change, About e Crash Report.</p>
+<p>Também sobram ramos de versão antiga: login binário pela porta 7171 e opcode 0x11.</p>
+<p>Números da verificação:</p>
+<ul>
+<li><strong>22 confirmados</strong>: um deles com detalhe corrigido (01-7) e outro promovido de "verificar" para confirmado (01-27).</li>
+<li><strong>0 refutados.</strong></li>
+<li><strong>1 incerto</strong>: 01-19.</li>
+<li><strong>4 itens de teste ou suposição</strong>, que procedem.</li>
+<li><strong>1 achado novo</strong>: N-1.</li>
+</ul>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x0A LOGIN (cliente → servidor)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgamesend.cpp:59-113</code></td>
+<td>Ordem e tipos batem com o ramo <code>r1 != 4</code> do <code>.txt</code>. Divergências: SO 10/11/12; texto de versão "1540"; u8 de preview fixo em 0; dado Lua extra opcional dentro do RSA.</td>
+</tr>
+<tr>
+<td>0x0B SECONDARYLOGIN (cliente → servidor)</td>
+<td>falta</td>
+<td>(não existe)</td>
+<td>O Canary também não usa.</td>
+</tr>
+<tr>
+<td>0x0F ENTERWORLD</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:115-120</code></td>
+<td>Só o opcode.</td>
+</tr>
+<tr>
+<td>0x14 QUITGAME</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:122-127</code></td>
+<td>Só o opcode.</td>
+</tr>
+<tr>
+<td>0x0A PENDINGSTATEENTERED (servidor → cliente)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:87-89, 785-789</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0x0B READYFORSECONDARYCONNECTION</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgameparse.cpp:1215-1219</code></td>
+<td>Lê a string16 e a descarta.</td>
+</tr>
+<tr>
+<td>0x0F WORLDENTERED</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:791-799</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0x14 LOGINERROR</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1237-1244</code></td>
+<td>O u8 só é lido se houver bytes, porque o Canary manda o pacote sem ele. O título "Sorry" está certo.</td>
+</tr>
+<tr>
+<td>0x15 LOGINADVICE</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1246-1250</code>; <code>modules/game_interface/gameinterface.lua:408-410</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0x16 LOGINWAIT</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1252-1258</code>; <code>modules/client_entergame/characterlist.lua:502-512</code></td>
+<td>string16 + u8, conferido.</td>
+</tr>
+<tr>
+<td>0x17 LOGINSUCCESS</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:711-746</code></td>
+<td>u32, u16, 3 doubles, 2 bools, string16, u16 e u8, conferido com o <code>.txt</code>.</td>
+</tr>
+<tr>
+<td>0x18 SESSIONENDINFORMATION</td>
+<td>parcial</td>
+<td><code>src/client/protocolgameparse.cpp:1260-1264</code>; <code>modules/client_entergame/characterlist.lua:524-527</code></td>
+<td>O motivo é ignorado.</td>
+</tr>
+<tr>
+<td>0x1F LOGINCHALLENGE</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1269-1277</code></td>
+<td>Funciona, mas o pulo fixo de 1 byte depende do enquadramento do Canary.</td>
+</tr>
+<tr>
+<td>0x11 UpdateNeeded</td>
+<td>com erro</td>
+<td><code>src/client/protocolcodes.h:52</code>; <code>src/client/protocolgameparse.cpp:99-101</code></td>
+<td>Não existe na lista oficial.</td>
+</tr>
+<tr>
+<td>Login web (HTTP/JSON)</td>
+<td>com erro</td>
+<td><code>src/framework/net/httplogin.cpp:220-498</code>; <code>modules/client_entergame/entergame.lua:625-799</code></td>
+<td>Ver os achados 01-1 a 01-6 e 01-27.</td>
+</tr>
+<tr>
+<td>Criação de conta e de personagem (web)</td>
+<td>completo</td>
+<td><code>modules/client_entergame/createAccount.lua</code>, <code>modules/client_entergame/createcharacter.lua</code></td>
+<td>Chaves oficiais; ainda há suposições ASSUMED(15.40) abertas.</td>
+</tr>
+<tr>
+<td>Tela de login (<code>gamewindow.qml</code> loginMask)</td>
+<td>parcial</td>
+<td><code>modules/client_entergame/entergame.otui</code>, <code>entergame.lua</code></td>
+<td>Senha sem o limite de 29 caracteres. Extras: Auto login, Server/Port/HTTP. Remember Email também grava a senha.</td>
+</tr>
+<tr>
+<td>Painel Welcome (<code>showCreateAccountOption</code>)</td>
+<td>falta</td>
+<td>(não existe)</td>
+<td><code>gamewindow.qml:464-530</code></td>
+</tr>
+<tr>
+<td>Barra inferior (Hint, Calendário, Boosted)</td>
+<td>parcial</td>
+<td><code>modules/client_bottommenu/bottommenu.lua:26-40</code></td>
+<td>A dica não é a oficial.</td>
+</tr>
+<tr>
+<td><code>CharacterSelection.qml</code></td>
+<td>completo</td>
+<td><code>characterlist.otui/.lua</code></td>
+<td>Só testado offline.</td>
+</tr>
+<tr>
+<td><code>WorldSelection.qml</code></td>
+<td>completo</td>
+<td><code>worldselection.lua/.otui</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>CreateAccountDialog.qml</code></td>
+<td>parcial</td>
+<td><code>createAccount.lua/.otui</code></td>
+<td>Sem o estágio RecaptchaV2.</td>
+</tr>
+<tr>
+<td><code>CreateCharacterDialog.qml</code></td>
+<td>parcial</td>
+<td><code>createcharacter.lua/.otui</code></td>
+<td>Play Tutorial fixo em "No".</td>
+</tr>
+<tr>
+<td><code>VocationSelectionPopup.qml</code></td>
+<td>verificar</td>
+<td><code>modules/game_tutorial/</code></td>
+<td>Ver na auditoria do tutorial.</td>
+</tr>
+<tr>
+<td><code>TwoFactorTextEnterDialog.qml</code></td>
+<td>parcial</td>
+<td><code>entergame.lua:994-1034</code></td>
+<td>Só o token do app.</td>
+</tr>
+<tr>
+<td><code>LoginConfirmationCodeEnterDialog.qml</code></td>
+<td>falta</td>
+<td>(não existe)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>CloudflareChallengeDialog.qml</code></td>
+<td>falta</td>
+<td>(não existe)</td>
+<td>Não se aplica: exige navegador embutido.</td>
+</tr>
+<tr>
+<td><code>massloginwidget.qml</code></td>
+<td>falta</td>
+<td>(não existe)</td>
+<td>Ferramenta interna da CipSoft; não se aplica.</td>
+</tr>
+<tr>
+<td><code>NewsDialog.qml</code> (Compendium)</td>
+<td>verificar</td>
+<td><code>modules/game_compendium/</code></td>
+<td>Ver em outra área.</td>
+</tr>
+<tr>
+<td><code>WaitDialog.qml</code></td>
+<td>completo</td>
+<td><code>waitinglist.otui</code>; <code>characterlist.lua:438-512</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>AboutDialog.qml</code></td>
+<td>falta</td>
+<td>(não existe)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>CrashReportDialog.qml</code></td>
+<td>falta</td>
+<td>Só o crash handler em C++</td>
+<td></td>
+</tr>
+<tr>
+<td><code>MainCharacterChangeDialog.qml</code></td>
+<td>falta</td>
+<td>(não existe)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clientwindow.qml</code></td>
+<td>parcial</td>
+<td><code>modules/startup/startup.lua:16</code>, <code>modules/client_background/</code></td>
+<td>Altura mínima 644 em vez de 650; sem a caixa "Please Wait".</td>
+</tr>
+<tr>
+<td>Lista de servidores (<code>client_serverlist</code>, <code>Servers_init</code>)</td>
+<td>verificar</td>
+<td><code>modules/client_serverlist/serverlist.lua</code>, <code>init.lua:68-95</code></td>
+<td>Não existe no oficial. Ver N-1.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01-1</td>
+<td>erro</td>
+<td>LoginHttp usa <code>this</code> cru na tarefa assíncrona: pode usar memória já liberada <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>n/a (robustez)</td>
+<td><code>src/framework/net/httplogin.cpp:225-277</code>; <code>modules/client_entergame/entergame.lua:685-686</code>; <code>src/framework/luafunctions.cpp:210-212</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-27</td>
+<td>erro</td>
+<td><code>errorCode</code> que não é inteiro lança exceção na thread do pool e fecha o cliente <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>src/framework/net/httplogin.cpp:476-479</code>; <code>src/framework/util/BS_thread_pool.hpp:937</code></td>
+<td>média</td>
+<td>P</td>
+<td>sim (gatilho)</td>
+</tr>
+<tr>
+<td>01-4</td>
+<td>erro</td>
+<td>Se o HTTPS falha, a senha é reenviada em HTTP aberto; o certificado não é verificado <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>O oficial usa só HTTPS</td>
+<td><code>src/framework/net/httplogin.cpp:228-234, 383-385</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-2</td>
+<td>erro</td>
+<td><code>requestId = math.random(1)</code> vale sempre 1, e <code>randomseed</code> é refeito a cada login <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong> <strong>[Fase 2: refutado, já feito na Fase 1]</strong></td>
+<td>n/a</td>
+<td><code>modules/client_entergame/entergame.lua:682-683</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-11</td>
+<td>divergente</td>
+<td>"Remember Email" grava também a senha (cifra reversível) <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>gamewindow.qml</code> (<code>remember_email</code>)</td>
+<td><code>modules/client_entergame/entergame.lua:169-180, 312-331</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-5</td>
+<td>divergente</td>
+<td>O pedido de login web não leva <code>clienttype</code>, <code>clientversion</code>, <code>operatingsystem</code> e <code>assetversion</code>; <code>stayloggedin</code> vai sempre <code>true</code> <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>docs/funcionalidades/login-e-conta/analise.md</code> 2.2 (chaves do client.exe)</td>
+<td><code>src/framework/net/httplogin.cpp:387-397, 432-441</code></td>
+<td>média</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-6</td>
+<td>falta</td>
+<td>Campos da resposta ignorados: <code>tutorial</code>, <code>isreturner</code>, <code>charactertradepayments</code>, <code>showrewardnews</code>, <code>location</code>, <code>ismale</code> etc. <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>analise.md</code> 2.2</td>
+<td><code>modules/client_entergame/entergame.lua:725-786</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-7</td>
+<td>divergente</td>
+<td>SO 10/11/12 liga no Canary o 0x43, <code>isOTCR</code> e campos extras <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>0x0A_LOGIN.txt</code> r1; lista oficial sem 0x43</td>
+<td><code>src/client/game.cpp:1752-1764</code>; <code>src/client/const.h:27-33</code>; <code>src/client/protocolgameparse.cpp:6662-6674</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-3</td>
+<td>erro</td>
+<td><code>previewState</code> lido de <code>world.previewstate</code> (campo que não existe): o sufixo ", Preview" nunca aparece <strong>[Fase 2: parcial, feito em 2026-12-18 (offline)]</strong></td>
+<td><code>analise.md</code> 2.2 (<code>previewstate</code>)</td>
+<td><code>modules/client_entergame/entergame.lua:731, 755, 196</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-8</td>
+<td>divergente</td>
+<td>0x0A envia o texto de versão "1540" e o u8 de preview fixo em 0</td>
+<td><code>0x0A_LOGIN.txt</code> r4/r6</td>
+<td><code>src/client/protocolgamesend.cpp:69-73</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-9</td>
+<td>existe sem uso</td>
+<td>0x0B é lido e descartado; o 0x0B SECONDARYLOGIN não existe</td>
+<td><code>0x0B_READYFORSECONDARYCONNECTION.txt</code>, <code>0x0B_SECONDARYLOGIN.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:1215-1219</code></td>
+<td>baixa</td>
+<td>G</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-10</td>
+<td>falta</td>
+<td>0x18: o motivo é ignorado</td>
+<td><code>0x18_SESSIONENDINFORMATION.txt</code> (u8)</td>
+<td><code>modules/client_entergame/characterlist.lua:524-527</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-12</td>
+<td>falta</td>
+<td>Não há o painel Welcome (Login / or / Create Account) <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>gamewindow.qml:464-530</code></td>
+<td><code>modules/client_entergame/entergame.otui</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-13</td>
+<td>falta</td>
+<td>Não há Login Confirmation nem 2FA por e-mail ou Trusted Device <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>LoginConfirmationCodeEnterDialog.qml</code>, <code>TwoFactorTextEnterDialog.qml</code></td>
+<td><code>modules/client_entergame/entergame.lua:110-131, 994-1034</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-14</td>
+<td>falta</td>
+<td>Faltam Main Character Change, About e Crash Report <strong>[Fase 3, parte 2: parcial: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>MainCharacterChangeDialog.qml</code>, <code>AboutDialog.qml</code>, <code>CrashReportDialog.qml</code></td>
+<td>grep sem resultado em <code>modules</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-15</td>
+<td>divergente</td>
+<td>Sem o estágio RecaptchaV2; Play Tutorial fixo em "No"</td>
+<td><code>CreateAccountDialog.qml</code>, <code>CreateCharacterDialog.qml</code></td>
+<td><code>createAccount.lua:3</code>; <code>createcharacter.lua:198-201</code></td>
+<td>baixa</td>
+<td>G</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>01-16</td>
+<td>melhoria</td>
+<td>Restos de versão antiga: <code>clientVersion &gt;= 1281</code>, porta 7171 com ProtocolLogin, 0x11 UpdateNeeded <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>Lista oficial sem 0x11; <code>docs/referencia/versao-unica.md</code></td>
+<td><code>modules/client_entergame/entergame.lua:822, 841-880</code>; <code>modules/client_assets/client_assets.lua:1477</code>; <code>src/client/protocolcodes.h:52</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-17</td>
+<td>divergente</td>
+<td>Janela: mínimo 1020x644 (oficial 1020x650), sem a caixa "Please Wait" e com partículas no fundo <strong>[Fase 4: parcial: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>TibiaStyle.qml:241-242</code>; <code>clientwindow.qml</code></td>
+<td><code>modules/startup/startup.lua:16</code>; <code>modules/client_background/background.lua</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-18</td>
+<td>divergente</td>
+<td>A dica da tela inicial é um texto próprio com link para a wiki do mehah <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>gamewindow.qml</code> (<code>hint_area_title</code>, <code>default_hint</code>)</td>
+<td><code>modules/client_bottommenu/bottommenu.lua:28-38</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-20</td>
+<td>melhoria</td>
+<td><code>skipBytes(1)</code> fixo no 0x1F; o loadBox é recriado à toa; o <code>assert</code> do RSA some no build Release</td>
+<td><code>0x1F_LOGINCHALLENGE.txt</code> (só u32 e u8)</td>
+<td><code>src/client/protocolgameparse.cpp:1269-1277</code>; <code>src/client/protocolgamesend.cpp:99-101</code>; <code>entergame.lua:706-718</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-21</td>
+<td>melhoria</td>
+<td>Senha sem limite de 29 caracteres; <code>safeDecrypt</code> duplicada; <code>ServerList.load</code> usa a global <code>httpLogin</code>, que não existe <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>TibiaStyle.qml:244</code> (<code>passwordLength: 29</code>)</td>
+<td><code>modules/client_entergame/entergame.otui:53-58</code>; <code>modules/client_serverlist/serverlist.lua:3, 48-51</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>01-22</td>
+<td>divergente</td>
+<td><code>analise.md</code> cita "Connect Using DDoS Protection", que não existe em <code>CharacterSelection.qml</code> <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>grep "ddos" em <code>CharacterSelection.qml</code>: nada</td>
+<td><code>docs/funcionalidades/login-e-conta/analise.md:121</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>N-1</td>
+<td>erro (NOVO)</td>
+<td>Na primeira execução, a porta padrão 7171 e o exemplo <code>ip.net</code> do <code>Servers_init</code> levam ao login binário (ProtocolLogin), que não existe na 15.40 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>15.40 só tem login web</td>
+<td><code>modules/client_entergame/entergame.lua:290-292, 337-345, 841</code>; <code>init.lua:68-95</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Correções aos detalhes do auditor:</p>
+<ul>
+<li><strong>01-7.</strong> O auditor disse que a string de shader de item vai "sem condição". No Canary, <code>protocolgame.cpp:~792-794</code>, ela vai com a condição <code>isOTCR</code>, mas sem conferir se a feature <code>GameItemShader</code> (101) está ligada. Hoje a lista <code>OTCRFeatures</code> do <code>config.lua</code> (linhas 693-702) liga a 101, e o OTC lê a string. Se alguém tirar a 101 dessa lista, o servidor continua mandando a string, o OTC deixa de lê-la e os pacotes de item se desalinham.</li>
+<li><strong>01-21.</strong> <code>ServerList.load</code> é chamado em <code>serverlist.lua:34</code>. A global <code>httpLogin</code> vale <code>nil</code>, e por isso todo servidor carregado fica com HTTP = false.</li>
+<li><strong>01-27.</strong> Foi promovido de "verificar" para confirmado. O worker do BS::thread_pool 4.1 chama <code>task()</code> sem try/catch (<code>BS_thread_pool.hpp:937</code>). Uma exceção que escapa da tarefa derruba o processo (<code>std::terminate</code>).</li>
+</ul>
+<h3 id="detalhe-dos-achados-mais-graves">Detalhe dos achados mais graves</h3>
+<p><strong>01-1 (alta).</strong> <code>LoginHttp::httpLogin</code> agenda a tarefa no <code>g_asyncDispatcher</code> capturando <code>[this]</code> e, depois, outra no <code>g_dispatcher</code>, também com <code>[this]</code>. Nenhuma delas guarda o <code>shared_ptr</code>. No Lua, o objeto é local (<code>local http = LoginHttp.create()</code>) e fica sem referência assim que <code>tryHttpLogin</code> retorna. Se o coletor de lixo rodar antes da resposta (servidor lento, ou HTTPS que dá timeout e cai no HTTP), a tarefa grava em <code>errorMessage</code>, <code>session</code> e <code>characters</code> de um objeto já liberado. Ela lê até o próprio <code>cancelled</code>, que é membro do objeto. <code>cancel()</code> existe (<code>httplogin.h:54</code>), mas não está exposto ao Lua.</p>
+<p>Correção: capturar <code>self = static_self_cast&lt;LoginHttp&gt;()</code> nas duas lambdas, ou guardar o objeto em <code>G.loginHttp</code>. Também expor <code>cancel</code> ao Lua e chamá-lo no Cancel do loadBox.</p>
+<p><strong>01-27 (média).</strong> Se o site mandar <code>errorCode</code> como texto ou <code>null</code>, <code>responseJson["errorCode"].get&lt;int&gt;()</code> lança <code>type_error</code> fora de try. Como a tarefa roda na thread do pool, o cliente fecha. O gatilho depende do servidor web, mas o efeito é um fechamento sem mensagem.</p>
+<p>Correção: usar <code>value("errorCode", 0)</code> com <code>is_number_integer()</code>, ou envolver o parse em try.</p>
+<p><strong>01-4 (média).</strong> Com a caixa HTTP desmarcada, a falha do HTTPS (ou um status diferente de 200) repete o pedido em HTTP aberto, no mesmo host e na mesma porta, com e-mail, senha e token. Além disso, <code>enable_server_certificate_verification(false)</code> e <code>enable_server_hostname_verification(false)</code> deixam o HTTPS aberto a interceptação.</p>
+<p>Correção: só cair no HTTP quando a caixa estiver marcada, e ligar a verificação usando o <code>cacert.pem</code> que já é carregado.</p>
+<p><strong>01-2 (média).</strong> <code>math.random(1)</code> devolve sempre 1. Uma resposta atrasada de um pedido cancelado é aceita pelo pedido seguinte, que pode abrir a lista ou o erro de outra tentativa. Além disso, <code>math.randomseed(os.time())</code> reinicia o gerador global a cada login.</p>
+<p>Correção: usar um contador crescente.</p>
+<p><strong>01-11 (média).</strong> O oficial guarda só o e-mail. O OTC grava conta e senha com <code>g_crypt.encrypt</code> em <code>g_settings</code> e na lista de servidores. A cifra depende só da máquina, então pode ser desfeita por quem tem acesso ao PC.</p>
+<p>Correção: guardar só o e-mail. A senha fica apenas para o Auto login, que não é oficial, e com aviso.</p>
+<p><strong>01-5, 01-6 (média, dependem do servidor).</strong> Correção: acrescentar ao pedido as chaves oficiais e mandar <code>stayloggedin</code> a partir de <code>G.stayLogged</code>. Na resposta, ler pelo menos estes campos:</p>
+<ul>
+<li><code>tutorial</code> e <code>ismale</code>, do personagem;</li>
+<li><code>charactertradepayments</code>, que abre o diálogo do Character Auction;</li>
+<li><code>isreturner</code> e <code>showrewardnews</code>, da sessão;</li>
+<li><code>restrictedstore</code> e <code>istournamentworld</code>, do mundo (na Fase 3, parte 2, viu-se que <code>istournamentworld</code> não existe no <code>client.exe</code> 15.40; só <code>restrictedstore</code> foi feito).</li>
+</ul>
+<p>Antes, conferir o que o site local manda.</p>
+<p><strong>01-7 (média, depende do servidor).</strong> Decisão de projeto. Uma opção é ficar com o protocolo oficial puro: SO oficial, sem 0x43 e sem campos extras. Isso exige também ajustar o Canary, porque <code>operatingSystem &lt;= CLIENTOS_OTCLIENT_MAC</code> define o checksum por sequência (<code>protocolgame.cpp:1286</code>). A outra opção é manter as extensões e documentar cada campo extra e a lista de features de que ele depende.</p>
+<p><strong>N-1 (média, NOVO).</strong> Na primeira execução, sem <code>host</code> e <code>port</code> salvos, a porta padrão é 7171 (<code>entergame.lua:290-292</code>). O <code>Servers_init</code> tem duas entradas, e o servidor padrão vem de <code>next(Servers_init)</code>, cuja ordem não é definida. Se sair o exemplo <code>ip.net</code> (porta 7171, <code>httpLogin = false</code>), <code>doLogin</code> usa o <code>ProtocolLogin</code> binário, que não existe na 15.40.</p>
+<p>Correção: remover o exemplo <code>ip.net</code>, fixar a porta padrão do login web e apagar o ramo 7171/ProtocolLogin (junto com 01-16).</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>01-19: um segundo 0x16 abre outra janela de espera sem fechar a primeira.</strong> O código de <code>onLoginWait</code> (<code>modules/client_entergame/characterlist.lua:502-512</code>) de fato não confere se já existe uma janela. Mas o Canary manda um 0x16 e desconecta, e o novo login só sai depois que <code>resendWait</code> destrói a janela. O cenário exige dois 0x16 na mesma conexão. Falta saber se o servidor oficial faz isso. Para proteger, basta destruir a janela e os eventos anteriores no início de <code>onLoginWait</code>.</li>
+<li><strong>01-8 (parte oficial).</strong> Falta saber qual é exatamente o texto de versão (r4) e o valor de r6 no oficial. Precisa de captura de tráfego real ou de seguir a função <code>addr_140653ff0</code>.</li>
+<li><strong>01-9 e 01-10.</strong> Falta saber o que o oficial faz com a segunda conexão e qual mensagem mostra para cada motivo do 0x18. As funções <code>addr_14066d840</code>, <code>addr_140684230</code> e quem lê o campo <code>+0x18</code> ainda não foram decompiladas.</li>
+<li><strong><code>data/images/background.png</code> é o <code>title.jpg</code> do rcc?</strong> Falta comparar pixel a pixel.</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum achado foi refutado. O único detalhe errado, a string de shader enviada "sem condição", foi corrigido na seção 3 (01-7).</p>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>01-23.</strong> Roteiro completo de <code>docs/funcionalidades/login-e-conta/roteiro-teste.md</code> com o site e o Canary: Login, Select Character, Create Character e Start Your Journey. Até agora só a suíte offline <code>charlist</code> foi rodada.</li>
+<li><strong>01-24.</strong> Fila 0x16 (WaitDialog e reenvio), erro 0x14 "Sorry" e aviso 0x15 com o servidor real.</li>
+<li><strong>01-25.</strong> Aviso de Caps Lock no Linux e no macOS: não foi compilado nem testado.</li>
+<li><strong>01-26.</strong> Suposições ASSUMED(15.40) abertas:<ul>
+<li><code>Type</code>/<code>type</code> do checkpassword;</li>
+<li>valores de <code>OperatingSystem</code>;</li>
+<li>login automático depois de criar conta;</li>
+<li>serviço fechado;</li>
+<li>resposta do createCharacter;</li>
+<li><code>dailyrewardstate 2</code>;</li>
+<li>texto de mundo sem BattlEye.</li>
+</ul>
+</li>
+</ul>
+<p>Confirmar com o Ghidra ou com tráfego real.
+- <strong>Depois de corrigir 01-1, 01-2 e 01-27:</strong>
+    - login com o servidor web lento (Cancel e nova tentativa);
+    - resposta com <code>errorCode</code> em texto;
+    - HTTPS indisponível com a caixa HTTP desmarcada.
+- <strong>Depois de corrigir N-1 e 01-16:</strong> primeira execução com <code>config.otml</code> vazio deve cair no login web.</p></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/01-login-conta.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

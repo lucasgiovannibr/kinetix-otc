@@ -156,6 +156,15 @@ Pedem o `canary.exe` e o `otclient.exe` de 2026-12-15 ou mais novos (instalados 
 Testes: `tools/run_lua_tests.ps1 -Suite locker` (cliente) e `tests/unit/players/player_depot_retrieve_test.cpp` (Canary, 8 casos).
 Originais do servidor: `D:\OT SERVER\backup\locker-retirada-e-lupa-2026-12-15` , `locker-etapa2-2026-12-15` e `locker-limites-2026-12-15`.
 
+### Fase 4 da auditoria (2026-12-18)
+- Cores do Search Locker pelos tokens: categorias alternadas pela posição (`$tableview-item-background`/`-alternate-background`),
+  escolhida `$tableview-selection` com texto `$text-textfield-selected`; nome sem estoque desativado (Disabled `#707070`);
+  1H/2H no texto de botão (`$font-small-dialog`/`$font-small-disabled`); borda ativa `$color-white4`. Nenhuma cor nova.
+- "Retrieve Items" do Stash e do Search Locker usa a janela única de quantidade no modo `retrieve` (texto
+  `selectamount_set_desired_number`), com Shift ×10, Ctrl ×100 e dígitos em 500 ms (SelectObjectAmountDialog.qml).
+- Stash: "Weapons: Axes" e destaque do maior valor em `PositiveTooltip` (`#3C9921`, StashDialog.qml); antes `#0f8c0f`.
+- Suíte offline `fase4_interface_inventario_depot` (rodada em 2026-12-18: 33 casos, sem falha; a suíte `locker` também passou com as categorias por `setChecked`). Nada em jogo.
+
 ## 7. Pontos em aberto
 - Se o oficial deixa abrir o locker na diagonal e o que mostra nesse caso (manual: "in front of any free locker").
 - Se a lupa aparece também numa mochila dentro do depot (o Canary manda 1) e no Depot Chest aberto.

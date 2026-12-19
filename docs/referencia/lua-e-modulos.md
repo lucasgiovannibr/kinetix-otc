@@ -103,7 +103,7 @@ Há cache de "evento inexistente" no C++. `connect` já o invalida; se atribuir 
 
 **corelib**: `globals.lua` (`scheduleEvent`, `addEvent`, `cycleEvent`, `removeEvent`), `util.lua` (`connect`, `signalcall`, `tr`), extensões `table`/`string`/`math`, `json`, `http`, `settings` (`g_settings`), `keybind`, `keyboard`, `mouse`, `struct`, `base64`, `objectpool`, `ui/` (classes de widgets: janelas, miniwindow, combobox, scroll, tabela, tooltip, menus...).
 
-**gamelib**: `const`, `game`, `creature`, `player`, `thing`, `tile`, `position`, `items`, `spells`, `market`, `textmessages`, `protocol`, `protocollogin`, `protocolgame` (opcodes).
+**gamelib**: `const`, `game`, `creature`, `player`, `thing`, `tile`, `position`, `items`, `spells`, `market`, `textmessages`, `protocol`, `protocolgame` (opcodes).
 
 ## Singletons expostos
 

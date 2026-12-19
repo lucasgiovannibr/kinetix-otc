@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html" aria-current="page">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-store-character-auction-transferência-de-coins-hireling">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</h1>
+<p>Só análise: nenhum código foi alterado. Conferido por leitura do código do OTClient, dos pacotes oficiais
+(<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>), do decompilado, dos QML oficiais
+(<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>) e do Canary local (só leitura).
+Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>07-1</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xFB não lê mais os 2 bytes do fim.</td>
+</tr>
+<tr>
+<td>07-2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xF2 lê só o bool e chama <code>onStoreBalanceUpdating</code>; o 0xDF seguinte deixa de ser engolido.</td>
+</tr>
+<tr>
+<td>07-31</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xDF grava os saldos 90/91/92 e chama <code>onParseStoreGetCoin</code>, então a Store volta a saber o saldo. Precisa de novo teste em jogo.</td>
+</tr>
+<tr>
+<td>07-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Bundle lido como u16 n × {string16, Visual} no produto e na Home; a Store mostra o bloco "Bundle Contents:" (legenda <code>ASSUMED(15.40)</code>, texto do <code>qsTrId</code> não extraído).</td>
+</tr>
+<tr>
+<td>07-5</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Banners: string16, u8 tipo e 1/3 u8, 2 string16 + string16, 4 u32 oferta, 5 string16, e os 2 u8 do fim. Só o tipo 4 abre oferta; o clique dos tipos 1, 2, 3 e 5 não faz nada (<code>ASSUMED(15.40)</code>).</td>
+</tr>
+<tr>
+<td>07-11</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Gift (0xEF): string16 e u32; o valor não é mais cortado em 16 bits.</td>
+</tr>
+<tr>
+<td>07-3</td>
+<td>adiado: depende do Canary</td>
+<td>A Home continua no layout próprio do Canary (o oficial usa o dos produtos); só ganhou a leitura do bundle. Fase 3.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>07-3</td>
+<td>fora das partes 1 e 2 da Fase 3 (pendente)</td>
+<td>Não entrou em nenhuma das duas partes.</td>
+</tr>
+<tr>
+<td>07-6</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>07-7</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>07-8</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>07-9</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>07-10</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>07-14</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>07-15</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>07-3</td>
+<td>fora das partes 1 e 2 da Fase 3 (pendente)</td>
+<td>Home do 0xFC no layout dos produtos: não entrou em nenhuma das duas partes; continua o layout próprio do Canary.</td>
+</tr>
+<tr>
+<td>07-6</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O 0xE1 é lido inteiro (<code>14066f4e0</code>): u32, bool, u8 tipo; tipo 2 bool + u8 n × {string16, bool, bool, u8} + 5 bools; tipo 4 u8 n × {3 string16, u16}; tipo 6 string16. Vai a <code>g_game.onRequestPurchaseData(offerId, flag, type, dados)</code>. Tipo 2 abre o Character World Transfer, tipo 4 o Main Character Change, tipo 6 o texto com Buy Now. No Canary, <code>sendRequestPurchaseData</code> (<code>gamestore/senders.lua</code>) grava o layout oficial. <code>ASSUMED(15.40)</code>: o bool depois do id, a ordem das 5 condições e dos tipos de PvP, o diálogo do tipo 6 (não está no QML).</td>
+</tr>
+<tr>
+<td>07-7</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Details do histórico manda 0xC9 (u32) e a janela (<code>MarketCoinTransactionDetails.qml</code>) abre em "Loading Data"; o 0xCB preenche, e um 0xE0 fecha. O extended opcode 225 saiu. Canary: <code>parseGetTransactionDetails</code> (recvbyte 201) consulta <code>store_history</code> e <code>store_history_market</code> e responde com <code>sendTransactionDetails</code>; os pedidos de diálogo (0xC9, 0xE9, 0xEC) ficam fora do <code>isUIExhausted</code>.</td>
+</tr>
+<tr>
+<td>07-8</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O cliente lê e mostra as duas formas do 0xCB (forma 1: 6 linhas, History e tabela 560×150), com os textos <code>transaction_details_*</code>. O Canary manda só a forma 0: o banco não guarda as partes de uma oferta de coins vendida aos poucos. A forma 1 só foi testada offline. <code>ASSUMED(15.40)</code>: moeda 1 = Tibia Coins, valores em módulo.</td>
+</tr>
+<tr>
+<td>07-9</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>A troca de nome do hireling saiu do Configure: é comprada pelo Buy; o servidor escolhe o hireling (modal com mais de um) e manda 0xDB (u32 oferta, u32 hireling, <code>ASSUMED(15.40)</code>); o cliente abre "Hireling Name Change" e o Ok manda 0xEC (string, u32, u32). O Canary (<code>parseSetHirelingName</code>, recvbyte 236) confere compra pendente, dono, lâmpada e nome, e só então cobra, renomeia e responde 0xFE; escolha cancelada ou hireling fora da lâmpada responde 0xE0.</td>
+</tr>
+<tr>
+<td>07-10</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Constantes: <code>ClientGetOfferDescription</code> (0xE8), <code>ClientStoreEvent</code> (0xE9); em <code>protocol.lua</code>, <code>ClientExivaRestrictions</code> (0xCA) e <code>ClientInspectPlayer</code> (0xCE). O 0xE9 segue o <code>140686700</code>: evento 0 com u32 <strong>só no diálogo tipo 2</strong>, 1 com string, 2 com u8, 3 com u32 <strong>só no tipo 6</strong>; o Canary (<code>parseStoreEvent</code>) decide pelo diálogo pendente (<code>GameStore.getPendingDialogType</code>) e só cobra na resposta. Oferta sem descrição manda 0xE8 uma vez por sessão. <strong>Falta:</strong> no Canary, <code>shouldDispatchRecvbyteModuleForProfile</code> (<code>protocolgame.cpp:189-191</code>) não deixa o 0xE8 chegar ao Lua no perfil 15.40, então a resposta 0xEA não sai. <code>ASSUMED(15.40)</code>: significado de cada evento e a escolha do personagem no tipo 4 (evento 1 com nome ou evento 2 com u8).</td>
+</tr>
+<tr>
+<td>07-14</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Janela Character World Transfer em 2 passos (<code>CharacterWorldTransferDialog.qml</code>, textos <code>characterworldtransfer_*</code>, ícones yes/no do rcc). Canary: oferta "Character World Transfer" (id 65004, 750 coins, <code>ASSUMED(15.40)</code>), <code>processWorldTransferPurchase</code> manda o 0xE1 tipo 2 com as condições reais e lista de mundos vazia (o servidor tem um mundo só): Next fica desligado e nada é cobrado. A transferência real não existe no Canary.</td>
+</tr>
+<tr>
+<td>07-15</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O site monta <code>session.charactertradepayments</code> com os leilões de <code>character_auctions</code> em status 2 (aguardando pagamento) que a conta venceu e cujo prazo não passou (<code>name</code>, <code>dueamount</code> = lance atual, <code>duetimestamp</code> = <code>payment_due_at</code>); sem tabela nova. O cliente abre "Character Auction Won" (<code>CharacterTradeDuePaymentDialog.qml</code>, 450 px) depois da lista de personagens; "Remind Me Later" silencia aquela mesma lista. <code>ASSUMED(15.40)</code>: formatos de data e número e o alcance do silêncio.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>07-16</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>game_shop</code> saiu do <code>interface.otmod</code> e a pasta foi para o backup; o extended opcode 201 não é mais mandado no login. Não foi migrado (decisão do usuário).</td>
+</tr>
+<tr>
+<td>07-25</td>
+<td>parcial: marcado em 2026-12-18</td>
+<td>O <code>.txt</code> confirma as cores do Visual do <code>0x80</code>, não os argumentos de addons e de id do item; o código ganhou <code>ASSUMED(15.40)</code> com a fonte.</td>
+</tr>
+<tr>
+<td>07-26</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>store/analise.md</code> e <code>character-auction/plano.md</code> atualizados.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>A Store (<code>modules/game_store</code>) cobre o fluxo principal: categorias, Home com banners, ofertas, busca, compra
+com coins ou Cosmetic Tokens, Gift, History, Try On, Hireling, deeplink <code>0xA8</code> e selos <code>0x19</code>. O visual segue os
+QML 15.40.</p>
+<p>O ponto fraco é o protocolo. Vários leitores em C++ só funcionam com o formato exato que o Canary manda hoje:</p>
+<ul>
+<li><code>0xFB</code> (categorias) lê 2 bytes a mais; hoje engole o <code>0xF2 00</code> que o Canary manda em seguida.</li>
+<li><code>0xF2</code> lê 14 bytes a mais (o <code>0xDF</code> inteiro). Resultado: <strong>com o Canary, o saldo de coins nunca é gravado
+  no jogador</strong> (nem normal, nem transferível, nem reservado do Character Auction).</li>
+<li><code>0xFC</code> na Home usa um layout próprio; a lista do pacote (bundle) e os banners são lidos errado fora dos casos
+  que o Canary usa.</li>
+<li><code>0xE1</code> lê só o cabeçalho.</li>
+</ul>
+<p>Faltam por inteiro: Transaction Details oficial (<code>0xC9</code>/<code>0xCB</code>), troca de nome do hireling (<code>0xDB</code>/<code>0xEC</code>),
+<code>0xE9</code>, <code>0xE8</code> (pedido de descrição), janela de Character World Transfer e aviso de pagamento pendente do
+Character Auction.</p>
+<p>Números da verificação: <strong>29 confirmados</strong>, <strong>0 refutados</strong>, <strong>1 incerto</strong>, <strong>1 novo</strong> (07-31).</p>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x19 STOREBUTTONINDICATORS (S→C): bool, bool</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:802-808</code></td>
+<td>Conferido. Posição dos selos é ASSUMED(15.40).</td>
+</tr>
+<tr>
+<td>0xA8 SETSTOREBUTTONDEEPLINK (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:810-842</code></td>
+<td>Conferido: mesma estrutura dos banners e do 0xFB. Em jogo só o tipo 4.</td>
+</tr>
+<tr>
+<td>0xCB TRANSACTIONDETAILS (S→C)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:204</code> (Unused), sem <code>case</code></td>
+<td>Janela usa extended opcode 225 próprio.</td>
+</tr>
+<tr>
+<td>0xDB HIRELING_NAMECHANGE (S→C): u32, u32</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:220</code> (Unused)</td>
+<td>Canary também não envia.</td>
+</tr>
+<tr>
+<td>0xDF CREDITBALANCE (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:947-964</code></td>
+<td>Leitor certo, mas nunca roda com o Canary: é engolido pelo 0xF2 (07-2).</td>
+</tr>
+<tr>
+<td>0xE0 STOREERROR (S→C): u8, str</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1185-1191</code></td>
+<td>Tipo ignorado no Lua (07-24).</td>
+</tr>
+<tr>
+<td>0xE1 REQUESTPURCHASEDATA (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:856-861</code></td>
+<td>Lê só u32, bool, u8; tipos 2, 4 e 6 desalinham (07-6).</td>
+</tr>
+<tr>
+<td>0xEA OFFERDESCRIPTION (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp</code> (GameServerSendShowDescription)</td>
+<td>Não reconferido em detalhe.</td>
+</tr>
+<tr>
+<td>0xF2 UPDATINGSHOPBALANCE (S→C): só bool</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:966-979</code></td>
+<td>Com bool 1 lê mais 14 bytes (07-2).</td>
+</tr>
+<tr>
+<td>0xFB STORECATEGORIES (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:899-919</code></td>
+<td>2 <code>getU8</code> a mais no fim (07-1).</td>
+</tr>
+<tr>
+<td>0xFC STOREOFFERS (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:1018-1183</code></td>
+<td>Fora da Home, quantidades e Visual conferidos e certos; erros na Home, bundle e banners (07-3, 07-4, 07-5).</td>
+</tr>
+<tr>
+<td>0xFD TRANSACTIONHISTORY (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:988-1016</code></td>
+<td>Conferido campo a campo.</td>
+</tr>
+<tr>
+<td>0xFE STORESUCCESS (S→C): u8, str</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:981-986</code></td>
+<td>u8 descartado.</td>
+</tr>
+<tr>
+<td>0x80 CHARACTER_TRADE_CONFIGURATION (S→C)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgameparse.cpp:4888-4970</code></td>
+<td>Visual com parâmetros não identificados no oficial (07-25).</td>
+</tr>
+<tr>
+<td>0xC9 GETTRANSACTIONDETAILS (C→S): u32</td>
+<td>falta</td>
+<td><code>modules/game_store/game_store.lua:907-912</code> usa extended opcode</td>
+<td>Canary lê e descarta.</td>
+</tr>
+<tr>
+<td>0xE8 GETOFFERDESCRIPTION (C→S): u32</td>
+<td>falta</td>
+<td><code>Proto::ClientDebugReport = 232</code> com 4 strings</td>
+<td>Ver 07-10.</td>
+</tr>
+<tr>
+<td>0xE9 STOREEVENT (C→S)</td>
+<td>falta</td>
+<td>não existe</td>
+<td>Significado dos eventos desconhecido.</td>
+</tr>
+<tr>
+<td>0xEC SETHIRELINGNAME (C→S): str, u32, u32</td>
+<td>falta</td>
+<td>não existe</td>
+<td>Depende do 0xDB.</td>
+</tr>
+<tr>
+<td>0xEF TRANSFERCURRENCY (C→S): str, u32</td>
+<td>com erro</td>
+<td><code>src/client/protocolgamesend.cpp:1337-1344</code></td>
+<td>Bytes certos, valor truncado em u16 (07-11).</td>
+</tr>
+<tr>
+<td>0xFA REQUESTSTORECATEGORIES (C→S)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgamesend.cpp:1326-1335</code></td>
+<td>OTC manda u8 + str; oficial "somente opcode" sem função localizada (07-13).</td>
+</tr>
+<tr>
+<td>0xFB REQUESTSTOREOFFERS (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:1253-1324</code></td>
+<td>Conferido com <code>decompilado/tree_140686170.c</code>: tipos 1 e 3 gravam u8, 2 str+str, 4 u32, 5 str, depois 2 u8.</td>
+</tr>
+<tr>
+<td>0xFC BUYSTOREOFFER (C→S)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgamesend.cpp:1218-1241</code></td>
+<td>Tipos 0 a 4 certos; ramo 5 não existe no oficial (07-12).</td>
+</tr>
+<tr>
+<td>0xFD OPENTRANSACTIONHISTORY (C→S): u8</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgamesend.cpp:1346-1352</code></td>
+<td>Nenhum chamador Lua (07-17).</td>
+</tr>
+<tr>
+<td>0xFE GETTRANSACTIONHISTORY (C→S): u32, u8</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:1243-1251</code></td>
+<td>Tamanho da página não confirmado.</td>
+</tr>
+<tr>
+<td>0x76 CHARACTERTRADECONFIGURATIONACTION (C→S)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgamesend.cpp:1656-1690</code></td>
+<td>Oficial em "revisar"; sem teste em jogo.</td>
+</tr>
+<tr>
+<td>StoreDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_store/game_store.otui</code>, <code>game_store.lua:1623-1638</code></td>
+<td>History abre com 0xFE e não fica desativado no carregamento; 0xFA reenviado a cada abertura.</td>
+</tr>
+<tr>
+<td>StoreMainPage.qml (Home, banners)</td>
+<td>parcial</td>
+<td><code>modules/game_store/game_store.lua:222-252</code></td>
+<td>Clique no banner só trata oferta (tipo 4).</td>
+</tr>
+<tr>
+<td>StoreOfferPage.qml</td>
+<td>parcial</td>
+<td><code>modules/game_store/game_store.lua</code></td>
+<td>Falta conteúdo do bundle; só o último motivo de indisponibilidade; ordenação local.</td>
+</tr>
+<tr>
+<td>StoreOfferDisplay / StoreOfferVisualisation</td>
+<td>parcial</td>
+<td><code>modules/game_store/game_store.lua</code> (STORE_BEDS, STORE_HIRELINGS)</td>
+<td>Camas e hirelings por tabelas locais.</td>
+</tr>
+<tr>
+<td>StoreHighlightState / StoreHighlightImage</td>
+<td>completo</td>
+<td><code>modules/game_store/game_store.lua</code> (HIGHLIGHTS)</td>
+<td>Não reconferido.</td>
+</tr>
+<tr>
+<td>StoreCategoryWithSubcategory.qml</td>
+<td>completo</td>
+<td><code>modules/game_store/game_store.lua</code></td>
+<td>Não reconferido.</td>
+</tr>
+<tr>
+<td>StoreButton.qml (painel)</td>
+<td>completo</td>
+<td><code>modules/game_mainpanel/mainpanel.lua</code></td>
+<td>Selos e deeplink ligados.</td>
+</tr>
+<tr>
+<td>StorePurchaseConfirmationDialog / StorePurchaseSuccessDialog</td>
+<td>completo</td>
+<td><code>modules/game_store/style/confirmpurchase.otui</code>, <code>purchasesuccess.otui</code></td>
+<td>Testados só offline.</td>
+</tr>
+<tr>
+<td>StoreTransactionHistoryPage.qml</td>
+<td>parcial</td>
+<td><code>modules/game_store/game_store.lua</code></td>
+<td>Details pelo extended opcode 225.</td>
+</tr>
+<tr>
+<td>MarketCoinTransactionDetails.qml</td>
+<td>parcial</td>
+<td><code>modules/game_store/style/transactiondetails.otui</code></td>
+<td>Só a forma simples, rótulos fixos (07-8).</td>
+</tr>
+<tr>
+<td>TransferCreditsDialog.qml (Gift)</td>
+<td>parcial</td>
+<td><code>modules/game_store/style/transferpoints.otui</code>, <code>game_store.lua:2147</code></td>
+<td>Exige 3 letras (oficial: mais de 0); u16 no C++.</td>
+</tr>
+<tr>
+<td>HirelingConfigurationDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_store/style/customisehireling.otui</code>, <code>game_store.lua:932</code></td>
+<td>Exige 3 letras (oficial: 2 ou mais).</td>
+</tr>
+<tr>
+<td>CharacterWorldTransferDialog.qml</td>
+<td>falta</td>
+<td>só a constante em <code>game_store.lua:44</code></td>
+<td>07-14.</td>
+</tr>
+<tr>
+<td>CharacterTradeDialog.qml e auxiliares</td>
+<td>parcial</td>
+<td><code>modules/game_charactertrade/</code></td>
+<td>Só testado offline.</td>
+</tr>
+<tr>
+<td>CharacterTradeDuePaymentDialog.qml</td>
+<td>falta</td>
+<td>não existe</td>
+<td>07-15.</td>
+</tr>
+<tr>
+<td>TibiaGetCoinsButton / TibiaCurrencyView / TibiaCurrentBalanceView</td>
+<td>com erro</td>
+<td><code>data/styles/components/currencyview.otui</code>, <code>modules/corelib/ui/uicurrencyview.lua</code></td>
+<td>Componentes existem, mas o saldo que mostram nunca é gravado com o Canary (07-2, 07-31).</td>
+</tr>
+<tr>
+<td>TibiaBalanceTextWithIcon</td>
+<td>parcial</td>
+<td>inline em <code>transactiondetails.otui</code></td>
+<td>Não é componente reutilizável.</td>
+</tr>
+<tr>
+<td>Módulo legado game_shop</td>
+<td>existe sem uso</td>
+<td><code>modules/game_interface/interface.otmod:49</code></td>
+<td>07-16.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>07-2</td>
+<td>erro</td>
+<td>0xF2 engole o 0xDF; o saldo de coins não é gravado <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\servidor_para_cliente\store\0xF2_UPDATINGSHOPBALANCE.txt</code> (só bool)</td>
+<td><code>src/client/protocolgameparse.cpp:966-979</code>; <code>modules/game_store/game_store.lua:1128-1137</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-1</td>
+<td>erro</td>
+<td>0xFB categorias lê 2 bytes a mais <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\servidor_para_cliente\store\0xFB_STORECATEGORIES.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:917-918</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-3</td>
+<td>divergente</td>
+<td>0xFC na Home com layout próprio <strong>[Fase 1: adiado, depende do Canary]</strong> <strong>[Fase 3: fora das partes 1 e 2 (pendente)]</strong></td>
+<td><code>...\servidor_para_cliente\store\0xFC_STOREOFFERS.txt</code> (laço único de produtos)</td>
+<td><code>src/client/protocolgameparse.cpp:1036-1091</code></td>
+<td>alta</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-4</td>
+<td>erro</td>
+<td>Bundle de cada produto lido como str, u8, u16 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xFC_STOREOFFERS.txt</code> (r28/r29 + Visual 140657e70); <code>qml\StoreOfferPage.qml:507-515</code></td>
+<td><code>src/client/protocolgameparse.cpp:1163-1167</code></td>
+<td>alta</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-6</td>
+<td>erro</td>
+<td>0xE1 lê só o cabeçalho; tipos 2, 4, 6 desalinham <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>...\servidor_para_cliente\store\0xE1_REQUESTPURCHASEDATA.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:856-861</code></td>
+<td>alta</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-7</td>
+<td>falta</td>
+<td>Transaction Details oficial (0xC9 → 0xCB) <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>0xC9_GETTRANSACTIONDETAILS.txt</code>, <code>0xCB_TRANSACTIONDETAILS.txt</code>; <code>qml\StoreTransactionHistoryPage.qml:174</code></td>
+<td><code>modules/game_store/game_store.lua:907-912</code>; <code>src/client/protocolcodes.h:204</code></td>
+<td>alta</td>
+<td>G</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-31 (NOVO)</td>
+<td>erro</td>
+<td>Saldo reservado do Character Auction e todo TibiaCurrencyView ficam em 0 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xDF_CREDITBALANCE.txt</code> (3 u32)</td>
+<td><code>modules/corelib/ui/uicurrencyview.lua:272-282, 436</code>; <code>modules/game_charactertrade/charactertrade.lua:73, 346</code></td>
+<td>média</td>
+<td>P (sai com 07-2)</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-5</td>
+<td>erro</td>
+<td>Banners da Home lidos só no tipo 4 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xFC_STOREOFFERS.txt</code> (r30/r31 + estrutura 140657960)</td>
+<td><code>src/client/protocolgameparse.cpp:1093-1102</code>; <code>modules/game_store/game_store.lua:247-252</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-8</td>
+<td>divergente</td>
+<td>Transaction Details: só forma simples, rótulos fixos <strong>[Fase 3, parte 2: parcial: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>qml\MarketCoinTransactionDetails.qml</code></td>
+<td><code>modules/game_store/style/transactiondetails.otui:55, 79</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-9</td>
+<td>falta</td>
+<td>Troca de nome do hireling (0xDB → 0xEC) <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>0xDB_HIRELING_NAMECHANGE.txt</code>, <code>0xEC_SETHIRELINGNAME.txt</code></td>
+<td><code>src/client/protocolcodes.h:220</code>; <code>game_store.lua:2075-2103</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-10</td>
+<td>falta</td>
+<td>0xE9 e 0xE8 nunca enviados; 0xE8 ainda é "debug report" <strong>[Fase 3, parte 2: parcial: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>0xE8_GETOFFERDESCRIPTION.txt</code>, <code>0xE9_STOREEVENT.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:964-970</code>; <code>src/client/luafunctions.cpp:337</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-11</td>
+<td>erro</td>
+<td>Gift truncado em 16 bits <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xEF_TRANSFERCURRENCY.txt</code> (u32)</td>
+<td><code>src/client/game.h:312</code>, <code>game.cpp:1616</code>, <code>protocolgame.h:131</code>, <code>protocolgamesend.cpp:1337</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-14</td>
+<td>falta</td>
+<td>Character World Transfer <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>qml\CharacterWorldTransferDialog.qml</code>; 0xE1 tipo 2</td>
+<td><code>modules/game_store/game_store.lua:44</code></td>
+<td>média</td>
+<td>G</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-15</td>
+<td>falta</td>
+<td>Aviso de pagamento pendente do Character Auction <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>qml\CharacterTradeDuePaymentDialog.qml</code></td>
+<td><code>docs/funcionalidades/character-auction/plano.md</code> (fase 7)</td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-25</td>
+<td>suposição</td>
+<td>Visual do 0x80 com parâmetros não identificados, sem ASSUMED <strong>[Fase 5: parcial: marcado em 2026-12-18]</strong></td>
+<td><code>comercio_npc_players\0x80_CHARACTER_TRADE_CONFIGURATION.txt</code> (visual(1,?,?))</td>
+<td><code>src/client/protocolgameparse.cpp:4898</code> (<code>getOutfit(msg, false)</code>)</td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-12</td>
+<td>divergente</td>
+<td>Ramo de compra tipo 5 inexistente no oficial</td>
+<td><code>0xFC_BUYSTOREOFFER.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:1231-1237</code>; <code>game_store.lua:41-49</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-16</td>
+<td>existe sem uso</td>
+<td>Módulo game_shop carregado e mandando extended opcode 201 a cada login <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>não se aplica</td>
+<td><code>modules/game_interface/interface.otmod:49</code>; <code>modules/game_shop/game_shop.lua:89-99</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-17</td>
+<td>existe sem uso</td>
+<td>0xFD OPENTRANSACTIONHISTORY sem uso; History não fica desativado no carregamento</td>
+<td><code>qml\StoreDialog.qml:31-37, 252</code></td>
+<td><code>modules/game_store/game_store.lua:1681</code>; <code>protocolgamesend.cpp:1346</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-18</td>
+<td>otimização</td>
+<td>Extended opcode 226 (tokens) redundante com o bool do 0xFC</td>
+<td><code>0xFC_STOREOFFERS.txt</code> (r22)</td>
+<td><code>modules/game_store/game_store.lua:617, 989, 1088-1096, 1265-1275</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-19</td>
+<td>divergente</td>
+<td>Só o último motivo de indisponibilidade; bool lido como ==1</td>
+<td><code>0xFC_STOREOFFERS.txt</code> (r16-r18)</td>
+<td><code>src/client/protocolgameparse.cpp:1124-1129</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-20</td>
+<td>divergente</td>
+<td>Ordenação local; sortOrder 0 e serviceType 1 fixos</td>
+<td><code>0xFB_REQUESTSTOREOFFERS.txt</code> (r7/r8)</td>
+<td><code>src/client/protocolgamesend.cpp:1264-1273</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>07-21</td>
+<td>divergente</td>
+<td>Limites de nome mais rígidos (Gift e Hireling)</td>
+<td><code>qml\TransferCreditsDialog.qml:99</code>; <code>qml\HirelingConfigurationDialog.qml:93</code></td>
+<td><code>modules/game_store/game_store.lua:932, 2147, 2177</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-22</td>
+<td>otimização</td>
+<td>0xFA reenviado a cada abertura; aviso "[game_store BUG]" no log</td>
+<td><code>qml\StoreDialog.qml</code></td>
+<td><code>modules/game_store/game_store.lua:1623-1638</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-23</td>
+<td>otimização</td>
+<td>Rotação de banners continua com a Store fechada</td>
+<td>não se aplica</td>
+<td><code>modules/game_store/game_store.lua:240</code>, <code>hide()</code> em 1550-1555</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-24</td>
+<td>melhoria</td>
+<td>Tipo do erro 0xE0 ignorado no Lua</td>
+<td><code>0xE0_STOREERROR.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:1185-1191</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-26</td>
+<td>erro (doc)</td>
+<td>Docs da Store e do Character Auction desatualizadas <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>não se aplica</td>
+<td><code>docs/funcionalidades/store/analise.md</code> linhas 37, 49, 55; <code>docs/funcionalidades/character-auction/plano.md:10</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>07-30</td>
+<td>melhoria</td>
+<td>Comentários e constantes antigos em game_store.lua</td>
+<td>não se aplica</td>
+<td><code>modules/game_store/game_store.lua:20-77, 1634</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>(07-27, 07-28 e 07-29 são testes pendentes: ver seção 6.)</p>
+<h3 id="detalhe-dos-achados-de-severidade-alta">Detalhe dos achados de severidade alta</h3>
+<p><strong>07-2: 0xF2 engole o 0xDF e o saldo nunca é gravado.</strong> O oficial lê só um bool no <code>0xF2</code>. O OTC, com bool 1,
+lê u8, u8 e três u32: exatamente o <code>0xDF 01 u32 u32 u32</code> que o Canary manda logo depois, tanto pelo Lua
+(<code>data/libs/gamestore/senders.lua</code>, <code>sendUpdatedStoreBalances</code>) quanto pelo C++ (<code>protocolgame.cpp</code>,
+<code>sendCoinBalance</code>, que grava <code>0xF2 01</code> e <code>0xDF 01 ...</code>). Os valores vão só para <code>onParseStoreGetCoin</code>, que não
+os grava. <code>setResourceBalance(COIN_NORMAL/TRANSFERRABLE/AUCTION)</code> só existe em <code>parseCoinBalance</code>, que nunca
+roda com o Canary. Pela leitura, o rodapé da Store, o Gift (que lê <code>COIN_TRANSFERRABLE</code>), o "pode comprar" e o
+Character Auction mostram saldo 0 ou antigo. Correção: no <code>0xF2</code>, ler só o bool; deixar o <code>0xDF</code> com seu leitor.
+Fazer junto com 07-1, senão o <code>0xF2 00</code> passa a ser lido duas vezes de forma errada.</p>
+<p><strong>07-1: 0xFB lê 2 bytes a mais.</strong> <code>parseStore</code> termina com <code>msg-&gt;getU8(); msg-&gt;getU8();</code>. O oficial termina no
+laço. Com o Canary isso consome o <code>0xF2 00</code> que <code>sendStoreBalanceUpdating</code> manda numa mensagem separada; só
+funciona se as duas mensagens caírem no mesmo buffer de saída. Correção: remover as duas leituras (em conjunto
+com 07-2).</p>
+<p><strong>07-3: Home com layout próprio.</strong> O ramo "Home" lê um único preço (o contador vira <code>unknownByte</code>), pula 1 byte e
+lê um único motivo, não lê o Visual tipo 4 (hireling), lê o grupo como u16 e lê o contador do bundle sem ler a
+lista. Só funciona com a Home do Canary (1 quantidade, grupo vazio, 0 itens de bundle). Correção: usar o mesmo
+laço de produtos das outras páginas e depois ler banners e atraso.</p>
+<p><strong>07-4: bundle lido errado.</strong> O oficial tem <code>u16 n x {string16, Visual}</code> e o Visual varia (tipo 0 str, 1 u16,
+2 u16+4 u8, 3 u16, 4 u8+u16+u16+4 u8). O OTC lê <code>str, u8, u16</code>: certo só com Visual tipo 1 ou 3 (ou tipo 0 com
+texto vazio). Correção: extrair a leitura do Visual numa função e usá-la no produto e no bundle; mostrar o bloco
+<code>store_offer_bundle_contents</code>.</p>
+<p><strong>07-6: 0xE1 incompleto.</strong> Tipos 2 (transferência de mundo: bool, lista de mundos, 5 bools), 4 (lista de 3
+strings + u16) e 6 (string) têm dados que o OTC não lê. Correção: ler todos os tipos e levar os dados ao Lua
+(base para 07-14). A análise da Store (item 2.8) diz "nada a fazer": vale só para o que o Canary manda hoje.</p>
+<p><strong>07-7: Transaction Details oficial.</strong> Implementar envio <code>0xC9</code> (u32 id), leitor <code>0xCB</code> (tipo 0 simples, tipo 1
+com várias partes) e as duas formas da janela (07-8). Depois, retirar o extended opcode 225 do cliente e do
+servidor (o Canary hoje lê o <code>0xC9</code> e descarta).</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>07-13: 0xFA com u8 + string.</strong> O OTC manda <code>0xFA</code> + u8 serviceType + string (3 bytes ou mais; <code>g_game.openStore()</code>
+  usa serviceType 0, enquanto os pedidos 0xFB usam 1). No material oficial o <code>0xFA</code> está como "somente opcode",
+  mas a função não foi localizada (<code>funcao: -</code>), então não dá para afirmar que o oficial não grava nada. Falta achar
+  no client.exe quem grava o <code>0xFA</code>. Se não houver dados, mandar só o opcode.</li>
+<li>Dentro de achados confirmados ficam pontos ainda abertos: o significado dos dois u32 do <code>0xDB</code>/<code>0xEC</code> (07-9),
+  quando o oficial manda cada evento do <code>0xE9</code> (07-10), qual pacote traz a lista de pagamentos devidos (07-15) e
+  os valores reais de p2/p3 do Visual do <code>0x80</code> (07-25).</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum. Correções de detalhe feitas no relatório do auditor:</p>
+<ul>
+<li>07-1: os dois <code>getU8</code> estão em <code>protocolgameparse.cpp:917-918</code>; o <code>0xF2 00</code> vem de uma mensagem separada do
+  Canary, por isso o acerto depende de as duas irem no mesmo buffer.</li>
+<li>07-2: o <code>0xF2 01</code> + <code>0xDF</code> também sai do C++ do Canary (<code>sendCoinBalance</code>), não só do Lua.</li>
+<li>07-10: o Canary trata <code>0xE8</code> como <code>parseOfferDescription</code> (<code>protocolgame.cpp:2134</code>), o que confirma o risco de
+  <code>g_game.debugReport</code>.</li>
+<li>07-11: na tabela de cobertura passou de "parcial" para "com erro".</li>
+<li>07-12: o tipo 5 não tem chamador (só a constante <code>CLIENT_STORE_OFFER_TOURNAMENT</code>).</li>
+<li>Pacote <code>0xFB</code> (C→S): o <code>.txt</code> mostra o tipo 1 sem dados, mas o decompilado (<code>tree_140686170.c</code>) grava um u8
+  nos tipos 1 e 3. O OTC está certo.</li>
+</ul>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>Saldo de coins</strong> (depois de corrigir 07-1 e 07-2): abrir a Store, conferir rodapé, tooltip, Gift e o saldo
+  reservado no Character Auction; comprar algo e ver o saldo mudar.</li>
+<li><strong>Home e páginas</strong> com bundle, hireling, grupo e banners de outros tipos (exige mudar o Canary para mandar esses
+  casos).</li>
+<li><strong>07-27: Character Auction</strong> (<code>0x80</code>/<code>0x76</code> e janela): só testado offline (suíte <code>charactertrade</code>).</li>
+<li><strong>07-28: compras configuráveis</strong>: Name Change, Sex Change, Hireling, Hireling Name Change e Details de venda no
+  Market.</li>
+<li><strong>07-29: design system da Store</strong>, promoção (preço riscado), grupos, popularidade, destino dos banners e
+  compras de coins no History: só offline.</li>
+<li><strong>Gift acima de 65535 coins</strong> depois da correção de 07-11.</li>
+<li><strong>Deeplink 0xA8</strong> com os tipos 1, 2, 3 e 5 (só o tipo 4 foi testado).</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/07-store-auction.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

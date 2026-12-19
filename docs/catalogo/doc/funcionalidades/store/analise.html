@@ -17,6 +17,9 @@
 <p>Feita em 2026-11-29. Base: código do Canary local (<code>data/libs/gamestore</code>, <code>data/modules/scripts/gamestore</code>),
 código do cliente (<code>modules/game_store</code>, <code>src/client/protocolgame*.cpp</code>) e fontes oficiais na internet.
 Os achados vêm de leitura de código; <strong>nenhum foi reproduzido com o servidor no ar</strong> nesta análise.</p>
+<p>Atualizada em 2026-12-18 (Fase 5 da auditoria, 07-26) com o que as Fases 1 a 3 da
+<a href="../../projeto/auditoria-2026-12-17/07-store-auction.html">auditoria de 2026-12-17</a> mudaram: <code>0xFB</code>/<code>0xF2</code> (07-1, 07-2,
+07-31), <code>0xE1</code> completo (07-6), Character World Transfer (07-14), Character Auction e <code>0x80</code>.</p>
 <h2 id="1-corrigido-em-2026-11-29-testado-sem-servidor">1. Corrigido em 2026-11-29 (testado sem servidor)</h2>
 <ul>
 <li><strong>Saldo:</strong> o cliente usa as mesmas regras do servidor (<code>canPayForOffer</code>): tipo "Transferable" aceita o
@@ -44,9 +47,13 @@ Os achados vêm de leitura de código; <strong>nenhum foi reproduzido com o serv
 <p>Casks só com coins transferíveis: <strong>feito em 2026-12-03</strong> no servidor (ver o o guia de ambiente local).</p>
 <h2 id="pendente-decidido-em-2026-11-29-retomar-quando-o-usuário-pedir">Pendente (decidido em 2026-11-29, retomar quando o usuário pedir)</h2>
 <ol>
-<li><strong>Character Auction:</strong> análise e cronograma em <code>docs/funcionalidades/character-auction/plano.md</code> (2026-12-06). Funcionalidade grande, deixada para depois. O botão continua aparecendo sem fazer nada.
-   Precisa de servidor (coins de leilão, personagem à venda) e de site, além das telas do cliente. O manual oficial
-   descreve: verificações, preço inicial e data de término, até 4 itens e 5 skills em destaque, confirmação.</li>
+<li><strong>Character Auction:</strong> <strong>feito no cliente e no Canary (testado só offline).</strong> O botão <code>btnAuction</code> da Store
+   (<code>game_store.otui</code>) abre a janela do módulo <code>modules/game_charactertrade</code> (3 páginas: Conditions, Configuration,
+   Confirmation), que manda o <code>0x76</code> e lê o <code>0x80</code>; a Store mostra as coins reservadas no tooltip do saldo (<code>0xDF</code>).
+   A janela "Character Auction Won" (pagamento pendente, <code>session.charactertradepayments</code> do login web) saiu na Fase 3,
+   parte 2 da auditoria (07-15). Falta o teste em jogo de ponta a ponta e o site Char Bazaar (lances). Detalhes e
+   cronograma em <a href="../character-auction/plano.html">character-auction/plano.md</a>; suítes <code>charactertrade</code>,
+   <code>charactertradewindow</code> e <code>fase3b_login</code>.</li>
 <li>~~<strong>Destino dos banners da Home</strong>~~ <strong>feito em 2026-12-03:</strong> <code>HomeBanners.offers</code> (<code>gamestore.lua</code>) traz o nome do
    produto de cada banner e <code>sendHomePage</code> (<code>senders.lua</code>) envia o id da oferta (tipo 4); o cliente abre a oferta
    pelo pedido <code>OPEN_OFFER</code>. Teste: <code>tests/lua/test_gamestore_home_banners.lua</code> (passa no LuaJIT do OTClient). Falta ver em
@@ -66,8 +73,8 @@ Os achados vêm de leitura de código; <strong>nenhum foi reproduzido com o serv
 <tr>
 <td>2.2</td>
 <td>Botão <strong>Character Auction</strong></td>
-<td>Aparece e não faz nada; o servidor não tem o recurso (envia 0 coins de leilão)</td>
-<td>cliente: esconder ou desativar</td>
+<td><strong>Feito (2026-12-06, testado offline):</strong> abre a janela de <code>modules/game_charactertrade</code> (<code>0x76</code>/<code>0x80</code>); o Canary manda as coins reservadas no <code>0xDF</code>. "Character Auction Won" feito na Fase 3, parte 2 da auditoria (07-15). Falta o teste em jogo (07-27) e o site Char Bazaar</td>
+<td>cliente, servidor e site</td>
 </tr>
 <tr>
 <td>2.3</td>
@@ -102,8 +109,8 @@ Os achados vêm de leitura de código; <strong>nenhum foi reproduzido com o serv
 <tr>
 <td>2.8</td>
 <td>Pedido de dados pelo servidor (<code>0xE1</code>)</td>
-<td><strong>Conferido (2026-12-03): nada a fazer.</strong> Servidor (<code>sendRequestPurchaseData</code>) e cliente (<code>parseRequestPurchaseData</code>) já usam o layout 15.40 (u32, bool, u8 tipo). Só o servidor aciona (jogador com name lock); o cliente lê e descarta, e o jogador compra o Name Change na Store</td>
-<td>—</td>
+<td><strong>Lido inteiro (2026-12-18, Fase 3, parte 2 da auditoria, 07-6; testado offline):</strong> o conferido em 2026-12-03 valia só para o cabeçalho (u32, bool, u8 tipo); os tipos 2, 4 e 6 desalinhavam. Agora <code>parseRequestPurchaseData</code> lê o layout do <code>client.exe</code> (<code>14066f4e0</code>): tipo 2 bool + lista de mundos + 5 bools (abre o Character World Transfer, 07-14), tipo 4 lista de personagens (Main Character Change), tipo 6 texto com Buy Now, e chama <code>g_game.onRequestPurchaseData(offerId, flag, tipo, dados)</code> (<code>purchasedata.lua</code>). <code>ASSUMED(15.40)</code>: o bool depois do id, a ordem das 5 condições e dos tipos de PvP e o diálogo do tipo 6. Suíte <code>fase3b_store</code></td>
+<td>cliente e servidor</td>
 </tr>
 <tr>
 <td>2.9</td>
@@ -139,8 +146,8 @@ Os achados vêm de leitura de código; <strong>nenhum foi reproduzido com o serv
 <td>Envia só as normais no campo do total</td>
 </tr>
 <tr>
-<td>Depois das categorias, o cliente lê 2 bytes que o servidor não manda</td>
-<td>Funciona porque o pacote seguinte começa com 2 bytes dispensáveis; frágil</td>
+<td>~~Depois das categorias, o cliente lê 2 bytes que o servidor não manda~~</td>
+<td><strong>Era do cliente; corrigido em 2026-12-17 (Fase 1 da auditoria, 07-1 e 07-2, offline):</strong> o <code>0xFB</code> não lê mais os 2 bytes do fim e o <code>0xF2</code> lê só o bool, então o <code>0xDF</code> seguinte deixa de ser engolido e o saldo de coins volta a ser gravado (07-31). Falta conferir o saldo em jogo</td>
 </tr>
 <tr>
 <td>Um motivo de indisponibilidade por produto, com textos próprios</td>
@@ -164,7 +171,7 @@ sexo, trajes, Try On), tooltips de indisponibilidade e mensagens de erro.</p>
 <p>Ainda sem teste real no jogo: compra de Name Change, Sex Change, Hireling e Hireling Name Change, e os Details de
 uma venda no Market.</p>
 <h2 id="6-ordem-sugerida">6. Ordem sugerida</h2>
-<p>Saldo, "Get", atalhos e Try On já feitos. Character Auction fica para depois. Próximos: 1. Itens de servidor (ordem, busca, casks) · 2. Demais.</p>
+<p>Saldo, "Get", atalhos, Try On e Character Auction já feitos (o Character Auction falta ver em jogo). Próximos: 1. Itens de servidor (ordem, busca, casks) · 2. Demais.</p>
 <h2 id="fontes">Fontes</h2>
 <ul>
 <li><a href="https://www.tibia.com/gameguides/?subtopic=manual&amp;section=store">Manual oficial: The Store</a>: layout, busca,

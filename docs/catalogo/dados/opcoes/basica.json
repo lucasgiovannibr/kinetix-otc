@@ -1,0 +1,190 @@
+{
+  "id": "basica",
+  "nome": "Basic (menu simples)",
+  "tipo": "painel",
+  "ordem": 9,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Página Basic do menu simples das Opções, como o `OptionsPageBasic.qml`: molduras Gameplay, Interface, Graphics e Sound com os controles mais usados, e a caixa **Show Advanced Options** que troca entre o menu simples (Options, Hotkeys, Shortcuts, Help) e o completo. Fase 2 da auditoria (13-9, 2026-12-18).",
+  "modulo": "modules/client_options",
+  "abre": "Entrada Options do menu simples, com Show Advanced Options desmarcada.",
+  "oficial": {
+    "qml": [
+      "OptionsPageBasic.qml",
+      "OptionsMenuDialog.qml"
+    ],
+    "nota": "menu simples em `OptionsMenuDialog.qml:79-117`, caixa em 266-276; textos do `client.en.qm` (`optionsmenu_show_advanced_options`)"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/opcoes/basica.png",
+      "legenda": "Página Basic no menu simples (idioma pt), com a caixa Show Advanced Options na linha de baixo.",
+      "origem": {
+        "suite": "fase2_opcoes",
+        "arquivo": "wtest_fase2_basic.png",
+        "recorte": [
+          618,
+          227,
+          1303,
+          783
+        ]
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_options/styles/basic/basic.otui",
+      "papel": "Página Basic"
+    },
+    {
+      "caminho": "modules/client_options/options.lua",
+      "papel": "`setShowAdvancedOptions`, `syncBasicMirrors`, `setBasicShowArcs`, `resetBasicPage`, `openOptionsCategory`"
+    },
+    {
+      "caminho": "modules/client_options/options.otui",
+      "papel": "Caixa Show Advanced Options"
+    },
+    {
+      "caminho": "tests/lua/fase2_opcoes/zz_lua_tests.lua",
+      "papel": "Suíte offline `fase2_opcoes`"
+    },
+    {
+      "caminho": "tests/lua/fase3_opcoes/zz_lua_tests.lua",
+      "papel": "Suíte offline `fase3_opcoes` (0x2E)"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Mouse Preset",
+      "componente": "ComboBox",
+      "texto": "Mouse",
+      "regra": "Mesmo id da página avançada; o combo de loot só aparece com Classic."
+    },
+    {
+      "id": "allowAllToInspectPlayer",
+      "componente": "OptionCheck",
+      "texto": "Allow All to Inspect Me",
+      "regra": "Mesma caixa da página Gameplay (id do QML), com a ajuda oficial. Padrão desmarcado (`ASSUMED(15.40)`). Online, mudar manda o 0x2E (0, valor); o valor é reenviado a cada entrada no jogo. Fase 3 (13-4)."
+    },
+    {
+      "id": "Auto Chase Off",
+      "componente": "OptionCheck",
+      "texto": "Auto Chase Off",
+      "regra": "Mesma opção `autoChaseOverride`."
+    },
+    {
+      "id": "Quick Loot Nearby Corpses",
+      "componente": "OptionCheck",
+      "texto": "Quick Loot Nearby Corpses",
+      "regra": "Mesma caixa da página Gameplay (`quickLootAllCorpsesInArea`, id do QML), com a ajuda oficial. Padrão desmarcado (`ASSUMED(15.40)`). Ligada, o quick loot pelo mouse num corpo do mapa manda o 0x8F variante 1; desligada, variante 0 (`ASSUMED(15.40)`). Fase 3, parte 2 (13-14)."
+    },
+    {
+      "id": "HUD Style",
+      "componente": "OptionCheck",
+      "texto": "Show Bars / Show Arcs",
+      "regra": "Show Arcs espelha a caixa da página HUD (`game_healthcircle`)."
+    },
+    {
+      "id": "Show Action Bars",
+      "componente": "OptionCheck",
+      "texto": "Bottom / Left / Right",
+      "regra": "Mesmas opções da página Action Bars."
+    },
+    {
+      "id": "Colourise Loot Value",
+      "componente": "ComboBox",
+      "texto": "Colourise Loot Value",
+      "regra": "Mesma opção da página Game Window."
+    },
+    {
+      "id": "Antialiasing Mode",
+      "componente": "ComboBox",
+      "texto": "Antialiasing",
+      "regra": "Mesma opção `antialiasingMode`."
+    },
+    {
+      "id": "Full Screen Mode",
+      "componente": "OptionCheck",
+      "texto": "Full Screen Mode",
+      "regra": ""
+    },
+    {
+      "id": "Master Volume",
+      "componente": "OptionScrollbar",
+      "texto": "Master Volume",
+      "regra": ""
+    },
+    {
+      "id": "showAdvancedOptions",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Show Advanced Options",
+      "regra": "Troca o menu na hora e grava em `g_settings` `optionsShowAdvancedOptions`; o Cancel não a desfaz."
+    }
+  ],
+  "regras": [
+    "`setOption` atualiza o controle em todas as páginas, então a Basic acompanha a avançada.",
+    "Shortcuts abre o Control Buttons do `game_mainpanel` (a página Shortcuts do oficial não existe no cliente).",
+    "`openOptionsCategory` procura primeiro uma entrada do menu atual com o mesmo link; se precisar trocar de menu, troca sem gravar a escolha."
+  ],
+  "config": [
+    {
+      "chave": "optionsShowAdvancedOptions",
+      "onde": "config.otml",
+      "guarda": "menu simples ou completo"
+    }
+  ],
+  "diferencas": [
+    "Padrão de Show Advanced Options ligado (`ASSUMED(15.40)`), para manter o menu completo e as suítes que abrem as páginas pelo número.",
+    "O Reset da página não mexe nos arcos (têm Reset na página HUD).",
+    "Textos novos traduzidos só para português (Fase 5, 2026-12-18)."
+  ],
+  "testes": [
+    "Suíte offline `fase2_opcoes` (2026-12-18, 28 casos com Help e Cancel): controles e títulos, menu simples, a Basic acompanha as páginas avançadas, Show Arcs nos dois sentidos, troca de menu sem gravar e captura `wtest_fase2_basic.png`.",
+    "Suíte offline `fase3_opcoes` (2026-12-18, 12 casos): Allow All to Inspect Me nas páginas Gameplay e Basic, padrão desmarcado, envio só online e sem repetir, Cancel, Ok, Reset, reenvio ao entrar no jogo, sem o binding e os bytes reais do 0x2E.",
+    "Suíte offline `fase3b_eventos` (2026-12-18): Quick Loot Nearby Corpses viva nas páginas Gameplay e Basic, texto e ajuda oficiais, variante do 0x8F pela caixa, Reset.",
+    "Nada testado em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/opcoes-interface/analise.md",
+      "assunto": "Opções de interface: análise"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0x2E",
+      "nome": "SETCLIENTOPTIONS",
+      "funcao": "0x140688e60",
+      "fonte": "pacotes 1540/cliente_para_servidor/outros/0x2E_SETCLIENTOPTIONS.txt",
+      "uso": "Manda a opção \"Allow All to Inspect Me\" ao servidor.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x2E`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "id da opção (0 = Allow All to Inspect Me)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "bool",
+          "nome": "valor",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O Canary (`parseSetClientOptions`) lê e descarta os 2 bytes. Bytes conferidos na suíte `fase3_opcoes`: 2E 00 01 e 2E 00 00.",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendClientOption"
+      }
+    }
+  ]
+}

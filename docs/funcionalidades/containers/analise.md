@@ -98,8 +98,29 @@ Canary local (fonte em `D:\canary-fork\canary` e `canary-main`, backup em `D:\OT
 - [x] Trocar o `canary.exe` (servidor fechado, backup; protocolo 1540)
 - [ ] Testar em jogo ([roteiro-teste](roteiro-teste.md)): ordenar, mover para Obtain, filtro do Store inbox, marcadores
 
+## 5a. Fase 4 da auditoria (2026-12-18): Manage Containers, quantidade, inventário e sidebar
+Só cliente; feito por leitura do QML e do `client.en.qm`, com a suíte offline `fase4_interface_inventario_depot` (rodada em 2026-12-18: 33 casos, sem falha; nada em jogo).
+
+| Item | Antes | Agora (fonte) |
+|---|---|---|
+| Limpar a lista de loot (04-8) | apagava sem perguntar | pergunta antes, Ok/Cancel, com os textos `managecontainer_confirm_clear_*` |
+| Botões da linha do Manage Containers (04-8) | sem tooltip; o X ligado pela conta | tooltips `managecontainer_clear/select_button_tooltip` com a categoria, cadeado com `managecontainer_only_premium_category_tooltip`; o X liga quando a coluna tem container (`isLootContainerSet`/`isObtainContainerSet`) |
+| Remover da lista (04-8) | sem tooltip | "Remove from Skipped/Accepted Loot List" conforme o filtro |
+| Texto do fallback (04-8) | "afflected", "the container" | texto de `managecontainer_use_main_backpack_as_fallback_tooltip` |
+| Menu do item (04-8) | "Manage Loot Containers", "Add to loot list" | "Manage Containers" (extra nosso, com o nome da janela) e "Add to Loot List"/"Remove from Loot List" (`context_*_loot_blackwhitelist`) |
+| Linhas do Manage Containers | cor alternada posta no Lua (hex) | `TibiaListRow` (cores da tabela pela posição) |
+| Janela de quantidade (04-16) | só setas ±1; o Stow saía "Move Items"; dígitos acumulavam sem fim | Left/Right ±1, Shift ×10, Ctrl ×100, PageUp/PageDown ±10; dígitos com menos de 500 ms entre eles formam um número; "Move Items", "Stow Items", "Retrieve Items" com `selectamount_set_desired_number` |
+| Botão do Store inbox (04-19) | `purse.png` (34x24, não oficial), tooltip "Open purse" | `button-store-inbox-up/-down` do rcc, "Open the Store inbox" |
+| Controles de combate (11-8) | sem tooltips; fora do Open PvP o Expert sumia | tooltips `combatpanel_*`; Expert visível e desligado (`button-expert-disabled`), sem marcar |
+| Setas da sidebar (14-18) | recorte de `topstats_button_panel` | `button-sidebar-{left,right}-{add,remove}-{up,down,disabled}` do rcc (`data/images/sidebar/`), tooltips e "não é possível" (`sidebar_manager_*`) |
+| Stash (04-12) | "Weapons: Axe" | "Weapons: Axes" (`market_category_axes`); destaque do valor em `PositiveTooltip` |
+| Textos e cores (15-4/15-18) | `Label` e hex soltos | `TibiaText` e tokens em inventário, container, stash, depot search, quick loot e interface |
+
 ## 6. Pontos em aberto
 - Sentido do bool final de 0x78 (vai 0).
 - Origem do "+" de mais páginas (`hasPossiblyMorePages`): não achado no pacote; não implementado.
 - Tooltip quando o container é Loot e Obtain ao mesmo tempo: as duas listas juntas (`ASSUMED(15.40)`).
 - `bool movível` e `segurado pelo jogador` de 0x6E ficam guardados (`isMovable`, `isHeldByPlayer`), sem uso na tela ainda.
+- Fase 4: os textos novos ("Stow Items", "Set or type the number of items you want to %s", tooltips do combate e da sidebar) ganharam tradução em `data/locales/pt.lua` na Fase 5 (2026-12-18).
+- Fase 5 (2026-12-18, offline): o marcador de destino só tem timer com container aberto; o `0xC0` só redesenha o Manage Containers, sem mandar `0x91` nem `0x90`; a janela e a confirmação de limpar fecham no fim do jogo.
+- Fase 4: o botão de postura escolhido fica desativado (regra antiga nossa) e por isso não mostra o tooltip; no oficial ele é só marcado.

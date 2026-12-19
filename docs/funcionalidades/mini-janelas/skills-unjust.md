@@ -194,7 +194,8 @@ Arquivos: `modules/game_skills/skills.lua` (1569 linhas), `skills.otui` (610), `
      "- Low Level Bonus", "- Stamina multiplier", `:1243-1262`; oficial "- Store XP boost: +%1% (%2 h remaining)",
      "- Low level bonus: +%1% (until level 50)", "- Stamina bonus: x%1 (%2 h remaining)" / "- Stamina malus: x%1",
      além de Daily Reward e Anniversary Calendar que dependem dos campos novos de 0xA0).
-  6. Sem o piscar da legenda quando o valor muda (`changeHighlight`).
+  6. Sem o piscar da legenda quando o valor muda (`changeHighlight`). Igual ao QML desde 2026-12-18 (Fase 5 da
+     auditoria): esmaece de `#F7F7F7` a `#C0C0C0` em 1500 ms, 5 voltas.
   7. Padding: oficial 5 à esquerda/direita, 8 no topo, 10 embaixo; atual `padding-left 7`, `right 5`, `bottom 8`,
      primeira linha `margin-top 7`.
   8. Espaço entre linhas: oficial 1 px; barras com `bottomMargin 2`.

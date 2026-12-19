@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Market</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Market</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html" aria-current="page">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-market">Auditoria 2026-12-17: Market</h1>
+<p>Este documento é só análise: nenhum código foi alterado. Conferi lendo o código do OTClient, os <code>.txt</code> oficiais de <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>, o QML oficial (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>) e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-1</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xF9 leva tipo, item e tier ao <code>onMarketBrowse</code>; a resposta é despachada pelo tipo, e a vazia esvazia a lista certa.</td>
+</tr>
+<tr>
+<td>06-2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Acabou a regra "uma oferta sozinha = cancelada": a resposta substitui a lista; a fusão só vale para a resposta de um pedido pendente (<code>pendingCancels</code>/<code>pendingAccepts</code>, chave tempo:contador, expira em 5 s; no cancelamento só com quantidade 0, como o Canary manda).</td>
+</tr>
+<tr>
+<td>06-3</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>As ofertas do tipo 3 recebem o tier do item pedido, e o máximo do slider conta o tier certo no depot. Resta: <code>onMarketReadOffer</code> ainda recebe tier 0 nas buscas do tipo 3.</td>
+</tr>
+<tr>
+<td>06-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Lista inteira substitui; o aceite pendente atualiza só a oferta aceita.</td>
+</tr>
+<tr>
+<td>06-6</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>"All" volta o filtro de classe a -1.</td>
+</tr>
+<tr>
+<td>06-13</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Resposta 0xF9 tipo 3 e 0xF8 de outro item ou tier são descartadas.</td>
+</tr>
+<tr>
+<td>NOVO-3</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td><code>hide()</code> limpa ofertas lidas, listas próprias, depot e pedidos pendentes.</td>
+</tr>
+<tr>
+<td>06-5</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Feito junto com o 02-6: o 0xF7 do servidor tem <code>case</code> e chama <code>onMarketLeave</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-7</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>"Show in Market" do Stash e da Task Board chama <code>modules.game_market.onRedirect</code>, que manda 0xF5 tipo 3; o Market abre com a resposta do servidor (o Canary responde 0xF6 e depois a busca). O Stash espera o Market pelo mesmo tempo do <code>REDIRECT_TIMEOUT</code> (5 s) para reabrir.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-8</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>No Canary, o ramo 15.40 do 0xF8 deixou de cortar o total de venda em <code>UINT32_MAX</code>. <strong>Adiado:</strong> vários registros de estatística. O formato (u8 n registros) é oficial, mas o que cada registro representa (um por dia? quantos dias?) não tem fonte e exigiria nova agregação do <code>market_history</code> no <code>IOMarket</code>.</td>
+</tr>
+<tr>
+<td>06-10</td>
+<td>adiado</td>
+<td>0xD1 MARKETSTATISTICS: o <code>.txt</code> é só o opcode e a função que o grava não foi achada no <code>client.exe</code>; não se sabe quando o cliente manda nem o que o servidor responde.</td>
+</tr>
+<tr>
+<td>06-12</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-12</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Feito com o 07-7: o Transaction Details usa o 0xC9/0xCB oficiais; o extended opcode 225 saiu do cliente (<code>store_history_details.lua</code> do Canary virou stub sem efeito). Ver 07-7 e 07-8.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-11</td>
+<td>feito em 2026-12-18 (offline); refutado em parte</td>
+<td>Class só ativo em categoria classificada ou com busca; Tier só fora de "None", com opções até o tier máximo da classe (<code>ASSUMED(15.40)</code>); ao limpar a busca sem categoria os dois voltam a desativados. A parte dos controles foi refutada: <code>Button</code>, <code>ComboBox</code>, <code>CheckBox</code> e <code>TextEdit</code> já herdavam os componentes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-9</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>A lista de itens é montada uma vez por sessão (<code>marketItemsReady</code>) e refeita só depois do fim do jogo. A contagem do depot é um índice por item e tier refeito a cada <code>0xF6</code>. Na revisão: fim do jogo e <code>terminate</code> cancelam o "Show in Market" pendente.</td>
+</tr>
+<tr>
+<td>NOVO-1</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>O <code>0xCD</code> lê o tier por <code>readTierIfClassified</code> (<code>g_things.getThingType</code>), sem criar <code>Item</code>. Id fora da faixa devolve tier 0 sem erro no log.</td>
+</tr>
+<tr>
+<td>06-16</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Saíram <code>0xFFFE</code>/<code>0xFFFF</code> (C++ e Lua) e as constantes e funções sem uso de <code>gamelib/market.lua</code>, <code>market_helpers.lua</code> e <code>market_constants.lua</code>; o 22118 fixo virou <code>isTibiaCoin</code>.</td>
+</tr>
+<tr>
+<td>06-20</td>
+<td>parcial: revisado em 2026-12-18, sem prova</td>
+<td>Os 4 <code>ASSUMED(15.40)</code> do <code>t_market.lua</code> ficam. Pista: o decompilado mostra um bloco único de estatísticas para oferta de compra e de venda, sem dizer qual.</td>
+</tr>
+<tr>
+<td>06-5</td>
+<td>refutado na Fase 5: já feito na Fase 1</td>
+<td>O <code>0xF7</code> tem <code>case</code> e chama <code>onMarketLeave</code>, e o <code>market/analise.md</code> já diz isso.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>Os pacotes do Market estão certos byte a byte nos dois sentidos. Leitura (servidor para cliente): 0xF6, 0xF8, 0xF9 e 0xCD. Envio (cliente para servidor): 0xF4 a 0xF8. Nenhum deles desalinha o protocolo hoje.</p>
+<p>Há dois opcodes oficiais sem tratamento:
+- o 0xF7 MARKETLEAVE do servidor não tem <code>case</code> e cai no <code>default</code>;
+- o 0xD1 MARKETSTATISTICS do cliente não existe nem no OTClient nem no Canary.</p>
+<p>O lado direito da janela (ofertas, Create Offer, Details, My Offers, History) segue o QML oficial. Os problemas sérios estão na lógica em Lua que trata as respostas 0xF9:
+- o tipo da resposta é adivinhado pelas ofertas recebidas;
+- uma oferta sozinha é tratada como cancelamento ou aceite;
+- o tier do item pedido é descartado.</p>
+<p>Por causa disso, My Offers e History podem mostrar dados velhos ou apagar a oferta real. O máximo aceitável também erra em itens com tier.</p>
+<p>A coluna da esquerda ainda usa controles antigos, e o filtro de classe não volta para "All". Stash e Task Board abrem o Market sem passar pelo servidor.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Veredito</th>
+<th>Quantidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmados</td>
+<td>20</td>
+</tr>
+<tr>
+<td>Refutados</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Incertos</td>
+<td>1 (06-19)</td>
+</tr>
+<tr>
+<td>Novos (achados nesta verificação)</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xF6 MARKETENTER (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:6247-6262</code>; <code>modules/game_market/t_market.lua:1283</code></td>
+<td>Bytes conferidos com o <code>.txt</code> (u8, u16 n, item_e_tier + u16). Saldo e vocação vão como -1 e não são usados.</td>
+</tr>
+<tr>
+<td>0xF7 MARKETLEAVE (S→C)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:248</code> (marcado <code>Unused</code>), sem <code>case</code></td>
+<td>Cai no <code>default</code> (<code>protocolgameparse.cpp:647-667</code>), que descarta o resto da mensagem (06-5).</td>
+</tr>
+<tr>
+<td>0xF8 MARKETDETAIL (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:6311-6324</code>, <code>readMarketStatsList :6279</code></td>
+<td>26 strings (<code>const.h:856-884</code>) e 2 listas {u32,u64,u64,u64} conferidas. O campo "dia" é lixo sem uso (06-14).</td>
+</tr>
+<tr>
+<td>0xF9 MARKETBROWSE (S→C)</td>
+<td>com erro</td>
+<td><code>protocolgameparse.cpp:6326-6395</code>; <code>t_market.lua:1380-1418</code>, <code>1923-1989</code></td>
+<td>Bytes certos (tipo 1 = histórico com u8 de estado, tipo 2 = minhas ofertas, tipo 3 = item com nome). O tier do tipo 3 é descartado e o tipo não chega ao Lua (06-1 a 06-4).</td>
+</tr>
+<tr>
+<td>0xCD MARKETSTATISTICS / ItemsPrice (S→C)</td>
+<td>parcial</td>
+<td><code>protocolgameparse.cpp:5070-5093</code></td>
+<td>Layout igual ao do Canary. A condição oficial do tier não foi interpretada no Ghidra (é preciso verificar). Os preços de tier &gt; 0 são descartados (06-15).</td>
+</tr>
+<tr>
+<td>0xF4 MARKETLEAVE (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:1374-1379</code></td>
+<td>Ok.</td>
+</tr>
+<tr>
+<td>0xF5 MARKETBROWSE (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1381-1397</code></td>
+<td>Bate com o oficial e com o Canary. A condição do u16 é frágil (06-17).</td>
+</tr>
+<tr>
+<td>0xF6 MARKETCREATE (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1399-1414</code></td>
+<td>Ok (o bool vai como u8).</td>
+</tr>
+<tr>
+<td>0xF7 MARKETCANCEL (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1416-1423</code></td>
+<td>Ok.</td>
+</tr>
+<tr>
+<td>0xF8 MARKETACCEPT (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1425-1432</code></td>
+<td>Ok.</td>
+</tr>
+<tr>
+<td>0xD1 MARKETSTATISTICS (C→S)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>O Canary também não trata. Não se sabe quando o client.exe manda (06-10).</td>
+</tr>
+<tr>
+<td><code>market.qml</code> (janela, estados, rodapé)</td>
+<td>parcial</td>
+<td><code>t_market.otui:574-655</code>; <code>t_market.lua:244-332</code></td>
+<td>Estados e títulos iguais. Falta conferir o botão Get e o saldo "updating" (06-19).</td>
+</tr>
+<tr>
+<td><code>MarketCategorySelection.qml</code></td>
+<td>com erro</td>
+<td><code>t_market.otui:77-235</code>; <code>t_market.lua:494-1260</code></td>
+<td>Usa controles antigos, Class/Tier não ficam desativados e "All" não limpa o filtro (06-6, 06-11). 1H/2H já ligam e desligam certo.</td>
+</tr>
+<tr>
+<td><code>MarketOffersView.qml</code> + Create Offer</td>
+<td>completo</td>
+<td><code>t_market.otui:237-405</code>; <code>t_market.lua:1420-1800</code></td>
+<td>Tela igual. A lógica de dados tem erros (06-3, 06-4).</td>
+</tr>
+<tr>
+<td><code>MarketDetailsView.qml</code></td>
+<td>completo</td>
+<td><code>t_market.otui:409-460</code>; <code>t_market.lua:1882-1900</code></td>
+<td>Não confere o item nem o tier da resposta (06-13).</td>
+</tr>
+<tr>
+<td><code>MarketOwnOffers.qml</code> (My Offers)</td>
+<td>com erro</td>
+<td><code>t_market.lua:1912-1960</code></td>
+<td>A lista some ou fica velha (06-1, 06-2).</td>
+</tr>
+<tr>
+<td><code>MarketHistoryView.qml</code></td>
+<td>com erro</td>
+<td><code>t_market.lua:1964-1989</code></td>
+<td>Um histórico vazio não limpa a tabela (06-1).</td>
+</tr>
+<tr>
+<td><code>MarketCoinTransactionDetails.qml</code> + 0xC9/0xCB</td>
+<td>parcial</td>
+<td><code>modules/game_store/game_store.lua:862-966</code> (opcode estendido 225)</td>
+<td>Só existe a variante de uma transação. Faltam a variante múltipla e a espera (06-12).</td>
+</tr>
+<tr>
+<td>Show in Market (menu, Stash, Task Board)</td>
+<td>com erro</td>
+<td><code>modules/game_interface/gameinterface.lua:806-808</code>; <code>modules/game_stash/game_stash.lua:361-375</code>; <code>modules/game_taskboard/controller/tab_weekly.lua:497-510</code></td>
+<td>Stash e Task Board abrem o Market localmente (06-7).</td>
+</tr>
+<tr>
+<td>Regras (taxa, limites, coins, duvidosa)</td>
+<td>parcial</td>
+<td><code>t_market.lua:36-46</code>, <code>1420-1460</code>, <code>1690-1715</code></td>
+<td>Implementadas. A oferta duvidosa nunca aparece com o Canary (06-8) e o máximo aceitável erra com tier (06-3).</td>
+</tr>
+<tr>
+<td>Modo de mensagem Market</td>
+<td>completo</td>
+<td><code>t_market.lua:136-138</code>, <code>178</code></td>
+<td>Ok.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06-1</td>
+<td>erro</td>
+<td>Uma resposta 0xF9 sem ofertas não diz o tipo ao Lua: My Offers e History ficam com dados velhos, e as ofertas do item escolhido são zeradas <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>pacotes 1540/servidor_para_cliente/market/0xF9_MARKETBROWSE.txt</code> (u8 tipo sempre presente; u32 n pode ser 0)</td>
+<td><code>src/client/protocolgameparse.cpp:6394</code> (<code>onMarketBrowse</code> sem o tipo); <code>modules/game_market/t_market.lua:416-440</code>, <code>1380-1418</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-2</td>
+<td>erro</td>
+<td>My Offers apaga a única oferta real ao reabrir a aba (regra "uma oferta sozinha = cancelada") <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>MarketOwnOffers.qml</code> (o modelo é trocado por inteiro); Canary <code>sendMarketCancelOffer</code> (1 oferta) e <code>sendMarketBrowseOwnOffers</code> (lista toda)</td>
+<td><code>t_market.lua:1923-1950</code>; <code>myBuyOffers</code>/<code>mySellOffers</code> nunca são limpos em <code>hide()</code> (<code>:212-225</code>)</td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-3</td>
+<td>erro</td>
+<td>O tier do 0xF9 tipo 3 é lido e jogado fora: o máximo aceitável usa a quantidade do tier 0 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xF9_MARKETBROWSE.txt</code> (se tipo 3: item_e_tier)</td>
+<td><code>protocolgameparse.cpp:6360-6368</code>, <code>6326-6338</code> (itemTier fica 0); <code>t_market.lua:1424-1432</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-4</td>
+<td>erro</td>
+<td>A fusão "parcial" mantém na tabela ofertas que já não existem (qualquer resposta com uma só oferta do mesmo item é fundida) <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>market.qml</code> OFFERS → <code>onMarketRefreshOffers</code> (lista nova inteira)</td>
+<td><code>t_market.lua:1366-1378</code>, <code>1405-1413</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-5</td>
+<td>falta</td>
+<td>0xF7 MARKETLEAVE do servidor sem <code>case</code>; <code>analise.md</code> §3 diz o contrário <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong> <strong>[Fase 5: refutado: já feito na Fase 1]</strong></td>
+<td><code>servidor_para_cliente/market/0xF7_MARKETLEAVE.txt</code> (só opcode)</td>
+<td><code>src/client/protocolcodes.h:248</code>; <code>protocolgameparse.cpp:617-667</code>; <code>docs/funcionalidades/market/analise.md:73</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-6</td>
+<td>erro</td>
+<td>Voltar o filtro de classe para "All" não desfaz o filtro <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>MarketCategorySelection.qml:252</code> (combo de classes)</td>
+<td><code>t_market.lua:1108-1113</code> (só muda com <code>checked &gt; 1</code>)</td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-7</td>
+<td>divergente</td>
+<td>Stash e Task Board chamam <code>onMarketEnter({},0,0,0)</code> sem o servidor <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>market.qml</code> (o controlador abre a janela); Canary <code>parseMarketBrowse</code> responde 0xF6 a cada 0xF5 tipo 3</td>
+<td><code>game_stash/game_stash.lua:368</code>; <code>game_taskboard/controller/tab_weekly.lua:505</code>; o caminho certo está em <code>t_market.lua:1903-1911</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-8</td>
+<td>divergente</td>
+<td>A cor de oferta duvidosa nunca aparece com o Canary: ele manda uma só estatística agregada e corta o total de venda em uint32 <strong>[Fase 3: parcial]</strong></td>
+<td><code>servidor_para_cliente/market/0xF8_MARKETDETAIL.txt</code> (u8 n estruturas)</td>
+<td><code>t_market.lua:1438-1460</code>; Canary <code>src/server/network/protocol/protocolgame.cpp:8176-8211</code> (<code>addByte(0x01)</code>; venda com <code>min(UINT32_MAX, totalPrice)</code>)</td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>06-9</td>
+<td>otimização</td>
+<td><code>configureList()</code> refaz a lista de todos os itens do Market a cada 0xF6, e o Canary manda 0xF6 a cada clique em item <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>t_market.lua:1283-1285</code>, <code>494-640</code>; <code>getDepotItemCount</code> linear (<code>:391-405</code>); Canary <code>protocolgame.cpp:4672</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-12</td>
+<td>divergente</td>
+<td>Transaction Details de coins por opcode estendido 225, sem 0xC9/0xCB e sem a variante de várias transações <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>recursos-exe-1540/qml/MarketCoinTransactionDetails.qml</code>; <code>pacotes 1540/cliente_para_servidor/store/0xC9_GETTRANSACTIONDETAILS.txt</code>; <code>servidor_para_cliente/store/0xCB_TRANSACTIONDETAILS.txt</code></td>
+<td><code>modules/game_store/game_store.lua:864</code>, <code>911</code>, <code>966</code>; <code>protocolcodes.h:204</code> (<code>GameServerTransactionDetails</code> sem uso)</td>
+<td>média</td>
+<td>G</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>06-21</td>
+<td>teste pendente</td>
+<td>Market só testado offline, sem roteiro em jogo</td>
+<td><code>docs/funcionalidades/market/roteiro-teste.md</code></td>
+<td><code>docs/funcionalidades/market/analise.md</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>06-10</td>
+<td>falta</td>
+<td>0xD1 MARKETSTATISTICS (C→S) não existe <strong>[Fase 3: adiado]</strong></td>
+<td><code>cliente_para_servidor/market/0xD1_MARKETSTATISTICS.txt</code> (só opcode, função não achada)</td>
+<td>nada em <code>src/client/protocolcodes.h</code>; o Canary usa 0xD1 só no sentido S→C para o Kill Tracker (<code>protocolgame.cpp:10717</code>), sem conflito</td>
+<td>baixa</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>06-11</td>
+<td>divergente</td>
+<td>Coluna esquerda com <code>Button</code>/<code>ComboBox</code>/<code>CheckBox</code>/<code>TextEdit</code>; Class/Tier sempre ativos; Tier sempre 0 a 10 <strong>[Fase 4: feito em 2026-12-18 (offline); refutado em parte]</strong></td>
+<td><code>MarketCategorySelection.qml:252</code>, <code>275-276</code>, <code>511</code></td>
+<td><code>t_market.otui:84-210</code>; <code>t_market.lua:730-747</code>, <code>870-884</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-13</td>
+<td>erro</td>
+<td>Respostas 0xF9 e 0xF8 não são conferidas contra o item escolhido (corrida ao clicar rápido). A estatística confere só o id, não o tier <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>0xF9 tipo 3 e 0xF8 trazem item_e_tier</td>
+<td><code>t_market.lua:1400-1418</code>, <code>1882-1900</code> (<code>lastSelectedItem.itemId == itemID</code> sem tier)</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-14</td>
+<td>existe sem uso</td>
+<td>O campo "dia" das estatísticas é calculado com uma conta sem sentido e não é usado</td>
+<td><code>0xF8_MARKETDETAIL.txt</code> (sem data)</td>
+<td><code>protocolgameparse.cpp:6279-6309</code>, <code>6318</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-15</td>
+<td>existe sem uso</td>
+<td>0xCD: os preços de tier &gt; 0 são lidos e descartados</td>
+<td><code>servidor_para_cliente/market/0xCD_MARKETSTATISTICS.txt</code> (tier +0x24 guardado)</td>
+<td><code>protocolgameparse.cpp:5087-5089</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-16</td>
+<td>melhoria</td>
+<td>Restos de versão antiga (0xFFFE/0xFFFF) e constantes e funções mortas <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>docs/referencia/versao-unica.md</code></td>
+<td><code>src/client/const.h:898-899</code>; <code>protocolgameparse.cpp:6333</code>, <code>6345-6347</code>; <code>modules/gamelib/market.lua:1-34</code>; <code>modules/game_market/market_helpers.lua:35-169</code>; <code>t_market.lua:1267</code> (22118 fixo)</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-17</td>
+<td>melhoria</td>
+<td><code>sendMarketBrowse</code> escreve o u16 quando <code>browseType &gt; 0</code>, e não quando o tipo é 3</td>
+<td><code>cliente_para_servidor/market/0xF5_MARKETBROWSE.txt</code> (u16 só se tipo 3)</td>
+<td><code>protocolgamesend.cpp:1386-1387</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-18</td>
+<td>melhoria</td>
+<td>Eventos agendados sem dono, <code>redirectEvent</code> não cancelado em <code>terminate()</code>, três construtores de lista duplicados, busca sem debounce</td>
+<td>n/a</td>
+<td><code>t_market.lua:182-202</code>, <code>798-806</code>, <code>1134-1146</code>, <code>690-1010</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>06-20</td>
+<td>suposição</td>
+<td><code>ASSUMED(15.40)</code> em aberto: botão da Store só em Potions, estatística usada na duvidosa, taxa no máximo de compra, arredondamento, ordem das categorias <strong>[Fase 5: parcial: revisado em 2026-12-18, sem prova]</strong></td>
+<td><code>MarketDetailsView.qml</code>/<code>MarketOffersView.qml</code> (<code>showStoreDeeplink</code> em C++)</td>
+<td><code>t_market.lua:81-85</code>, <code>1434-1437</code>, <code>1690-1692</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>NOVO-1</td>
+<td>otimização</td>
+<td><code>parseItemsPrice</code> cria um <code>Item</code> para cada entrada só para ler a classificação, enquanto o resto do Market usa <code>g_things.getThingType</code> <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>protocolgameparse.cpp:5079-5084</code> (compare com <code>readMarketItemTier :6233</code>)</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>NOVO-2</td>
+<td>melhoria</td>
+<td><code>configureList</code> exclui os ids 49870 e 14258 sem comentário nem fonte</td>
+<td>n/a</td>
+<td><code>t_market.lua:517</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>NOVO-3</td>
+<td>erro</td>
+<td><code>hide()</code> não limpa o estado das respostas (<code>lastBrowseKind</code>, listas acumuladas de <code>onMarketReadOffer</code>, <code>myBuyOffers</code>/<code>mySellOffers</code>, <code>depotLockerItems</code>), que passa para a próxima abertura e reforça 06-1 e 06-2 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>t_market.lua:212-225</code>, <code>408-414</code>, <code>1912-1913</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="detalhe-dos-achados-de-severidade-alta">Detalhe dos achados de severidade alta</h3>
+<p><strong>06-1. Resposta 0xF9 vazia.</strong> O C++ só passa o tipo (<code>var</code>) dentro de cada oferta, em <code>onMarketReadOffer</code>. O Lua guarda o tipo em <code>lastBrowseKind</code>, que só muda quando chega pelo menos uma oferta. Quando a resposta tem 0 compras e 0 vendas, <code>onMarketBrowse</code> (<code>t_market.lua:1380</code>) vai para o ramo das ofertas do item. Por isso My Offers e History nunca mostram "nenhuma oferta": continua a lista anterior. Exemplo: todas as ofertas venceram. E, se houver um item escolhido, as ofertas dele são zeradas e a criação de oferta é reiniciada.</p>
+<p>Correção: em <code>parseMarketBrowse</code>, passar o u8 do tipo (e o item e o tier, no tipo 3) como argumentos de <code>onMarketBrowse</code>, e o Lua despacha por esse tipo.</p>
+<p><strong>06-2. My Offers apaga a única oferta.</strong> <code>onParseMyOffers</code> (<code>t_market.lua:1923</code>) trata qualquer resposta com exatamente uma oferta como confirmação de cancelamento e tira essa oferta da lista guardada. Passos para reproduzir:
+1. Ter uma oferta ativa e abrir My Offers.
+2. Ir para Offers.
+3. Voltar para My Offers.</p>
+<p>O Canary manda a lista completa, que tem uma oferta só. Ela casa com a guardada e é removida, e a aba mostra "Sell Offers (0)".</p>
+<p>Correção: guardar o par timestamp/counter do cancelamento pendente e só remover quando a resposta for dele. Nos outros casos, substituir a lista inteira. Limpar também a lista em <code>hide()</code>.</p>
+<p><strong>06-3. Tier descartado no tipo 3.</strong> Em <code>protocolgameparse.cpp:6366</code> o u8 do tier é lido e jogado fora. <code>readMarketOffer</code> devolve <code>itemTier = 0</code> para todas as ofertas, e <code>getMaximumAcceptAmount</code> (<code>t_market.lua:1427</code>) conta no depot os itens de tier 0. Ao aceitar uma oferta de compra de um item tier 2, isso pode bloquear a venda ou deixar escolher mais do que o jogador tem.</p>
+<p>Correção: guardar o tier lido em <code>parseMarketBrowse</code> e passá-lo em cada oferta (ou como argumento de <code>onMarketBrowse</code>, junto com a correção de 06-1).</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>06-19. Botão Get e saldo "updating".</strong> <code>buyPoints</code> (<code>t_market.lua:255-262</code>) fecha o Market e abre a Store. O oficial chama <code>controller.onGetCoinsButtonClicked</code>, e não se sabe se ele fecha o Market nem em que página abre a Store. O estado <code>market_coins_updating</code> do <code>TibiaCurrentBalanceView.qml</code> não existe no componente do projeto. Para confirmar, falta ler no client.exe a função C++ do botão e testar em jogo.</li>
+<li><strong>Condições não interpretadas no oficial.</strong> Não são achados, mas limitam os veredictos de "completo":<ul>
+<li>0xCD, tier lido se <code>lVar2 != +0x178</code>;</li>
+<li>0xF5, tier gravado se <code>flag &amp; 2</code>;</li>
+<li>0xF9, nome lido se <code>cVar2 != 2</code>.</li>
+</ul>
+</li>
+</ul>
+<p>O OTClient usa <code>classification &gt; 0</code>, como o Canary, e isso funciona com o Canary. Falta confirmar no Ghidra se é a mesma regra do client.exe.
+- <strong>06-10.</strong> Falta achar no client.exe quem grava o 0xD1 antes de implementar.</p>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum. Todos os achados do auditor foram conferidos no código e nas fontes. Correções de detalhe feitas aqui:
+- 06-5: a afirmação errada do <code>analise.md</code> está na linha 73.
+- 06-8: as linhas do Canary são 8176-8211.
+- 06-11: os botões 1H e 2H já ficam desativados fora de armas (<code>t_market.lua:1038-1043</code>), como no QML. A divergência fica só nos combos Class/Tier e nos controles antigos.</p>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<p>Com o Canary local, seguindo <code>docs/funcionalidades/market/roteiro-teste.md</code>:</p>
+<ol>
+<li>Abrir My Offers com uma única oferta ativa, ir para Offers e voltar: a oferta deve continuar (06-2).</li>
+<li>Deixar todas as ofertas vencerem ou cancelar a última, e reabrir My Offers e History: as tabelas devem ficar vazias (06-1).</li>
+<li>Item com tier (por exemplo tier 2) no depot: aceitar uma oferta de compra e conferir o máximo do slider (06-3).</li>
+<li>Ofertas A e B de um item: outro personagem compra B, e o primeiro vai a Details e volta. B deve sumir (06-4).</li>
+<li>Filtro de classe Class 2 e depois All: a lista deve voltar completa (06-6).</li>
+<li>"Show in Market" pelo Stash e pela Task Board, com 100 ofertas ativas: o Create deve ficar bloqueado (06-7).</li>
+<li>Clicar rápido em dois itens seguidos: Offers e Details devem ser do último item (06-13).</li>
+<li>Criar, aceitar e cancelar ofertas; Tibia Coins em pacotes de 25; limite de 100 ofertas; conta Free; taxa de 2,5% (06-21).</li>
+<li>Botão Get com a Store disponível (06-19).</li>
+</ol></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/06-market.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

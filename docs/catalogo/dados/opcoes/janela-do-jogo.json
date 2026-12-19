@@ -216,7 +216,7 @@
           "origem": "codigo"
         }
       ],
-      "nota": "O dump não mostra a posição; a ordem é a do nosso leitor. Modo 54: texto branco na tela, nunca no console.",
+      "nota": "O dump não mostra a posição; a ordem é a do nosso leitor. Modo 54: texto branco na tela, nunca no console. Fase 1 da auditoria (2026-12-17, offline): modo inválido lê a string, avisa no log e não mostra a mensagem (antes lançava exceção); a tabela de modos é só a da 15.40.",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseTextMessage"
@@ -267,7 +267,7 @@
         },
         {
           "tipo": "posição",
-          "nome": "só nas falas no mapa",
+          "nome": "só nos modos 1, 2, 3, 9, 10, 0x24, 0x25, 0x34 e 0x35",
           "origem": "provavel"
         },
         {
@@ -276,7 +276,7 @@
           "origem": "codigo"
         }
       ],
-      "nota": "Modo 53: fala de criatura com posição, no mapa e também no console.",
+      "nota": "Modo 53: fala de criatura com posição, no mapa e também no console. Fase 1 da auditoria (2026-12-17, offline): o cliente decide pelo byte bruto do modo, como o oficial (`0xAA_TALK.txt`: canal em 7, 8 e 0x0E); nos outros valores não lê nada nem lança exceção. A lista de modos com posição é a do achado 05-8 da auditoria (o dump não mostra a posição).",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseTalk"
@@ -360,7 +360,7 @@
           728
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/janela-do-jogo-molduras.png",
@@ -375,7 +375,7 @@
           360
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/janela-do-jogo-realce.png",
@@ -390,7 +390,7 @@
           360
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     }
   ]
 }

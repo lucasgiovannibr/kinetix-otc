@@ -124,7 +124,8 @@ Nosso <code>httplogin.cpp</code> manda só <code>email</code>, <code>password</c
   <code>returnernotification</code>, <code>showrewardnews</code>, <code>isreturner</code>, <code>fpstracking</code>, <code>optiontracking</code>, <code>recoverysetupcomplete</code>,
   <code>loginemail</code>, <code>charactertradepayments</code>, <code>invitationtoken</code>/<code>invitationtext</code>/<code>endtimestamp</code>.</li>
 <li><code>playdata.worlds[]</code>: <code>id</code>, <code>name</code>, <code>externaladdressprotected/unprotected</code>, <code>externalportprotected/unprotected</code>,
-  <code>location</code>, <code>pvptype</code>, <code>previewstate</code>, <code>anticheatprotection</code>, <code>restrictedstore</code>, <code>istournamentworld</code>.</li>
+  <code>location</code>, <code>pvptype</code>, <code>previewstate</code>, <code>anticheatprotection</code>, <code>restrictedstore</code>. (<code>istournamentworld</code> não existe no
+  client.exe 15.40: procurado em ASCII e UTF-16; não é lido nem mandado.)</li>
 <li><code>playdata.characters[]</code>: <code>worldid</code>, <code>name</code>, <code>level</code>, <code>vocation</code>, <code>ismale</code>, <code>tutorial</code>, <code>ishidden</code>, <code>ismaincharacter</code>,
   <code>dailyrewardstate</code>, <code>outfitid</code>, <code>headcolor</code>, <code>torsocolor</code>, <code>legscolor</code>, <code>detailcolor</code>, <code>addonsflags</code>.</li>
 <li>Erro: <code>errorCode</code>, <code>errorMessage</code>; dois fatores e confirmação de login usam <code>haspendingcode</code>, <code>showresendbutton</code>,
@@ -217,7 +218,10 @@ fluxo; confirmar).</p>
 <li><strong>Premium Benefits include:</strong> 3 benefícios com ícone (<code>premium-icons-32x32.png</code>) e texto, sorteados da lista de
   <code>premium_*</code> (seção 7), e o link <strong>... and many more!</strong>.</li>
 <li>Rodapé: <strong>Show Hidden Characters</strong>, <strong>Show Outfits</strong>, <strong>Ok</strong>, <strong>Cancel</strong>.</li>
-<li>Oficial também tem "Connect Using DDoS Protection" (só faz sentido com proxy; não aparece nos prints).</li>
+<li>"Connect Using DDoS Protection": texto presente no <code>client.en.qm</code> (5 ocorrências, chaves
+  <code>characterselection_use_ddos_protection</code>, <code>..._tooltip</code> e <code>..._disabled_tooltip</code>), mas sem tela no QML extraído
+  (<code>recursos-exe-1540/qml</code>: nenhum <code>ddos</code>, nem em <code>CharacterSelection.qml</code>) e fora dos prints; fica fora (auditoria
+  01-22, conferido em 2026-12-18).</li>
 </ul>
 <h3 id="25-create-a-new-character-print-5">2.5 Create a new Character (print 5)</h3>
 <p>Aberta pelo botão <strong>Create Character</strong> da lista. Painel <strong>Choose Name and Sex</strong>: Character Name (+ Suggest Name),
@@ -383,6 +387,92 @@ PENDINGSTATEENTERED 0x0A. Layout em <code>dados-protocolo\login.md</code>. Criar
 </tr>
 </tbody>
 </table></div>
+<h3 id="43-transporte-do-login-fase-1-da-auditoria-2026-12-17">4.3 Transporte do login (Fase 1 da auditoria, 2026-12-17)</h3>
+<p>Feito e testado só offline (suíte <code>fase1_login</code>, 12 casos; a parte C++ não tem cobertura offline). Achados 01-1, 01-2, 01-4, 01-27 e N-1 de <code>docs/projeto/auditoria-2026-12-17/01-login-conta.md</code>.</p>
+<ul>
+<li>A tela entra sempre pelo login web (<code>EnterGame.tryHttpLogin</code>); o caminho <code>ProtocolLogin</code> (TCP) saiu do <code>entergame.lua</code>. <code>init.lua</code> tem só a entrada do site local, e a tela abre com <code>setUniqueServer</code>.</li>
+<li>Sem reenvio da senha em HTTP aberto quando o HTTPS falha. O certificado e o nome do servidor são verificados com o <code>cacert.pem</code> (procurado no workDir, na pasta do exe, no diretório atual e nos dados empacotados). <code>http://</code> força HTTP, <code>https://</code> ou porta 443 força HTTPS; sem esquema, vale a caixa HTTP. O site local (<code>http://127.0.0.1:8000/api/login</code>) segue em HTTP.</li>
+<li>A tarefa assíncrona guarda o próprio objeto (<code>self</code>), o Lua o mantém em <code>G.loginHttp</code> até a resposta, e o id do pedido é crescente. Um <code>errorCode</code> que não é inteiro não fecha mais o cliente: resposta inválida vira o texto oficial de falha de login.</li>
+<li>Falta conferir em jogo: login no site local com <code>setUniqueServer</code> e, num servidor HTTPS, a verificação do certificado.</li>
+</ul>
+<h3 id="44-login-web-completo-fase-3-parte-2-da-auditoria-2026-12-18">4.4 Login web completo (Fase 3, parte 2 da auditoria, 2026-12-18)</h3>
+<p>Achados 01-5, 01-6, 01-13, 01-14 (Crash Report), 07-15 e 10-9 de <code>docs/projeto/auditoria-2026-12-17/</code>. Só escrito:
+nada foi compilado nem rodado (nem a suíte offline <code>fase3b_login</code>, nem o <code>php artisan test</code>); falta compilar o
+cliente, rodar as duas suítes e testar em jogo.</p>
+<p><strong>Pedido (01-5).</strong> <code>LoginHttp:httpLogin</code> recebe no 8º argumento um objeto JSON com as chaves do client.exe
+(<code>EnterGame.buildLoginFields</code>): <code>stayloggedin</code> (de <code>G.stayLogged</code>, antes sempre <code>true</code>), <code>clienttype</code> (<code>Client</code>),
+<code>clientversion</code> (<code>15.40</code>), <code>operatingsystem</code>, <code>assetversion</code>, e quando houver <code>token</code>, <code>emailcode</code>, <code>emailcoderequest</code>,
+<code>deviceverificationcode</code>, <code>trusteddevicetoken</code> e as chaves <code>loginconfirmation*</code>. O C++ (<code>buildLoginBody</code>) junta
+<code>email</code>, <code>password</code> e <code>type</code> e tira o <code>authenticatorToken</code>, que não é oficial. Os valores de <code>clienttype</code>,
+<code>operatingsystem</code> e <code>assetversion</code> são <code>ASSUMED(15.40)</code> (o client.exe só mostra as chaves). Os campos com <code>code</code> no
+nome saem escondidos no log. Um erro com <code>errorCode</code> diferente de 0 chega ao Lua inteiro, como JSON, no 4º argumento
+de <code>EnterGame.loginFailed</code>.</p>
+<p><strong>Resposta (01-6).</strong> O cliente lê <code>ismale</code>, <code>tutorial</code>, <code>location</code>, <code>restrictedstore</code>,
+<code>anticheatprotection</code>, <code>isreturner</code>, <code>showrewardnews</code>, <code>loginemail</code>; <code>status</code> <code>frozen</code> passa a vir do site (conta
+congelada só na economia). <code>premiumuntil</code> ausente não quebra mais o login.</p>
+<p><strong>Dois fatores, aparelho novo e confirmação (01-13).</strong> Janelas novas em <code>logindialogs.otui/.lua</code>, pelos QMLs, com os
+textos do <code>client.en.qm</code>:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Resposta de erro</th>
+<th>Janela</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>errorCode</code> 6</td>
+<td>Two-Factor Authentication (só dígitos, até 9)</td>
+</tr>
+<tr>
+<td><code>errorCode</code> 6 com <code>haspendingcode</code>/<code>showresendbutton</code></td>
+<td>Two-Factor Email Code Authentication, com Resend (<code>emailcoderequest</code>) e a resposta oficial do reenvio</td>
+</tr>
+<tr>
+<td><code>errorCode</code> 6 com <code>deviceverification</code> (<code>ASSUMED(15.40)</code>)</td>
+<td>Device Verification Code Required (sem Trusted Device)</td>
+</tr>
+<tr>
+<td><code>primaryemail</code> ou <code>loginconfirmationtoken</code></td>
+<td>Login Confirmation (Primary Email, Secondary Email, SMS; Ok só com código pendente)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trusted Device: o site devolve <code>session.trusteddevicetoken</code> (<code>ASSUMED(15.40)</code>) depois de um código certo; o cliente
+o guarda (cifrado, por servidor e e-mail, em <code>trustedDevices</code> do <code>config.otml</code>) só com a caixa marcada ou depois do
+código de aparelho novo, e o manda nos logins seguintes. A senha nunca é guardada por isso.</p>
+<p><strong>Depois da lista (07-15, 10-9).</strong> <code>LoginDialogs.showAfterLogin</code> abre Welcome back! (<code>returnernotification</code>) e depois
+Character Auction Won (<code>charactertradepayments</code>). Marcar "Remind Me Later" (chave <code>donotremindagain</code>) silencia aquela
+mesma lista; um leilão novo mostra de novo (<code>ASSUMED(15.40)</code>).</p>
+<p><strong>Error Report (01-14).</strong> Módulo <code>client_crashreport</code>: quando o <code>crashreport.log</code> do motor cresce desde a última
+abertura, mostra o <code>CrashReportDialog.qml</code>. O relatório fica em <code>crashreport-&lt;data&gt;.txt</code> na pasta de gravação (o
+oficial envia à CipSoft; aqui não há serviço).</p>
+<p><strong>Site e Canary.</strong> Migração <code>67.lua</code> do Canary cria <code>account_trusted_devices</code> (hash SHA-256 do token, validade de 30
+dias, FK para <code>accounts</code>). No site: <code>ClientLoginController</code> (chaves novas, <code>stayloggedin</code> alonga o sessionkey para
+<code>OT_SESSION_TTL_STAY_LOGGED</code>, 7 dias por padrão), <code>TwoFactor::hasPendingEmailCode</code>, <code>TrustedDevices</code>,
+<code>Models/TrustedDevice</code>, <code>LoginDetector::needsDeviceVerification</code> (desligado: <code>OT_DEVICE_VERIFICATION</code>) e <code>Returner</code>
+(desligado até <code>OT_RETURNER_INACTIVE_DAYS</code>). Testes novos em <code>tests/Feature/ClientLoginTest.php</code> (7).</p>
+<p><strong>Em aberto.</strong> Quando o oficial pede Login Confirmation e Device Verification (só há os textos); prazo do returner;
+formato da data do Character Auction Won; o código do erro do segundo fator. A suíte <code>fase1_login</code> confere o 8º
+argumento como <code>''</code> e precisa passar a esperar o JSON.</p>
+<h3 id="45-tela-inicial-e-barra-de-cima-fase-4-da-auditoria-2026-12-18">4.5 Tela inicial e barra de cima (Fase 4 da auditoria, 2026-12-18)</h3>
+<p>Achados 01-17, 01-18, 02-10 e o lote de entrada do 15-4/15-18. Testado offline: a suíte <code>fase4_inicio_e_topo</code>
+rodou em 2026-12-18 com 14 casos, sem falha, e há capturas depois (tela inicial, barra de cima, lista de servidores). Nada em jogo. Ficha: <code>docs/catalogo/dados/login/tela-inicial.json</code>.</p>
+<ul>
+<li>Janela mínima e inicial 1020x650 (<code>TibiaStyle.qml</code> <code>clientMinWidth</code>/<code>clientMinHeight</code>; era 644).</li>
+<li>O fundo mostra só a imagem (<code>clientwindow.qml</code>): saíram as partículas e o laço que trocava o efeito a cada 5 s.</li>
+<li>Dica padrão oficial: título "Hint" (<code>hint_area_title</code>) e "The best way to stay informed about Tibia is to check the
+  latest news on www.tibia.com regularly." (<code>default_hint</code>); saiu a dica do painel Boosted com o link da wiki do
+  OTClient e a imagem <code>randomhint.png</code>.</li>
+<li>Latência (<code>FpsLatencyIndicator.qml</code>): ícones oficiais <code>images/latency/latency-low|medium|high.png</code> (15x15, do rcc)
+  e textos <code>latency_text</code> "%1 (%L2 ms)" com "Low lag", "Medium lag", "High lag"; sem resposta, "Measuring lag..." com o
+  ícone alto. A dica do ícone é o mesmo texto. Texto e FPS em <code>TibiaCachedOutlineText</code> "Default" (<code>$font-outline</code>,
+  <code>$text-default</code>). Limites 250/500 ms mantidos (<code>ASSUMED(15.40)</code>). Saíram <code>data/images/ui/{low,medium,high}_ping.png</code>.</li>
+<li>Textos de Label antigo trocados por <code>TibiaText</code> (barra de cima, Boosted, Server List, New Server, idioma) e cores
+  soltas por tokens; títulos da barra de baixo em <code>TibiaTextCaption</code> (Verdana negrito <code>#909090</code>).</li>
+<li>Adiado: a caixa "Please Wait" / "Loading game files" do <code>clientwindow.qml</code> (o cliente carrega os arquivos de uma vez,
+  sem desenhar a tela no meio) e a marca <code>optimized-connection-stability</code> (existe escondida, sem gatilho conhecido).</li>
+</ul>
 <h2 id="5-etapas-marcar-x-ao-fazer">5. Etapas (marcar [x] ao fazer)</h2>
 <p><strong>Site (pré-requisito das janelas novas)</strong></p>
 <ul>
@@ -426,7 +516,8 @@ PENDINGSTATEENTERED 0x0A. Layout em <code>dados-protocolo\login.md</code>. Criar
   World 200; linhas de 66 ou 29). Clicar no cabeçalho do outfit ordena por nome. Os fixados vêm primeiro em todas as
   colunas e nas duas ordens, Level inclusive, e empate vai pelo nome sempre em ordem crescente (comparação do client.exe,
   <code>TCharacterSelectionController</code>, conferida em 2026-12-13). Dica em cada estado da
-  recompensa diária; <code>dailyrewardstate</code> 2 = desativada é <code>ASSUMED(15.40)</code>. "Auto Reconnect" (não oficial) virou
+  recompensa diária; <code>dailyrewardstate</code> 2 = desativada foi
+  confirmado em 2026-12-18 (enum <code>DailyRewardState</code> do <code>client.exe</code>). "Auto Reconnect" (não oficial) virou
   caixa de marcar. A busca por digitação zera em 250 ms (<code>searchDelay</code>; eram 1000).</li>
 <li><strong>Create a new Character</strong> e <strong>Start Your Journey</strong>: largura 510, linhas em <code>accountform.otui</code> (rótulo 144, campo
   180), mesmo <code>WorldSelectionPanel</code>. O motivo de um campo recusado sai num balão embaixo dele enquanto tem o foco; o
@@ -606,11 +697,11 @@ PENDINGSTATEENTERED 0x0A. Layout em <code>dados-protocolo\login.md</code>. Criar
 <li><strong>Play Tutorial</strong>: no 15.40 o tutorial roda no próprio cliente a partir de gravações (<code>TSessiondumpPlayer</code>), não no
    servidor. Proposta: mostrar a opção desativada em "No" até haver tutorial.</li>
 <li>Server/Port/Auto login/HTTP login: mantidos na tela de login por enquanto (uso de desenvolvimento, C6); somem com um
-   servidor só no <code>init.lua</code>.</li>
+   servidor só no <code>init.lua</code>, que é o caso desde 2026-12-17 (<code>setUniqueServer</code>, seção 4.3).</li>
 <li>Conta por nome x por e-mail: o oficial só usa e-mail; o site aceita os dois. Decidir se o cliente só mostra
    "Email:".</li>
 <li>Regras de nome: a de 3 palavras e a de hífen vêm de notícia antiga; confirmar na 15.40 antes de fechar S1.</li>
-<li>DDoS Protection e dois fatores: deixar fora até haver suporte no servidor.</li>
+<li>DDoS Protection: fica fora (só há o texto no <code>.qm</code>, sem tela no QML extraído; seção 2.4). Dois fatores, aparelho novo e Login Confirmation foram escritos em 2026-12-18 (seção 4.4).</li>
 </ol>
 <h2 id="7-textos-oficiais-chave-texto-clientenqm">7. Textos oficiais (chave → texto), <code>client.en.qm</code></h2>
 <p>Criar conta: <code>create_account_dialog_caption</code> Start Your Journey · <code>create_account_caption</code> Create Your Account ·

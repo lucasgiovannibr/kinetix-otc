@@ -1,0 +1,167 @@
+{
+  "id": "gem-atelier",
+  "nome": "Gem Atelier",
+  "tipo": "painel",
+  "ordem": 2,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Aba da Wheel of Destiny com as gemas do jogador: revelar, travar, destruir, encaixar e trocar um mod pelo Reshape (diálogo de duas opções).",
+  "modulo": "modules/game_wheel",
+  "abre": "Aba Gem Atelier da janela da Roda.",
+  "oficial": {
+    "qml": [
+      "SkillWheelGemAtelierPage.qml",
+      "GemAtelierGemReshapeDialog.qml"
+    ],
+    "nota": "textos `gematelier_*` do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_wheel/classes/gematelier.lua",
+      "papel": "Lista de gemas, ações e diálogo do Reshape"
+    },
+    {
+      "caminho": "modules/game_wheel/styles/gemMenu.otui",
+      "papel": "Layout da aba"
+    },
+    {
+      "caminho": "modules/game_wheel/classes/vessels.lua",
+      "papel": "Encaixes de gema da roda"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/roda/roda-gemas.png",
+      "legenda": "Três gemas reveladas, uma delas travada, e os preços para revelar.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_roda_gemas.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "regras": [
+    "Reshape em dois passos: ação 2 pede a nova opção, o servidor responde `0xC5` tipo 1 e a ação 5 confirma (ver `mapa-do-sistema.md`, Parte 7)."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xE7 / 0xC5",
+      "uso": "Ações de gema e resposta; depois vem um novo `0x5F`."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xE7",
+      "nome": "GEMATELIER",
+      "funcao": "0x140687000",
+      "fonte": "pacotes 1540/cliente_para_servidor/skill_wheel_proficiencia/0xE7_GEMATELIER.txt",
+      "uso": "Ação de gema.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE7`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "ação: 0 destruir, 1 revelar, 2 reshape, 3 travar, 4 melhorar grau, 5 confirmar o reshape",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "ações 0 e 3: gema",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "ação 1: qualidade",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "ações 2 e 5: u16 gema, u8 slot do mod",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "ação 4: bool, u8 posição",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Ramos marcados \"revisar\" na fonte; layout por ação conferido no decompilado (`mapa-do-sistema.md`).",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendWheelGemAction"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xC5",
+      "nome": "GEMATELIERGEMRESPONSE",
+      "funcao": "0x140672750",
+      "fonte": "pacotes 1540/servidor_para_cliente/skill_wheel_proficiencia/0xC5_GEMATELIERGEMRESPONSE.txt",
+      "uso": "Resposta de uma ação de gema.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xC5`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "tipo 0: gema revelada",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo 1: qualidade",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "mod1",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "mod2 (qualidade 1 ou 2)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "mod3 (qualidade 2)",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O tipo 0 não tem ouvinte em Lua (auditoria 09-12).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseGemAtelierResponse"
+      }
+    }
+  ],
+  "diferencas": [
+    "Resposta `0xC5` tipo 0 (gema revelada) ignorada no Lua (auditoria 09-12).",
+    "Fluxo do Reshape sem captura de tráfego oficial."
+  ],
+  "testes": [
+    "Suíte offline `wheel`."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/roda-do-destino/mapa-do-sistema.md",
+      "assunto": "Gem Atelier, Reshape e pacotes"
+    },
+    {
+      "caminho": "docs/funcionalidades/roda-do-destino/mods-supremos.md",
+      "assunto": "Mods básicos e supremos"
+    }
+  ]
+}

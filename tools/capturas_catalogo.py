@@ -4,6 +4,8 @@
 Cada captura de uma ficha diz de onde vem, no campo "origem":
   "origem": { "suite": "charlist", "arquivo": "wtest_char1.png", "recorte": [586, 288, 1334, 722] }
 
+Sem "recorte", o retangulo vem de wtest_cat_rects.json, que a suite "catalogo" grava junto dos prints.
+
 As suites offline (tools/run_lua_tests.ps1 -Suite <nome>) gravam os prints na pasta de configuracao do cliente.
 Este script recorta cada print que mudou, grava em docs/catalogo/<arquivo da captura> e anota a data na ficha.
 
@@ -34,6 +36,8 @@ PRINTS = Path(os.environ.get("APPDATA", "")) / "otcr" / "otclient" / "otclient"
 
 def main():
     suite = sys.argv[sys.argv.index("--suite") + 1] if "--suite" in sys.argv else None
+    arquivo_rects = PRINTS / "wtest_cat_rects.json"
+    rects = json.loads(arquivo_rects.read_text(encoding="utf-8")) if arquivo_rects.exists() else {}
     novas = iguais = faltam = 0
     for ficha in sorted((CAT / "dados").glob("*/*.json")):
         if ficha.name == "_area.json":
@@ -54,9 +58,14 @@ def main():
                 print(f"  sem print    {nome} (rode a suite {origem.get('suite')}: falta {origem['arquivo']})")
                 faltam += 1
                 continue
+            retangulo = origem.get("recorte") or rects.get(origem["arquivo"])
+            if not retangulo:
+                print(f"  sem recorte  {nome} (nem na ficha, nem em {arquivo_rects.name})")
+                faltam += 1
+                continue
             data = time.strftime("%Y-%m-%d", time.localtime(fonte.stat().st_mtime))
             destino = CAT / cap["arquivo"]
-            recorte = Image.open(fonte).convert("RGB").crop(tuple(origem["recorte"]))
+            recorte = Image.open(fonte).convert("RGB").crop(tuple(retangulo))
             if destino.exists() and cap.get("data") == data and Image.open(destino).convert("RGB").tobytes() == recorte.tobytes():
                 iguais += 1
                 continue

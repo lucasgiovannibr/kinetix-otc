@@ -27,7 +27,7 @@ Módulo `modules/game_tutorial/`. Referência: prints do cliente oficial 15.40 e
 |---|---|---|
 | 1 | Alternative Controls (430x422, imagem `hint_01`, Ok) | feita, conferida com print |
 | 2 | Welcome to Newhaven ("Journey on") e depois Choose your vocation | feita, conferida com prints |
-| 3, 4, 5, 6, 11 | Combat Basics (430x470, imagem `hint_NN_vocation*` com strengths, "How to play" e spells, Ok): Knight, Paladin, Sorcerer, Druid, Monk | feita; só o print do Paladin foi conferido |
+| 3, 4, 5, 6, 11 | Combat Basics (432x487, imagem `hint_NN_vocation*` com strengths, "How to play" e spells, Ok): Knight, Paladin, Sorcerer, Druid, Monk | feita; só o print do Paladin foi conferido |
 | 14 | The World Awaits (880x417, arte oficial com o texto "Dear Tibian", botão Start) | feita, conferida com print; id 14 vem do nome em `tutorialStep` `ASSUMED(15.40)` |
 | 7 a 10, 13 | chegada ao continente (mapa com "Travel around", "Wolf Den") e "Welcome to the Main Continent" | **não feitas**: faltam prints |
 

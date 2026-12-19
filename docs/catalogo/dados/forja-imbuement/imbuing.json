@@ -1,0 +1,245 @@
+{
+  "id": "imbuing",
+  "nome": "Imbuing (Imbuement Shrine)",
+  "tipo": "janela",
+  "ordem": 1,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Janela do Imbuement Shrine: item escolhido com seus slots, lista de imbuements (Basic, Intricate, Powerful) com custo, chance e materiais, aplicar, limpar com Clearing Charm e usar Imbuement Scroll.",
+  "modulo": "modules/game_imbuing",
+  "abre": "Pacote `0xEB` do servidor, depois de usar o Imbuement Shrine (`0xB2`). Close manda `0xD7`; o servidor fecha com `0xEC`.",
+  "medidas": "QML `ImbuingDialog.qml`: largura 740.",
+  "oficial": {
+    "qml": [
+      "ImbuingDialog.qml",
+      "ImbuementInfoLayout.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos `imbuing_*` do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_imbuing/imbuing.lua",
+      "papel": "Entrada do módulo: eventos `onOpenImbuementWindow`, `onCloseImbuementWindow`, saldos"
+    },
+    {
+      "caminho": "modules/game_imbuing/new_design/main.lua",
+      "papel": "Janela do shrine: lista de imbuements, slots, aplicar, limpar, scroll"
+    },
+    {
+      "caminho": "modules/game_imbuing/new_design/t_imbui.otui",
+      "papel": "Layout da janela"
+    },
+    {
+      "caminho": "modules/game_imbuing/imbuing.otmod",
+      "papel": "Módulo"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/forja-imbuement/imbuing.png",
+      "legenda": "Item com 3 encaixes livres: escolha da qualidade e do imbuement.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_imbuing.png"
+      },
+      "data": "2026-12-18"
+    },
+    {
+      "arquivo": "capturas/forja-imbuement/imbuing-ativo.png",
+      "legenda": "Encaixe já ocupado: tempo restante e custo para remover.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_imbuing_ativo.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "regras": [
+    "Até 3 slots por item; o imbuement dura 20 h (TibiaWiki BR, 07/2025).",
+    "Imbuements que gastam com o item equipado em vez de só em combate têm lista própria em `new_design/main.lua`."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xB2 / 0xEB",
+      "uso": "Escolher o item; o servidor manda a janela com o item, os slots e os imbuements possíveis."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0xD5 / 0xD6 / 0xD7 / 0xEC",
+      "uso": "Aplicar, limpar, fechar (cliente) e fechar (servidor)."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xEB",
+      "nome": "IMBUINGDIALOGREFRESH",
+      "funcao": "0x14066bf10",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0xEB_IMBUINGDIALOGREFRESH.txt",
+      "uso": "Abre ou atualiza a janela do shrine.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xEB`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo (1 = item escolhido, 2 = scroll)",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bool",
+          "nome": "flag do diálogo",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "tipo 1: u16 item, [u8 tier], u8 n slots × {bool ocupado, [imbuement, u32, u32]}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "tipo 2: bool, bool",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "n imbuements disponíveis × {u32 id, string nome, string descrição, u8 grupo, u16 ícone, u32 duração, u8 n materiais × {u16, string, u16}, u32 custo}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "n × {u16 item, u16 quantidade} (materiais do jogador)",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "A condição do `[u8 tier]` está como \"não interpretada\" na fonte; o leitor usa a regra do item classificado. Tipo 0 corrigido na Fase 1 da auditoria (09-6).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseImbuementWindow"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xEC",
+      "nome": "CLOSEIMBUINGDIALOG",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0xEC_CLOSEIMBUINGDIALOG.txt",
+      "uso": "Fecha a janela.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xEC`",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseCloseImbuementWindow"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xB2",
+      "nome": "PICK_OBJECT_TO_IMBUE",
+      "funcao": "0x140686830",
+      "fonte": "pacotes 1540/cliente_para_servidor/forja_imbuement/0xB2_PICK_OBJECT_TO_IMBUE.txt",
+      "uso": "Escolha do item (ou do scroll).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xB2`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "se tipo 1: item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "se tipo 1: posição/stack",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendImbuementWindowAction"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xD5",
+      "nome": "APPLYIMBUEMENT",
+      "funcao": "0x140686950",
+      "fonte": "pacotes 1540/cliente_para_servidor/forja_imbuement/0xD5_APPLYIMBUEMENT.txt",
+      "uso": "Aplicar um imbuement num slot.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD5`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "slot",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id do imbuement",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendApplyImbuement"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xD7",
+      "nome": "CLOSEIMBUINGDIALOG",
+      "fonte": "pacotes 1540/cliente_para_servidor/forja_imbuement/0xD7_CLOSEIMBUINGDIALOG.txt",
+      "uso": "Fechar a janela.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD7`",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendCloseImbuingWindow"
+      }
+    }
+  ],
+  "diferencas": [
+    "Sem Premium, o oficial leva à Store; o nosso desativa os botões (auditoria 09-16).",
+    "Texto \"Lasts for ... while ...\" montado fora do `tr()`; parâmetro `protectionCharm` aceito e sem uso (09-17).",
+    "Sem captura comparada com o oficial e sem teste em jogo."
+  ],
+  "testes": [
+    "Suíte offline `fase4_tarefas_recompensas` (2026-12-18): novo design do Imbuing (cores pelos tokens, `TibiaButton`).",
+    "Suíte offline `fase1_leitura` (2026-12-17): `0xEB` pelos tipos do oficial, seguido de um segundo pacote (09-6).",
+    "\"Imbuir scroll\" cabe no botão. Offline (suíte `catalogo`, 2026-12-18), não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/09-forge-imbue-roda-proficiencia.md",
+      "assunto": "Auditoria da área: Imbuing, Forge, Roda e Proficiência"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Roteiro e resultado das fases da auditoria"
+    }
+  ]
+}

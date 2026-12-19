@@ -8,7 +8,7 @@
   "resumo": "Criaturas e personagens ao alcance, com outfit, nome, ícones de status e barra de vida; filtros por grupo, 8 ordenações, renomear e listas secundárias (Premium). No oficial é o mesmo widget da Party List (`battlelist.qml` com `isPartyView`).",
   "modulo": "modules/game_battle",
   "abre": "Botão Battle do painel principal ou Ctrl+B. A lista secundária abre pelo botão \"+\" do cabeçalho (só Premium).",
-  "medidas": "QML `battlelist.qml`: conteúdo inicial 75; mínimo = (filtros visíveis ? 48 : 0) + 38. Altura mínima da janela 105 com filtros e 57 sem; inicial 105 ou 94. Filtros: botões 20x20, `topMargin 2`, `spacing 2`, recuo de 8 px. Linha de 22 px: caixa 20x20 (outfit 18 + 2) com molduras concêntricas de 1 px, `columnSpacing 2`, barra de vida de 5 px. Rodapé da lista 5 px.",
+  "medidas": "QML `battlelist.qml`: conteúdo inicial 75; mínimo = (filtros visíveis ? 48 : 0) + 38. Altura mínima da janela 105 com filtros e 57 sem (19 de cabeçalho e borda + 48 + 38); inicial 94, que sobe para o mínimo (desde a Fase 4, `getBattleListMinimumHeight`). Filtros: botões 20x20, `topMargin 2`, `spacing 2`, recuo de 8 px. Linha de 22 px: caixa 20x20 (outfit 18 + 2) com molduras concêntricas de 1 px, `columnSpacing 2`, barra de vida de 5 px. Rodapé da lista 5 px.",
   "oficial": {
     "qml": [
       "battlelist.qml",
@@ -60,19 +60,19 @@
       "id": "menu",
       "componente": "TibiaIconButton (button-contextmenu-12x12)",
       "texto": "Click here to configure the battle list.",
-      "regra": "Edit Name, Open secondary battle list, Set as primary battle list (nas secundárias) e as 8 ordenações. O clique direito fora de uma linha abre o mesmo menu."
+      "regra": "Edit Name, Open secondary battle list (marca \"(Premium feature)\" em `$color-blue2`), Set as primary battle list (nas secundárias), as 8 ordenações e, depois de um separador, os 12 grupos marcáveis com os nomes `battlelist_configure_menuentry_*` (marcado = o grupo aparece; a ordem e a presença dos grupos no menu são `ASSUMED(15.40)`, o menu é montado em C++). O clique direito fora de uma linha abre o mesmo menu, no ponto do mouse (Fase 4, 11-14)."
     },
     {
       "id": "filtros",
       "componente": "TibiaIconButton checkable (button-expand-12x12)",
       "texto": "Click here to configure the battle list.",
-      "regra": "Mostra ou esconde os filtros; só fica ativo com a janela maximizada."
+      "regra": "Mostra ou esconde os filtros; só fica ativo com a janela maximizada (minimizada fica desativado, Fase 4, 11-16)."
     },
     {
       "id": "botões de filtro",
-      "componente": "TibiaButton grey 20x20 + icon-battlelist-<grupo>.png",
+      "componente": "BattleIcon < TibiaButton (button-grey-up/down do rcc, 20x20 = `$icon-button-size`) + icon-battlelist-<grupo>.png",
       "texto": "Show %1 / Hide %1",
-      "regra": "Fileira 1: players, knight, paladin, druid, sorcerer, monk, summon. Fileira 2: npc, monster, skull, party, own-guild. Afundado enquanto o grupo aparece."
+      "regra": "Fileira 1: players, knight, paladin, druid, sorcerer, monk, summon. Fileira 2: npc, monster, skull, party, own-guild. Afundado (`button-grey-down`) enquanto o grupo aparece, saliente (`-up`) com o grupo escondido. Tooltip \"Hide <grupo>\" enquanto aparece e \"Show <grupo>\" escondido, com os nomes `battlelist_configure_menuentry_*` (Players, Knights, ..., Non-Skulled Players, Party Members, Members of Own Guild), posto pelo Lua a cada mudança (Fase 4, 11-13)."
     },
     {
       "id": "linha",
@@ -90,7 +90,9 @@
   "regras": [
     "Listas secundárias só com Premium (manual tibia.com, Interface). Mensagens oficiais: \"You cannot open more battle lists.\" e \"You need to have Premium Time to use this feature.\"",
     "Molduras: vermelho atacado, verde seguido, branco sob o mouse (lenshelp 15.40).",
-    "Faixas de cor da vida no QML: <4%, <10%, <30%, <60%, <95% e o resto; as cores exatas saem do C++ (`ASSUMED(15.40)`)."
+    "Faixas de cor da vida no QML: <4%, <10%, <30%, <60%, <95% e o resto; as cores exatas saem do C++ (`ASSUMED(15.40)`).",
+    "Atalhos sem tecla padrão (nomes do `client.en.qm`, Fase 2, 11-33): \"Battle List: Attack First Target\" (primeira criatura visível da lista principal; não ataca de novo o alvo atual) e \"Windows: Open secondary battle list\". `attackNext` usa a lista principal.",
+    "Ordenada por distância, a lista é reordenada uma vez, 100 ms depois do passo; os atalhos de ataque reordenam antes de escolher o alvo (Fase 5, 11-18, 2026-12-18)."
   ],
   "rede": [
     {
@@ -394,16 +396,17 @@
   ],
   "diferencas": [
     "Sem brilho de fiendish, líder e minion no nome; \"no viewport\" aproximado por 8×6 campos no mesmo andar (`ASSUMED(15.40)`).",
-    "Tooltips dos filtros fixos e não oficiais (\"Hide Npcs\"...); o oficial alterna \"Show %1\"/\"Hide %1\".",
-    "Clique direito na janela abre um menu inventado (\"Create New Battle List\", \"Clear Configurations\"...); falta \"Set as primary battle list\" e o título destacado da primária.",
-    "Sem limite de listas nem as mensagens oficiais.",
-    "Alturas inicial e mínima 166 e 80/140 (oficial 94–105 e 57/105); botão de filtros não desativa com a janela minimizada.",
+    "\"Set as primary battle list\", o título destacado e o ícone da lista principal entraram na Fase 2 (11-15). O clique direito agora abre o menu de configuração (Fase 4, 11-14); a presença dos grupos no menu e a ordem das entradas são `ASSUMED(15.40)`.",
+    "Limite de listas com \"You cannot open more battle lists.\" e, sem Premium, \"You need to have Premium Time to use this feature.\" (Fase 2, 11-15); o número `MAX_BATTLE_LISTS = 5` é `ASSUMED(15.40)` (não achado no `client.exe`). A Party List conta no limite.",
     "Protocolo: ícones sem o `bool`, sem a lista extra, `0x8B` tipo 15 não tratado e `0xA3` com um `u32` só (cliente e Canary juntos)."
   ],
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): botão da lista secundária: 12×12, cinza com Premium, azul em conta free, ícone 8×8 e tooltip. O resto da janela não foi testado.",
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
-    "Suíte offline `minijanelas` (2026-12-13): `TibiaBattleListEntry` com criaturas simuladas: 22 px, cores do nome (viewport, fora, hover), três molduras empilhadas e o quadrado no mapa, caveira e escudo à direita, nome cortado com dica, faixas de vida. Captura conferida com zoom."
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaBattleListEntry` com criaturas simuladas: 22 px, cores do nome (viewport, fora, hover), três molduras empilhadas e o quadrado no mapa, caveira e escudo à direita, nome cortado com dica, faixas de vida. Captura conferida com zoom.",
+    "Suíte offline `fase2_social_combate` (2026-12-18): limite cheio, Set as primary e volta, atalhos registrados e sem efeito offline.",
+    "Suíte offline `fase4_battle_social_market` (2026-12-18, rodada: 22 casos da suíte, sem falha): tooltips Show/Hide dos 12 filtros, menu de configuração com os grupos, alturas 94/105/57, botão de filtros desativado minimizado, botões de filtro `TibiaButton` com as imagens grey, cores por estilo.",
+    "Suíte offline `fase5_battle_party_magias` (2026-12-18, exe novo, 14 casos sem falha): um só reordenamento para vários passos e ordem certa no atalho. Não testada em jogo."
   ],
   "docs": [
     {
@@ -413,6 +416,10 @@
     {
       "caminho": "docs/funcionalidades/mini-janelas/analise.md",
       "assunto": "resumo das mini janelas, protocolo e etapas"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
     }
   ],
   "capturas": [
@@ -429,7 +436,7 @@
           622
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     }
   ]
 }

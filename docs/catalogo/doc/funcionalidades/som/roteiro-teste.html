@@ -15,7 +15,7 @@
 <div class="migalha">Funcionalidades › som › Som: roteiro de teste em jogo</div>
 <div class="duas"><nav class="lateral" aria-label="Navegação"><h2>som</h2><ul><li><a href="analise.html">Som: análise e correções</a></li><li><a href="roteiro-teste.html" aria-current="page">Som: roteiro de teste em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-roteiro-teste">roteiro-teste</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: som</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="som-roteiro-de-teste-em-jogo">Som: roteiro de teste em jogo</h1>
 <p>Pré-requisitos: Canary 15.40 local e o <code>otclient.exe</code> compilado em 2026-12-15 ou depois. Um segundo personagem ajuda nos
-testes de chat e de outros jogadores. Se algo não tocar, o módulo <code>game_soundDebug</code> mostra o que chegou e com que volume.
+testes de chat e de outros jogadores. Se algo não tocar, o módulo <code>game_soundDebug</code> mostra o que chegou e com que volume. Ele não carrega para o jogador: antes, rode no terminal <code>g_modules.ensureModuleLoaded('game_soundDebug')</code> (o botão "Sound Debug" e o atalho Ctrl+Alt+S só existem depois disso).
 Análise: <a href="analise.html">analise.md</a>.</p>
 <div class="rolagem"><table>
 <thead>

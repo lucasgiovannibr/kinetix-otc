@@ -232,9 +232,24 @@ cada tipo (0 a 5 e um desconhecido) e dois seguidos, sempre com um `0x19` depois
 clique no botão Store (`game_store.toggle`) com os pedidos de `g_game` trocados por falsos: o pedido de cada destino, a Home
 sem destino ou com tipo 0, o destino mantido no clique seguinte e esquecido no fim do jogo.
 
+Suítes da Fase 1 da auditoria 2026-12-17 (`docs/projeto/auditoria-2026-12-17/README.md`, seção 5):
+`fase1_leitura` (43 casos: cada pacote corrigido passa por `ProtocolGame:parseTestBuffer` seguido de um `0xEF` de controle,
+que só chega certo se o leitor consumiu os bytes exatos; inclui o `0xC8` com a feature OTCR 118 no formato do Canary),
+`fase1_envio` (7 casos: só a API dos envios; os bytes ficam para o teste em jogo com o log do Canary), `fase1_login` (12
+casos: login web, `setUniqueServer`, id do pedido, HTTP/HTTPS pelo esquema; sem cobertura da parte C++), `fase1_store_market`
+(20 casos: respostas do Market, bundle e banners da Store), `fase1_interface` (20 casos: 0x2D, Expert e PvP, Battle List,
+Exiva, Quick Loot, Cyclopedia, 0x5A) e `fase1_actionbar_opcoes` (19 casos: 0x5E, 0x9F, cooldowns, Clear Cache, Reset de Misc,
+SpinBox). Alguns casos dependem do executável compilado com as mudanças da Fase 1.
+
 Suíte `houses` (`-Suite houses`, 27 casos): `TibiaKeyValueRowLayout`, `TibiaDatePicker`, `ServerTime` e a aba Houses da
 Cyclopedia com uma lista simulada (detalhes de cada estado, as sete telas de ação, o código e a data enviados, avisos dos
 campos e textos de resultado). A leitura dos pacotes 195 e 199 não é testada.
+
+Suítes `fase5_*` (12, Fase 5 da auditoria, 2026-12-18): `cpp_protocolo`, `cpp_motor`, `mercado`, `containers_loot`,
+`cyclopedia_analisadores_topo`, `battle_party_magias`, `modulos_carregados`, `estilos_imagens`, `traducoes`,
+`documentacao`, `assumed_entrada_interface` e `assumed_sistemas_loja`. Conferem também o que **não** pode voltar (módulo,
+estilo e marcador removidos): mudou um `ASSUMED(15.40)` desses módulos, ajuste a contagem na suíte. A
+`accountservice` precisa do site local em `127.0.0.1:8000` respondendo em menos de 3 s.
 
 ## CI (`.github/workflows/`)
 

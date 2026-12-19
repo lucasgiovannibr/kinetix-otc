@@ -74,6 +74,8 @@ As capturas são do **nosso** cliente, nunca do oficial nem de print enviado. Ca
 - `origem.suite` e `origem.arquivo`: a suíte offline e o print que ela grava com `g_app.doScreenshot` na pasta de
   configuração do cliente (`%APPDATA%\otcr\otclient\otclient`).
 - `origem.recorte`: retângulo da janela dentro do print (esquerda, cima, direita, baixo), com o cliente em 1920x1009.
+  Nos prints da suíte `catalogo` ele é dispensado: a suíte grava o retângulo de cada janela em
+  `wtest_cat_rects.json` e o script o lê dali.
 - `data`: preenchida pelo script; aparece embaixo da captura na página.
 
 Fluxo depois de mudar uma tela:
@@ -83,6 +85,10 @@ powershell -File tools\run_lua_tests.ps1 -Suite charlist
 python tools/capturas_catalogo.py
 python tools/gen_catalogo.py
 ```
+
+A suíte `catalogo` (`tests/lua/catalogo`) só existe para as capturas: abre, em português e com dados simulados, as
+telas que não têm print em outra suíte. Para uma tela nova, acrescente um `shot('nome', abrir, fechar)` nela e, na
+ficha, a captura com `"origem": { "suite": "catalogo", "arquivo": "wtest_cat_nome.png" }`.
 
 Se a janela mudou de tamanho ou de lugar, ajuste o `recorte`. Tela sem print na suíte: acrescente um
 `g_app.doScreenshot` no teste dela e a `origem` na ficha.
@@ -145,4 +151,7 @@ Nunca preencher com dado de OT server: só com o que está nos pacotes 15.40 ou 
 
 | Área | Fichas | Módulo |
 |---|---|---|
-| [Login e conta](telas/login.html) | 11 | `modules/client_entergame` (e o aviso `0x15` em `modules/game_interface`) |
+| [Forja e Imbuement](telas/forja-imbuement.html) | 1 | `modules/game_imbuing` |
+| [Roda e Proficiência](telas/roda.html) | 4 | `modules/game_wheel`, `modules/game_proficiency` |
+| [Recompensas](telas/recompensas.html) | 4 | `modules/game_prey`, `game_taskboard`, `game_questlog`, `game_rewardwall` |
+| [Login e conta](telas/login.html) | 17 | `modules/client_entergame` (e o aviso `0x15` em `modules/game_interface`) |

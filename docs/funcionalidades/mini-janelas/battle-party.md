@@ -377,7 +377,7 @@ Não existe pacote de "lista de party": a lista é montada no cliente com as cri
 Dúvidas e suposições:
 - `ASSUMED(15.40)`: o próprio personagem aparece na lista?
 - `ASSUMED(15.40)`: o alcance de 30 conta andares?
-- `ASSUMED(15.40)`: a cor real da mana (o QML usa "blue" padrão = #0000FF).
+- Cor da mana confirmada em 2026-12-18: "blue" (#0000FF), padrão de `BattleListEntry.qml` que `battlelist.qml` nunca troca.
 - Fatias 8 e 9 do escudo: iguais à 7 (conferido em 2026-12-13).
 
 Testado: nada em jogo nem offline. Análise feita só pela leitura do QML, do .qm, dos pacotes, do decompilado, do

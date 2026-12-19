@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html" aria-current="page">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-diálogos-do-servidor-avisos-tutorial-denúncias-painéis-e-barra-lateral">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</h1>
+<p>Este documento é só análise: nenhum código foi alterado. A conferência foi feita lendo o código do OTClient, o código do Canary local e as fontes oficiais (pacotes 1540, funções decompiladas do client.exe, QML extraído e client.en.qm). Nada foi testado em jogo.</p>
+<p>Fontes oficiais usadas:</p>
+<ul>
+<li>Pacotes: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\</code> (<code>servidor_para_cliente\outros\</code>, <code>cliente_para_servidor\outros\</code>).</li>
+<li>Decompilado: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado\funcoes\</code>.</li>
+<li>QML: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml\</code>.</li>
+<li>Canary (só como referência de comportamento do servidor): <code>D:\OT SERVER\meu-server\canary\canary-main\src\server\network\protocol\protocolgame.cpp</code>.</li>
+</ul>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-1</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xED S→C lê o u8 extra no tipo 0x5A e o u32 extra no 0x50 e passa o extra a <code>onServerError</code> (<code>ASSUMED(15.40)</code> no significado). A janela genérica é o 14-2 (Fase 2).</td>
+</tr>
+<tr>
+<td>14-3</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x1A: <code>canReportBugs = (byte == 0)</code>.</td>
+</tr>
+<tr>
+<td>14-10</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Feito junto com o 02-6: 0x01, 0x02, 0x04 e 0x05 consumidos.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-2</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Módulo novo <code>game_resultdialog</code>: mensagem do 0xED sem dono abre uma caixa "Message" (<code>ASSUMED(15.40)</code> no título), uma por vez; Prey e Reward Wall marcam a mensagem que já mostram (<code>markHandled</code>).</td>
+</tr>
+<tr>
+<td>14-6</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>0x86 <code>sendConfigureShowOffSocket</code> (posição <code>ASSUMED(15.40)</code>, u16 item, u8 stackpos) e opção "Customise Podium" no menu. Por ora só no Podium of Renown (35973/35974, <code>ASSUMED(15.40)</code>): nos outros pódios o Canary responde 0xC2, que o cliente ainda não lê. Adiado, depende do Canary (0xC2, Fase 3).</td>
+</tr>
+<tr>
+<td>14-7</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>0xFF <code>sendGatherAll</code> (posição <code>ASSUMED(15.40)</code>, u16 item, u8 stackpos) e opção "Collect all" na Reward Chest (19250, <code>ASSUMED(15.40)</code>), o mesmo item que o Canary aceita.</td>
+</tr>
+<tr>
+<td>14-16</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Módulo novo <code>game_playerguide</code>: mini janela e botão; no level up mostra por 15 s as magias novas, separadas em disponíveis e a aprender (0x2E lido depois de 500 ms, <code>ASSUMED(15.40)</code>). Sem fonte: as entradas desbloqueadas e os popups dos níveis 9, 10 e 20 vêm das notícias do Player Guide.</td>
+</tr>
+<tr>
+<td>14-17</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Módulo novo <code>game_lenshelp</code>: botão, cursor de lupa, caixa com título e texto (155 chaves do <code>client.en.qm</code>), tabela de widgets e objetos do mapa. Saída com clique ou Esc <code>ASSUMED(15.40)</code>. Sobra C++: <code>ThingType::m_lensHelp</code> é <code>uint8_t</code> e corta os ids 1000..1112 (o Lua aceita as duas formas).</td>
+</tr>
+<tr>
+<td>14-20</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Dicas do tutorial 1, 3-11, 13 e 14 conforme o <code>client.exe</code> (Arrival in Thais com uma imagem só; Welcome to Tibia com mapa, zoom, arraste e pino). Posição do pino por ajuste linear <code>ASSUMED(15.40)</code>.</td>
+</tr>
+<tr>
+<td>14-21</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Popup de Dawnport com as 3 páginas (Vocations, Combat, Loot and Gold), Back/Next/Ok e animação dos cartões. Só existe a API <code>showDawnportPopup()</code>: o gatilho não foi achado. Cena dos cartões simplificada.</td>
+</tr>
+<tr>
+<td>14-22</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Marcadores, caixa verde em 12 posições, filtros de mouse em volta do alvo e cursor animado do tutorial, como o QML (que não escurece a tela). Uso por API.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-4</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>0xE6: saíram o <code>sendBugReport</code> em C++ (categoria 3 fixa) e o binding <code>g_game.reportBug</code>; o <code>bugreport.lua</code> grava a categoria escolhida, e o Typo (1) grava duas strings vazias (<code>ASSUMED(15.40)</code>: o <code>BugReportDialog.qml</code> não tem campos para elas). Limite de texto 1024 (<code>BugReportDialog.qml</code>). O <code>parseBugReport</code> do Canary lê as duas strings do Typo.</td>
+</tr>
+<tr>
+<td>14-6</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Com o leitor do 0xC2 (02-4), "Customise Podium" aparece em todo pódio: o servidor responde 0xC8 modo 5 no Podium of Renown e 0xC2 nos de Tenacity e Vigour.</td>
+</tr>
+<tr>
+<td>14-15</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>14-23</td>
+<td>adiado (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-15</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Bytes do 0x75 conferidos caso a caso no <code>1406717b0</code> (13 e 14 com s32). Cliente: banners pelo <code>InfoBannerWrapper.qml</code>/<code>InfoBannerIcon.qml</code> com os textos <code>info_banner_*</code>: outfit, addon e montaria separados, nível 20 como promoção, skill pelos ids do fio oficial (1 a 8), Bestiário/Bosstiário, quest, conquista e título (sem nome, sem banner), Attack Stopped, weekly "Any creature", bounty, proficiência, magia desbloqueada (tipo 13); fila de até 5 banners sem repetidos. Canary: <code>ProtocolGame::sendGameEvent</code> para os tipos 3 e 7 a 16, <code>player:sendGameEvent</code> no Lua e envio automático em <code>addOutfit</code>, <code>addOutfitAddon</code>, <code>addMount</code>, <code>addTitle</code> e <code>learnSpell</code>; o id da skill no tipo 5 passou do <code>CipbiaSkills_t</code> para o id do fio oficial. <strong>Ficou:</strong> sem regra no Canary para líder morto (14) e área/subárea (15/16); quest, bounty, weekly, bosstiary e proficiência ainda não chamam <code>player:sendGameEvent</code>; títulos automáticos (<code>checkAndUpdateNewTitles</code>) sem banner; Promotion Unlocked sem tipo conhecido. <code>ASSUMED(15.40)</code>: ordem dos kinds do cosmético, u16 do bounty como raça.</td>
+</tr>
+<tr>
+<td>14-23</td>
+<td>adiado</td>
+<td>Sem fonte do gatilho: no <code>client.exe</code> os diálogos Nagging, Survey e ShowImage saem de ações internas (<code>SHOW_NAGGING_DIALOG</code>, <code>OPEN_URL_SURVEY</code>, <code>handleShowImageDialogGameAction</code>) e não foi achado o pacote ou evento do servidor que as dispara (procurado nos <code>.txt</code> de <code>pacotes 1540</code> e nas strings). Os casos 4, 0xB, 0xC e 0xF do 0x75 podem ser isso, sem confirmação. O Important Balancing usa um JSON local do rcc, mas não se sabe quando o oficial o mostra. Falta o Ghidra nessas funções.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-12</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Modal pelo <code>ServerModalDialog.qml</code>: lista de 3 a 10 linhas de 16 px (<code>modalChoiceListHeight</code>), cores por tokens, sem hover vermelho, moldura <code>1pixel-down-frame</code> com a barra de rolagem por dentro, botões de 20 px.</td>
+</tr>
+<tr>
+<td>14-14</td>
+<td>refutado</td>
+<td>Feito na Fase 3, parte 2: <code>infobanner.lua</code> usa os textos <code>info_banner_*</code> do <code>InfoBannerWrapper.qml</code> por <code>tr()</code>.</td>
+</tr>
+<tr>
+<td>14-18</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Setas da sidebar <code>SidebarArrowButton</code> (9 x 27) com as 12 imagens <code>button-sidebar-*</code> do rcc; dicas "Open new sidebar"/"Close this sidebar" e, desativadas, as dos motivos (num widget por cima, porque widget desativado não recebe hover).</td>
+</tr>
+<tr>
+<td>14-19</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Tabela <code>BUTTON_BAR_TOOLTIPS</code> em <code>game_mainpanel</code> com os pares <code>buttonbar_*_open/_close_tooltip</code>; <code>setOn</code> troca a dica pelo estado; sem os atalhos entre parênteses.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-27</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>terminate()</code> do <code>topmenu.lua</code> cancela o <code>fpsEvent</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>O protocolo desta área está quase todo alinhado. Os pacotes 0x0B, 0x18, 0x1A, 0x1B, 0x1D/0x1E, 0x63, 0x81, 0x96, 0x97, 0x98 e 0xFA são lidos com os mesmos bytes do oficial. As janelas de editar texto/lista e a denúncia (0xF2) estão bem feitas.</p>
+<p>Os problemas principais:</p>
+<ul>
+<li><strong>0xED (mensagem de resultado do servidor) não tem janela genérica.</strong> Só Prey e Reward Wall escutam. Mensagens como "Not enough capacity" da Reward Chest e o resultado do imbuement somem. Além disso, o leitor ignora dois campos condicionais do oficial (tipos 0x5A e 0x50), o que desalinharia a leitura se o servidor mandar esses tipos.</li>
+<li><strong>0x1A (bug report permitido) tem o sentido invertido</strong> e nenhuma tela usa o valor.</li>
+<li><strong>Janela modal (0xFA)</strong> funciona, mas difere do oficial em 6 pontos (mínimo de linhas, corte de texto, hover vermelho, HTML, atraso).</li>
+<li><strong>Bug Report</strong>: limite de 1000 caracteres (oficial 1024), sem o estado "Currently not available" e sem as duas strings da categoria Typo.</li>
+<li><strong>Pacotes cliente → servidor nunca enviados</strong>: 0x86 (Customise Podium), 0xFF (collect da Reward Chest), 0x63 (resposta ao probe), 0xC1 e 0x1C.</li>
+<li><strong>Funcionalidades inteiras ausentes</strong>: Player Guide (widget lateral), modo Lens Help, overlays do tutorial, páginas animadas Combat/Loot, dicas 7-10 e 13, diálogos Nagging/Survey/Balancing/ShowImage.</li>
+<li><strong>Textos</strong>: Info Banners, tooltips da barra de botões e da sidebar diferem do client.en.qm.</li>
+</ul>
+<p>Números da verificação: <strong>24 confirmados</strong>, <strong>0 refutados</strong>, <strong>3 incertos</strong>, <strong>0 novos</strong>. Há ainda 3 testes pendentes em jogo.</p>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xFA SHOWMODALDIALOG (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:3350-3384</code></td>
+<td>Bytes iguais ao .txt (u32, str, str, u8 n {str,u8}, u8 n {str,u8}, u8, u8, bool). Ordem escape/enter igual à do Canary (<code>protocolgame.cpp:9946-9948</code>). O byte priority é ignorado na tela.</td>
+</tr>
+<tr>
+<td>0xF9 ANSWERMODALDIALOG (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:1000-1008</code></td>
+<td>u32, u8, u8. Sem escolha manda 0xFF (ver 14-13).</td>
+</tr>
+<tr>
+<td>0xED SHOWRESULTDIALOG (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:6226-6231</code></td>
+<td>Lê só u8 + string; o oficial lê mais um campo nos tipos 0x5A e 0x50. Sem janela genérica.</td>
+</tr>
+<tr>
+<td>0x96 EDITTEXT (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2279-2302</code>, <code>modules/game_textwindow/textwindow.lua</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0x97 EDITLIST (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2304-2311</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0x89 EDITTEXT / 0x8A EDITLIST (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:494-511</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0x81 TEXTFORREPORT (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1221-1229</code>, <code>modules/game_bugreport/bugreport.lua:61</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0x9D GETTEXTFORREPORT (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:524-532</code></td>
+<td>Igual ao decompilado (posição + u16 + u8).</td>
+</tr>
+<tr>
+<td>0xF2 RULEVIOLATIONREPORT (C→S)</td>
+<td>completo</td>
+<td><code>modules/game_bugreport/report.lua:313-335</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0xE6 BUGREPORT (C→S)</td>
+<td>parcial</td>
+<td><code>modules/game_bugreport/bugreport.lua:72-92</code></td>
+<td>Categoria 0 (Map) com posição está certa; falta o par de strings da categoria 1 (Typo).</td>
+</tr>
+<tr>
+<td>0x1A BUGREPORTSALLOWED (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:747-751</code></td>
+<td>Byte certo, sentido invertido, sem uso.</td>
+</tr>
+<tr>
+<td>0x1D PING / 0x1E PINGBACK (S→C e C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp</code>, <code>src/client/game.cpp:241-262</code>, <code>src/client/protocolgamesend.cpp:129-145</code></td>
+<td>Funciona. Sobra o ramo morto GameExtendedClientPing.</td>
+</tr>
+<tr>
+<td>0x1C CONNECTION_PINGBACK (C→S)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>Gatilho desconhecido; o Canary também não trata.</td>
+</tr>
+<tr>
+<td>0x14 QUITGAME (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:122-127</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0x63 CLIENTCHECK (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:4843-4849</code></td>
+<td>Lê u32 + bytes e descarta.</td>
+</tr>
+<tr>
+<td>0x63 CLIENTCHECK (C→S)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>Nunca responde ao probe.</td>
+</tr>
+<tr>
+<td>0xC1 CLIENTDETAILS (C→S)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>Conteúdo da string não conferido.</td>
+</tr>
+<tr>
+<td>0x86 CONFIGURE_SHOW_OFF_SOCKET (C→S)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>Sem opção "Customise Podium".</td>
+</tr>
+<tr>
+<td>0xFF GATHER_ALL (C→S)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>Collect da Reward Chest.</td>
+</tr>
+<tr>
+<td>0x01, 0x02, 0x04, 0x05 (S→C)</td>
+<td>falta</td>
+<td>sem case; cai no default de <code>src/client/protocolgameparse.cpp:647-663</code></td>
+<td>Só em gravação de sessão; o default descarta o resto da mensagem.</td>
+</tr>
+<tr>
+<td>0x0B READYFORSECONDARYCONNECTION (S→C)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgameparse.cpp:1215-1219</code></td>
+<td>Lê e descarta.</td>
+</tr>
+<tr>
+<td>0x18 SESSIONENDINFORMATION (S→C)</td>
+<td>parcial</td>
+<td><code>src/client/game.cpp:145-148</code>, <code>modules/client_entergame/characterlist.lua:524-527</code></td>
+<td>O motivo é ignorado.</td>
+</tr>
+<tr>
+<td>0x1B SHOWMULTIOFFLINETRAININGDIALOG (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:753-756</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0x98 SHOWGAMENEWS (S→C)</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgameparse.cpp:4851-4857</code></td>
+<td>Lê u32 + u8 (oficial u32 + bool) e descarta (TODO).</td>
+</tr>
+<tr>
+<td>0xDC TUTORIALHINT (S→C)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgameparse.cpp:3212-3216</code></td>
+<td>Lê u8 como o Canary manda; o .txt oficial diz "somente opcode".</td>
+</tr>
+<tr>
+<td>ServerModalDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_modaldialog/modaldialog.lua</code>, <code>modaldialog.html</code></td>
+<td>Ver 14-12.</td>
+</tr>
+<tr>
+<td>BugReportDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_bugreport/report.otui</code>, <code>bugreport.lua</code></td>
+<td>Limite 1000 e sem "Currently not available".</td>
+</tr>
+<tr>
+<td>TibiaMessageDialog / GenericConfirmWithDontShowAgainDialog</td>
+<td>verificar</td>
+<td><code>modules/corelib/ui/uimessagebox.lua</code></td>
+<td>Caixa genérica existe; medidas e variante "não mostrar de novo" não conferidas.</td>
+</tr>
+<tr>
+<td>NaggingMessageDialog, SurveyInvitatioDialog, ImportantBalancingMessageDialog, ShowImageDialog</td>
+<td>falta</td>
+<td>inexistente</td>
+<td>Origem dos dados desconhecida.</td>
+</tr>
+<tr>
+<td>InfoBanner / Wrapper / Icon</td>
+<td>parcial</td>
+<td><code>modules/game_notifications/controllers/infobanner.lua</code></td>
+<td>Tempos e animação iguais; textos e tipos divergem.</td>
+</tr>
+<tr>
+<td>DawnportTutorialPopup + animações Combat/Loot</td>
+<td>parcial</td>
+<td><code>modules/game_tutorial/template/html/tutorial.html</code></td>
+<td>Só a página de vocações.</td>
+</tr>
+<tr>
+<td>TutorialHintDialog</td>
+<td>parcial</td>
+<td><code>modules/game_tutorial/controller/tutorial_controller.lua:240-262</code></td>
+<td>Faltam dicas 7-10 e 13 e o mapa com pin.</td>
+</tr>
+<tr>
+<td>Overlays, marcadores e cursor do tutorial</td>
+<td>falta</td>
+<td>inexistente</td>
+<td></td>
+</tr>
+<tr>
+<td>PlayerGuideWidget</td>
+<td>falta</td>
+<td>só a aba em <code>modules/game_compendium/game_compendium.lua:15</code></td>
+<td></td>
+</tr>
+<tr>
+<td>SidebarManager</td>
+<td>parcial</td>
+<td><code>modules/game_interface/gameinterface.otui:391-450</code>, <code>gameinterface.lua</code></td>
+<td>Imagem não oficial, sem tooltips oficiais.</td>
+</tr>
+<tr>
+<td>ButtonBarPanel / NewsButton</td>
+<td>parcial</td>
+<td><code>modules/game_mainpanel/mainpanel.lua</code> e <code>addToggleButton</code> de cada módulo</td>
+<td>Tooltips diferentes; sem destaque de notícias, Lens Help e Player Guide.</td>
+</tr>
+<tr>
+<td>LenshelpTemplate (modo Lens Help)</td>
+<td>falta</td>
+<td>inexistente</td>
+<td></td>
+</tr>
+<tr>
+<td>TibiaGuiHelp</td>
+<td>completo</td>
+<td><code>data/styles/components/guihelp.otui</code></td>
+<td></td>
+</tr>
+<tr>
+<td>ProgressWidget (XP Analyser)</td>
+<td>parcial</td>
+<td><code>modules/game_analyser/classes/XPAanalyser.lua:400-413</code></td>
+<td>Tooltip sem tr() e sem "Target XP Per Hour:".</td>
+</tr>
+<tr>
+<td>game_htmlsample</td>
+<td>existe sem uso</td>
+<td><code>modules/game_htmlsample/</code></td>
+<td>Amostra não carregada.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Amostragem feita: li os .txt oficiais de 0x1A, 0x18, 0x63, 0x96, 0x98, 0xFA, 0xDC e 0x04 e os leitores correspondentes no OTClient. As linhas "completo" de 0xFA, 0x63 e 0x98 batem byte a byte.</p>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-2</td>
+<td>falta</td>
+<td>0xED sem janela genérica: mensagens do servidor se perdem <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td>Canary <code>protocolgame.cpp:10600, 10608</code> (manda 0xED); <code>qml/TibiaMessageDialog.qml</code></td>
+<td><code>modules/game_prey/prey.lua:951</code>, <code>modules/game_rewardwall/game_rewardwall.lua:603</code>; nenhum outro <code>onServerError</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-1</td>
+<td>erro</td>
+<td>0xED não lê o u8 extra (tipo 0x5A) nem o u32 extra (tipo 0x50) <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>decompilado\funcoes\14066c4f0.c</code> (if bVar2==0x5a lê u8; else if 0x50 lê u32)</td>
+<td><code>src/client/protocolgameparse.cpp:6226-6231</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-3</td>
+<td>erro</td>
+<td>0x1A com sentido invertido e sem uso em tela <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0x1A_BUGREPORTSALLOWED.txt</code> (u8); Canary <code>protocolgame.cpp:8889-8890</code> "0x01 = DISABLE"; <code>qml/BugReportDialog.qml:81-99</code></td>
+<td><code>src/client/protocolgameparse.cpp:749</code> (<code>canReportBugs = u8 &gt; 0</code>), <code>:720,742</code>; <code>canReportBugs</code> só no binding <code>src/client/luafunctions.cpp:349</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-6</td>
+<td>falta</td>
+<td>0x86 Customise Podium não existe <strong>[Fase 2: parcial, feito em 2026-12-18 (offline)]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>cliente_para_servidor\outros\0x86_CONFIGURE_SHOW_OFF_SOCKET.txt</code></td>
+<td>sem ocorrência em <code>src/client/protocolgamesend.cpp</code> nem <code>modules/game_interface/</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-7</td>
+<td>falta</td>
+<td>0xFF GATHER_ALL (collect da Reward Chest) não é enviado <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>decompilado\funcoes\140686f00.c</code>; <code>0xFF_GATHER_ALL.txt</code></td>
+<td>sem envio em <code>src/</code> nem <code>modules/</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-12</td>
+<td>divergente</td>
+<td>Janela modal diferente do ServerModalDialog <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/ServerModalDialog.qml:11, 57-62</code> (width 245, minimumRows 3, maximumRows 10, lineHeight 16)</td>
+<td><code>modules/game_modaldialog/modaldialog.lua:5,8,133,136,224-228</code>; <code>modaldialog.html:13</code> (hover <code>#ff000055</code>)</td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-14</td>
+<td>divergente</td>
+<td>Textos dos Info Banners diferentes do client.en.qm e sem tr() <strong>[Fase 4: refutado]</strong></td>
+<td><code>qml/InfoBannerWrapper.qml:95-229</code> (chaves <code>info_banner_*</code>)</td>
+<td><code>modules/game_notifications/controllers/infobanner.lua:118, 160-210</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-15</td>
+<td>falta</td>
+<td>Tipos de Info Banner faltando e ícones trocados <strong>[Fase 3, parte 2: parcial: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>qml/InfoBannerWrapper.qml:122-229</code>; <code>qml/InfoBannerIcon.qml</code></td>
+<td><code>modules/game_notifications/controllers/infobanner.lua:47-81, 340-354</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>14-16</td>
+<td>falta</td>
+<td>Player Guide (widget lateral) inexistente <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/PlayerGuideWidget.qml</code>; <code>qml/ButtonBarPanel.qml</code></td>
+<td>só a aba em <code>modules/game_compendium/game_compendium.lua:15</code></td>
+<td>média</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-20</td>
+<td>falta</td>
+<td>Dicas de tutorial 7-10 e 13 e mapa "you are here" <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/TutorialHintDialog.qml</code></td>
+<td><code>modules/game_tutorial/controller/tutorial_controller.lua:240-262</code> (cai em <code>print('unexpected tutorial hint')</code>, linha 261)</td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-4</td>
+<td>divergente</td>
+<td>0xE6: Typo sem as duas strings; limite 1000 em vez de 1024; <code>sendBugReport</code> em C++ com categoria 3 fixa <strong>[Fase 3: feito]</strong></td>
+<td><code>decompilado\funcoes\1406865a0.c:22-49</code>; <code>qml/BugReportDialog.qml:67</code></td>
+<td><code>modules/game_bugreport/bugreport.lua:9, 72-92</code>; <code>src/client/protocolgamesend.cpp:919-926</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>14-5</td>
+<td>existe sem uso</td>
+<td>0x98 lido e descartado: botão de notícias nunca destaca</td>
+<td><code>0x98_SHOWGAMENEWS.txt</code> (u32, bool); <code>qml/NewsButton.qml</code></td>
+<td><code>src/client/protocolgameparse.cpp:4851-4857</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-8</td>
+<td>falta</td>
+<td>0x63 sem resposta do cliente</td>
+<td><code>cliente_para_servidor\outros\0x63_CLIENTCHECK.txt</code>; Canary <code>protocolgame.cpp:3369, 6877</code></td>
+<td><code>src/client/protocolgameparse.cpp:4843-4849</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-9</td>
+<td>falta</td>
+<td>0xC1 CLIENTDETAILS e 0x1C CONNECTION_PINGBACK nunca enviados</td>
+<td><code>0xC1_CLIENTDETAILS.txt</code>, <code>0x1C_CONNECTION_PINGBACK.txt</code></td>
+<td>sem ocorrência</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-10</td>
+<td>falta</td>
+<td>0x01/0x02/0x04/0x05 sem case: o default descarta o resto da mensagem <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0x04_SESSIONDUMPSTART.txt</code> (u32, u16, 3 double5), <code>0x05_SESSIONDUMPMARKER.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:647-663</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-17</td>
+<td>falta</td>
+<td>Modo Lens Help inexistente <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/LenshelpTemplate.qml</code>; <code>qml/SidebarManager.qml:54,86</code></td>
+<td>nenhum "lenshelp" de interface em <code>modules/</code></td>
+<td>baixa</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-18</td>
+<td>divergente</td>
+<td>Botões da sidebar sem imagens e tooltips oficiais <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/SidebarManager.qml:33-35, 65-67</code> (<code>button-sidebar-{pos}-{add/remove}-{up/down/disabled}.png</code>)</td>
+<td><code>modules/game_interface/gameinterface.otui:396, 410, 426</code> (<code>/images/ui/topstats_button_panel</code>)</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-19</td>
+<td>divergente</td>
+<td>Tooltips da barra de botões diferentes (sem par abrir/fechar) <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/ButtonBarPanel.qml</code> (<code>buttonbar_*_open/close_tooltip</code>)</td>
+<td>ex.: <code>modules/game_battle/battle.lua:1433</code> ("Battle (Ctrl+B)") e os demais listados pelo auditor</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-21</td>
+<td>falta</td>
+<td>Páginas animadas Combat e Loot do DawnportTutorialPopup <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/DawnportTutorialPopup.qml</code>; <code>TutorialAnimationCombat.qml</code>; <code>TutorialAnimationLoot.qml</code></td>
+<td><code>modules/game_tutorial/template/html/tutorial.html</code>; <code>template/combat_basics.otui</code></td>
+<td>baixa</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-22</td>
+<td>falta</td>
+<td>Overlays, marcadores e cursor animado do tutorial <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/TutorialOverlayTemplate.qml</code>, <code>TutorialMouseCursor.qml</code>, <code>TibiaTutorialMarkerTemplate.qml</code></td>
+<td>inexistente em <code>modules/game_tutorial</code></td>
+<td>baixa</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-23</td>
+<td>falta</td>
+<td>Diálogos Nagging, Survey, Important Balancing e ShowImage <strong>[Fase 3, parte 2: adiado]</strong></td>
+<td><code>qml/NaggingMessageDialog.qml</code>, <code>SurveyInvitatioDialog.qml</code>, <code>ImportantBalancingMessageDialog.qml</code>, <code>ShowImageDialog.qml</code></td>
+<td>inexistente</td>
+<td>baixa</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>14-24</td>
+<td>melhoria</td>
+<td>0x18: motivo do fim de sessão ignorado</td>
+<td><code>0x18_SESSIONENDINFORMATION.txt</code> (u8)</td>
+<td><code>modules/client_entergame/characterlist.lua:524-527</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-25</td>
+<td>otimização</td>
+<td>Restos mortos de ping e bug report</td>
+<td>-</td>
+<td><code>src/client/protocolgamesend.cpp:129-138</code> (GameExtendedClientPing), <code>:919-926</code>; <code>modules/game_features/features.lua:37, 93</code> (GameClientPing e GameDynamicBugReporter sem consulta no C++); <code>modules/game_htmlsample/</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>14-27</td>
+<td>otimização</td>
+<td><code>fpsEvent</code> não é cancelado no <code>terminate()</code> <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>-</td>
+<td><code>modules/client_topmenu/topmenu.lua:20, 143-160, 229-234</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Correções de detalhe feitas na verificação:</p>
+<ul>
+<li>14-15: o OTClient <strong>tem</strong> um banner de cosmético (<code>infobanner.lua:340-354</code>) que acrescenta " (Addon 1)"/" (Addon 2)" ao nome. O que falta são as legendas separadas do oficial (<code>info_banner_outfit_unlocked</code>, <code>info_banner_addon_unlocked</code> com <code>%1 (Addon %2)</code> e <code>info_banner_mount_unlocked</code>), não o tipo inteiro.</li>
+<li>14-18: a imagem <code>topstats_button_panel.png</code> existe em <code>data/images/ui/</code>, mas não é a do <code>graphics_resources.rcc</code>; o oficial usa as nove imagens <code>button-sidebar-*</code>.</li>
+<li>14-4: o C++ é <code>ProtocolGame::sendBugReport</code> (<code>protocolgamesend.cpp:919-926</code>); o comentário em <code>bugreport.lua:71</code> já diz que ele não é usado.</li>
+</ul>
+<h3 id="detalhe-do-achado-de-severidade-alta">Detalhe do achado de severidade alta</h3>
+<p><strong>14-2. 0xED sem janela genérica.</strong> Hoje só dois módulos escutam <code>g_game.onServerError</code>: o Prey (<code>modules/game_prey/prey.lua:951</code>, só com a janela aberta) e a Reward Wall (<code>modules/game_rewardwall/game_rewardwall.lua:603</code>, só com um claim pendente). O Canary manda 0xED em outras situações (Reward Chest "Not enough capacity/space", resultado do imbuement tipo 0x01, Prey com a janela fechada), e essas mensagens não aparecem para o jogador. No oficial o resultado abre um TibiaMessageDialog.</p>
+<p>Correção sugerida: criar um ouvinte padrão (por exemplo em <code>game_interface</code> ou num módulo pequeno) que mostre a mensagem numa caixa do design system quando nenhum módulo específico a consumir. Prey e Reward Wall devem poder marcar a mensagem como tratada para não abrir duas janelas. Fazer junto a 14-1: ler o u8 extra (tipo 0x5A) e o u32 extra (tipo 0x50) em <code>parseError</code> e passá-los ao <code>onServerError</code>, com <code>ASSUMED(15.40)</code> no significado dos campos.</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>14-11. 0xDC TUTORIALHINT lê u8.</strong> O <code>.txt</code> oficial está como "somente opcode" (função não identificada). O OTClient lê u8, que é o que o Canary manda (<code>protocolgame.cpp:4999-5003</code>). Falta achar o leitor no client.exe.</li>
+<li><strong>14-13. 0xF9 sem escolha.</strong> O QML oficial chama <code>answerButtonClicked(ButtonIndex, -1)</code> (<code>ServerModalDialog.qml:20</code>). Qual byte o controller C++ grava para -1 (0xFF?) não foi extraído. Com lista, o oficial passa o índice da linha e o controller o converte; o OTClient manda o choiceId direto. Falta o controller.</li>
+<li><strong>14-26. Laço de ping pode parar.</strong> A lógica foi confirmada: <code>Game::processPingBack</code> (<code>src/client/game.cpp:247-262</code>) reagenda <code>ping()</code> mesmo quando as contagens divergem, mas <code>ping()</code> (<code>game.cpp:1632-1638</code>) retorna cedo enquanto <code>m_pingReceived != m_pingSent</code>, e nada mais reagenda. Um 0x1E não pedido faria a medida parar para sempre. Falta saber se o servidor manda 0x1E sem pedido (teste em jogo).</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum. Todos os achados de erro, divergência, falta, existe sem uso e otimização foram confirmados no código (alguns com correção de detalhe, ver seção 3).</p>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>14-28.</strong> Tutorial (dicas 1, 2, 3-6, 11 e 14 e escolha de vocação) testado só offline; Combat Basics conferido só para Paladin (<code>docs/funcionalidades/tutorial/escolha-de-vocacao.md</code>, seção 5).</li>
+<li><strong>14-29.</strong> Painel principal e sidebars (controle de botões, painéis extras, realocação de mini janelas) testados só offline (<code>docs/funcionalidades/painel-principal/medidas.md</code>).</li>
+<li><strong>14-30.</strong> Janela modal (0xFA/0xF9) com escolhas e Enter/Esc, e Bug Report de Map, Technical e Other, sem registro de teste com o Canary. O Report Coordinate segue pendente em <code>docs/funcionalidades/denuncias-e-menus/implementacao.md</code>.</li>
+<li>Ainda: confirmar em jogo se o laço de ping para (14-26) e se as mensagens 0xED da Reward Chest e do imbuement realmente se perdem (14-2).</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/14-outros-dialogos-tutorial.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

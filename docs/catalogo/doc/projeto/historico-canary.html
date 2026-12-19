@@ -13,8 +13,262 @@
   <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto" aria-current="true">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
 </header>
 <div class="migalha">Projeto › Histórico de alterações do Canary local</div>
-<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="ambiente-local.html">Ambiente local</a></li><li><a href="analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="historico-canary.html" aria-current="page">Histórico de alterações do Canary local</a></li><li><a href="motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#containers-pacote-0x75-2026-12-09">Containers: pacote 0x75 (2026-12-09)</a></li><li><a href="#canary-1540-2026-12-01-primeira-rodada-depois-compilada">Canary 15.40 (2026-12-01): primeira rodada, depois compilada</a></li><li><a href="#versão-do-servidor-1525-2026-11-28-histórico">Versão do servidor 15.25 (2026-11-28, histórico)</a></li><li><a href="#correções-da-auditoria-2026-12-01">Correções da auditoria (2026-12-01)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-projeto">projeto</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: canary</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="histórico-de-alterações-do-canary-local">Histórico de alterações do Canary local</h1>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="ambiente-local.html">Ambiente local</a></li><li><a href="analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="auditoria-2026-12-17/01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="auditoria-2026-12-17/02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="auditoria-2026-12-17/03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="auditoria-2026-12-17/04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="auditoria-2026-12-17/05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="auditoria-2026-12-17/06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="auditoria-2026-12-17/07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="auditoria-2026-12-17/08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="auditoria-2026-12-17/09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="auditoria-2026-12-17/10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="auditoria-2026-12-17/11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="auditoria-2026-12-17/12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="auditoria-2026-12-17/13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="auditoria-2026-12-17/14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="auditoria-2026-12-17/15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="auditoria-2026-12-17/16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="auditoria-2026-12-17/17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="auditoria-2026-12-17/README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="historico-canary.html" aria-current="page">Histórico de alterações do Canary local</a></li><li><a href="motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#teste-em-jogo-depois-da-fase-4-recurso-0x58-2026-12-18">Teste em jogo depois da Fase 4: recurso 0x58 (2026-12-18)</a></li><li><a href="#fase-3-da-auditoria-parte-2-sistemas-banco-e-site-2026-12-18">Fase 3 da auditoria, parte 2: sistemas, banco e site (2026-12-18)</a></li><li><a href="#fase-3-da-auditoria-parte-1-protocolo-1540-oficial-2026-12-18">Fase 3 da auditoria, parte 1: protocolo 15.40 oficial (2026-12-18)</a></li><li><a href="#containers-pacote-0x75-2026-12-09">Containers: pacote 0x75 (2026-12-09)</a></li><li><a href="#canary-1540-2026-12-01-primeira-rodada-depois-compilada">Canary 15.40 (2026-12-01): primeira rodada, depois compilada</a></li><li><a href="#versão-do-servidor-1525-2026-11-28-histórico">Versão do servidor 15.25 (2026-11-28, histórico)</a></li><li><a href="#correções-da-auditoria-2026-12-01">Correções da auditoria (2026-12-01)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-projeto">projeto</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: canary</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="histórico-de-alterações-do-canary-local">Histórico de alterações do Canary local</h1>
 <p>Registro datado do que foi alterado no servidor <code>canary-main</code>, em ordem de escrita. <strong>Não editar</strong>: o estado atual do ambiente está em <code>docs/projeto/ambiente-local.md</code> e o que falta em <code>docs/projeto/pendencias-1540.md</code>. Alterações por sistema estão em <code>docs/funcionalidades/&lt;sistema&gt;/implementacao.md</code>.</p>
+<h2 id="teste-em-jogo-depois-da-fase-4-recurso-0x58-2026-12-18">Teste em jogo depois da Fase 4: recurso 0x58 (2026-12-18)</h2>
+<ul>
+<li><code>src/server/network/protocol/protocolgame.cpp</code> (<code>resourceBalanceUsesU32</code>): 0x58, 0x59 e 0x5A passam a ir em u32,
+  como o <code>client.exe</code> 15.40 lê (14066c630). O Task Board (<code>taskboard/settings.lua</code>, <code>elitePoints = 0x58</code>) mandava u64,
+  e o cliente ficava com 4 bytes sobrando ("Unhandled opcode 0x00 ... previous opcode: 0xEE").</li>
+<li>O 0xEE do Task Board é montado no Lua (<code>data/modules/scripts/taskboard/wire.lua</code>, <code>sendResource</code>), não no C++:
+  o <code>elitePoints</code> (0x58) passou de <code>wide = true</code> (u64) para <code>false</code> (u32). Não precisa compilar; basta reiniciar o servidor.</li>
+<li>Backups: <code>D:/OT SERVER/backup/teste-fase4-2026-12-18/protocolgame.cpp</code> e <code>wire.lua</code>.</li>
+<li>Testado em jogo pelo usuário em 2026-12-18: sem erros de 0xEE nem de mapa no log, junto com a correção do cliente
+  (features do 0x43 só na sessão, <code>docs/referencia/protocolo-rede.md</code>).</li>
+</ul>
+<h2 id="fase-3-da-auditoria-parte-2-sistemas-banco-e-site-2026-12-18">Fase 3 da auditoria, parte 2: sistemas, banco e site (2026-12-18)</h2>
+<p>Mudado junto com o cliente para o Canary mandar e ler o <strong>formato oficial 15.40</strong> nos sistemas grandes (Store, amigos, mensagem da guild, Cyclopedia Map, Info Banners, quick loot) e para o site atender o login web oficial. Por decisão do usuário, esta rodada pôde mexer no banco (só por migração nova do Canary) e no site. Originais de cada arquivo editado, copiados antes da primeira edição, em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18\&lt;mesmo caminho relativo à pasta do Canary&gt;</code>; os do site em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18\WEBSITE\&lt;caminho relativo&gt;</code>. Fim de linha de cada arquivo preservado (LF). <code>config.lua</code>, chaves e <code>.env</code> não foram tocados; nada foi enviado a git. Canary compilado em <code>D:\canary-build\bin\canary.exe</code> (EXIT 0, sem warning C; <code>CLIENT_VERSION = 1540</code>); 22 <code>.lua</code> passaram no <code>luajit -bl</code>. Site: <code>php -l</code> e PHPUnit (54 testes, SQLite em memória). <strong>Migrações não rodadas, servidor não subiu, nada testado em jogo</strong>; o <code>canary.exe</code> da pasta do servidor ainda é o antigo (trocar junto com o <code>otclient.exe</code>, com backup em <code>backup-exe/</code>). Ids, motivos e roteiro de teste: <code>docs/projeto/auditoria-2026-12-17/README.md</code>, seção 5, "Resultado da Fase 3 (parte 2: sistemas)".</p>
+<p><strong>Canary: arquivos alterados</strong></p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>O que mudou e por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/server/network/protocol/protocolgame.cpp</code></td>
+<td><strong>Identificação (01-7):</strong> <code>sendClientLoginPreamble</code> não decide mais pelo SO; <code>parseExtendedOpcode</code> trata o opcode 0 "OTCR" uma vez (liga <code>isOTC</code>/<code>isOTCR</code>, manda <code>sendOTCRFeatures</code> 0x43 e <code>sendExtendedOpcodeEnable</code> 0x32) e chama <code>resendOTCRVisibleData</code> (0x8E, 0x36, 0x34 e 0x37 das criaturas conhecidas); o ramo do espectador de livestream trata o mesmo hello, só ligando o OTCR se o transmissor for OTCR; <code>sendDisableLoginMusic</code> (0x85) vai também ao OTClient. <strong>0x9B/0x9C (05-5):</strong> <code>case 0x9B</code> novo e <code>parseEditGuildMessage</code> ligados ao <code>Game</code>; <code>sendEditGuildMessage</code> (0xAE). <strong>0x75 (14-15):</strong> <code>sendGameEvent</code> para os tipos 3 e 7 a 16; em <code>sendTakeScreenshot</code>, tipo 5, o <code>CipbiaSkills_t</code> vira o id do fio oficial (1 magic, 2 sword, 3 club, 4 axe, 5 fist, 6 distance, 7 shielding, 8 fishing; id desconhecido não manda nada). <strong>0x8F (13-14):</strong> comentários <code>ASSUMED(15.40)</code> na variante 2 (o comentário da variante 1 diz "só o campo clicado", mas o <code>game.cpp</code> saqueia o campo do jogador e os vizinhos). <strong>0x96 (12-13):</strong> comentário <code>ASSUMED(15.40)</code> no byte de mira do <code>parseSay</code></td>
+</tr>
+<tr>
+<td><code>src/server/network/protocol/protocolgame.hpp</code></td>
+<td>declarações de <code>sendEditGuildMessage</code>, <code>sendGameEvent</code>, <code>resendOTCRVisibleData</code> e <code>isOTCRClient</code></td>
+</tr>
+<tr>
+<td><code>src/game/game.cpp</code>, <code>game.hpp</code></td>
+<td><code>playerRequestEditGuildMessage</code> e <code>playerEditGuildMessage</code> (líder ou vice-líder, rank ≥ 2, <code>ASSUMED(15.40)</code>; corta em 255; grava e reenvia o motd) (05-5). Quick loot: a variante 1 agenda <code>playerLootNearby</code> por evento (a trava do jogador não é reentrante), e <code>playerLootNearby</code> conta o limite <code>QUICK_LOOT_MAX_CORPSES</code> por campo (13-14)</td>
+</tr>
+<tr>
+<td><code>src/creatures/players/player.cpp</code>, <code>player.hpp</code></td>
+<td><code>Player::sendGameEvent</code> e o envio da mensagem da guild</td>
+</tr>
+<tr>
+<td><code>src/creatures/creatures_definitions.hpp</code></td>
+<td>enums <code>GameEvent_t</code> e <code>GameEventCosmetic_t</code> (14-15)</td>
+</tr>
+<tr>
+<td><code>src/lua/functions/core/game/lua_enums.cpp</code></td>
+<td>registro desses enums no Lua</td>
+</tr>
+<tr>
+<td><code>src/lua/functions/creatures/player/player_functions.cpp</code></td>
+<td><code>player:sendGameEvent(type, ...)</code>; banner automático só quando a coisa é nova em <code>addOutfit</code>, <code>addOutfitAddon</code>, <code>addMount</code>, <code>addTitle</code> e <code>learnSpell</code> (não no carregamento, para não disparar no login); campo <code>otcr</code> em <code>getClient()</code></td>
+</tr>
+<tr>
+<td><code>src/io/ioguild.cpp</code>, <code>ioguild.hpp</code></td>
+<td><code>IOGuild::loadGuild</code> lê a coluna <code>motd</code> (que já existia); <code>IOGuild::saveGuildMotd</code> (com <code>escapeString</code>)</td>
+</tr>
+<tr>
+<td><code>data/libs/functions/player.lua</code></td>
+<td><code>Player.isUsingOtClient</code> e <code>isUsingOTCR</code> por <code>client.otcr</code></td>
+</tr>
+<tr>
+<td><code>data/libs/systems/boss_difficulty_window.lua</code></td>
+<td><code>BD.isWindowClient</code> por <code>client.otcr</code></td>
+</tr>
+<tr>
+<td><code>data/modules/scripts/anniversary_calendar/anniversary_calendar.lua</code>, <code>data/modules/scripts/daily_reward/daily_reward.lua</code></td>
+<td>teste do OTClient por <code>client.otcr</code></td>
+</tr>
+<tr>
+<td><code>data/modules/scripts/taskboard/settings.lua</code></td>
+<td><code>api.isOtClient</code> = <code>client ~= nil and client.otcr == true</code> (antes SO 10 a 12)</td>
+</tr>
+<tr>
+<td><code>data/scripts/creaturescripts/player/guild_motd.lua</code></td>
+<td>só o comentário: o Canary já lê e grava a coluna; o script fica para pegar mudança feita pelo site com a guilda carregada</td>
+</tr>
+<tr>
+<td><code>data/libs/gamestore/senders.lua</code></td>
+<td><code>sendRequestPurchaseData</code> no layout oficial do 0xE1 (tipos 2, 4 e 6); <code>sendTransactionDetails</code> (0xCB forma 0); 0xDB da troca de nome do hireling; resposta 0xEA</td>
+</tr>
+<tr>
+<td><code>data/libs/gamestore/parsers.lua</code></td>
+<td><code>parseGetTransactionDetails</code> (0xC9), <code>parseGetOfferDescription</code> (0xE8), <code>parseStoreEvent</code> (0xE9, formato pelo tipo do diálogo pendente), <code>parseSetHirelingName</code> (0xEC); 0xC9, 0xE9 e 0xEC fora do <code>isUIExhausted</code></td>
+</tr>
+<tr>
+<td><code>data/libs/gamestore/purchases.lua</code></td>
+<td>World Transfer (<code>processWorldTransferPurchase</code>, lista de mundos vazia, nunca cobra), Main Character Change (<code>processMainCharacterChangePurchase</code>, <code>concludeMainCharacterChange</code> grava <code>character_options.main</code>), troca de nome do hireling comprada pelo Buy; <code>askName</code> responde 0xE0 quando o modal é cancelado ou o hireling está fora da lâmpada</td>
+</tr>
+<tr>
+<td><code>data/libs/gamestore/helpers.lua</code></td>
+<td><code>helpers.isPaidOnAnswer</code> e compra pendente</td>
+</tr>
+<tr>
+<td><code>data/libs/gamestore/constants.lua</code></td>
+<td><code>GameStore.StoreEvents</code>, tipos de diálogo e <code>getPendingDialogType</code> (2 World Transfer, 4 Main Character, 6 texto)</td>
+</tr>
+<tr>
+<td><code>data/modules/modules.xml</code></td>
+<td>recvbytes 201 (0xC9), 232 (0xE8), 233 (0xE9) e 236 (0xEC) para <code>gamestore/gamestore.lua</code>. 129 (amigos) e 219 (Cyclopedia Map) registrados na instalação</td>
+</tr>
+<tr>
+<td><code>data/modules/scripts/gamestore/catalog/extras_extras_services.lua</code></td>
+<td>ofertas "Character World Transfer" (id 65004, 750 coins) e "Main Character Change" (id 65005, 250 coins), preços <code>ASSUMED(15.40)</code></td>
+</tr>
+<tr>
+<td><code>data/scripts/creaturescripts/others/store_history_details.lua</code></td>
+<td>virou stub sem efeito (o extended opcode 225 saiu); continua porque <code>login.lua:175</code> ainda registra <code>StoreHistoryDetails</code></td>
+</tr>
+<tr>
+<td><code>data/libs/systems/load.lua</code></td>
+<td><code>dofile</code> da lib <code>friends.lua</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Backup feito sem mudança: <code>data/libs/gamestore/player.lua</code>, <code>store.lua</code>, <code>data/modules/scripts/gamestore/init.lua</code> e <code>catalog/house_hirelings.lua</code>. <code>friends.lua</code> e <code>cyclopedia_map.lua</code> têm backup da versão de antes da revisão (foram criados nesta rodada).</p>
+<p><strong>Canary: arquivos novos</strong></p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Para quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data/libs/systems/friends.lua</code></td>
+<td><code>FriendSystem</code>: consultas, regras e envio do 0x74 (todos os tipos); principal pelo <code>character_options.main</code> do site (ou o de maior nível entre os visíveis); badges do <code>kv_store</code>; visibilidade pela configuração do dono (05-1)</td>
+</tr>
+<tr>
+<td><code>data/modules/scripts/friends/friends.lua</code></td>
+<td><code>onRecvbyte</code> 129 → <code>FriendSystem.parseAction</code> (ordem dos bytes do <code>client.exe</code>)</td>
+</tr>
+<tr>
+<td><code>data/libs/systems/cyclopedia_map.lua</code></td>
+<td>um gravador por subtipo do 0xDD (1 a 11); exploração por jogador no KV (<code>cyclopedia-map</code>: <code>completed</code>, <code>exploring</code>, <code>points</code>); 7 pontos por subárea, achado a 1 sqm; não manda nada a cliente &lt; 1200 (08-12)</td>
+</tr>
+<tr>
+<td><code>data/modules/scripts/cyclopedia_map/cyclopedia_map.lua</code></td>
+<td><code>onRecvbyte</code> 219 (0xDB nas 3 formas; a doação é lida e não tem efeito)</td>
+</tr>
+<tr>
+<td><code>data/modules/scripts/cyclopedia_map/areas_data.lua</code></td>
+<td>28 áreas e 445 subáreas (212 com retângulo de imagem), gerado do <code>map-*.dat</code> oficial por <code>tests/lua/fase3b_mapa/gerar_areas_canary.py</code></td>
+</tr>
+<tr>
+<td><code>data/scripts/creaturescripts/player/cyclopedia_map.lua</code></td>
+<td>login (subtipos 1, 11 e 5), think (subtipo 10 ao trocar de subárea) e logout</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Banco: migrações novas</strong> (<code>data-otservbr-global/migrations/</code>, só <code>CREATE TABLE IF NOT EXISTS</code>, sem <code>DROP</code>, <code>DELETE</code> ou <code>TRUNCATE</code>; <strong>não rodadas</strong>; <code>schema.sql</code> continua no <code>db_version</code> 65, sem estas tabelas)</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Migração</th>
+<th>Tabelas e colunas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>66.lua</code> (amigos, 05-1)</td>
+<td><code>account_friends</code>, <code>account_friend_invites</code>, <code>account_friend_blacklist</code>, <code>account_friend_settings</code> e <code>account_badge_visibility</code>, com chave estrangeira para <code>accounts</code> (<code>ON DELETE CASCADE</code>)</td>
+</tr>
+<tr>
+<td><code>67.lua</code> (Trusted Device, 01-13)</td>
+<td><code>account_trusted_devices</code>: <code>id</code>, <code>account_id</code> (FK <code>accounts</code>, <code>ON DELETE CASCADE</code>), <code>token_hash</code> (SHA-256, único), <code>created_at</code>, <code>expires_at</code>, <code>last_used_at</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Site (<code>D:\OT SERVER\WEBSITE</code>)</strong>: o site não cria tabelas (usa as das migrações); sem <code>composer</code>, <code>npm</code> ou <code>artisan migrate</code>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>O que mudou e por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/Http/Controllers/Api/ClientLoginController.php</code></td>
+<td>lê as chaves oficiais do pedido sem recusar quem não as manda e grava o cliente no <code>account_event</code>; <code>stayloggedin</code> faz o <code>sessionkey</code> valer <code>session_ttl_stay_logged</code>; 2FA por e-mail com <code>haspendingcode</code>, <code>showresendbutton</code>, <code>emailcoderequestsuccessful</code> e <code>emailcoderequest</code>; Trusted Device; device verification; manda <code>restrictedstore</code>, <code>session.loginemail</code>, <code>session.charactertradepayments</code> (leilões em status 2 que a conta venceu), <code>isreturner</code>/<code>returnernotification</code> e status <code>frozen</code>; <code>istournamentworld</code> saiu (não existe no <code>client.exe</code>) (01-5, 01-6, 01-13, 07-15, 10-9)</td>
+</tr>
+<tr>
+<td><code>app/Support/TwoFactor.php</code></td>
+<td><code>hasPendingEmailCode</code>; <code>enable</code> e <code>disable</code> esquecem os aparelhos confiáveis</td>
+</tr>
+<tr>
+<td><code>app/Support/LoginDetector.php</code></td>
+<td><code>needsDeviceVerification</code>, desligado por padrão (<code>OT_DEVICE_VERIFICATION</code>)</td>
+</tr>
+<tr>
+<td><code>app/Http/Controllers/AccountSecurityController.php</code>, <code>app/Http/Controllers/Auth/PasswordResetController.php</code></td>
+<td>trocar ou recuperar a senha chama <code>TrustedDevices::forgetAll</code></td>
+</tr>
+<tr>
+<td><code>config/ot.php</code></td>
+<td><code>session_ttl_stay_logged</code> (7 dias), <code>OT_DEVICE_VERIFICATION</code>, <code>OT_RETURNER_INACTIVE_DAYS</code></td>
+</tr>
+<tr>
+<td><code>tests/Feature/ClientLoginTest.php</code></td>
+<td>7 testes novos (chaves 15.40, <code>stayloggedin</code>, 2FA por e-mail, Trusted Device, device verification, leilão pendente, returner); a tabela <code>account_trusted_devices</code> é criada no próprio teste</td>
+</tr>
+<tr>
+<td>novos: <code>app/Support/TrustedDevices.php</code>, <code>app/Models/TrustedDevice.php</code>, <code>app/Support/Returner.php</code></td>
+<td>token do aparelho confiável (30 dias; nada quebra sem a tabela); regra de returner pelo último login (desligada até <code>OT_RETURNER_INACTIVE_DAYS</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>D:\OT SERVER\WEBSITE\docs\guildas.md</code> (documento do site) foi atualizado (o jogo agora lê e grava <code>guilds.motd</code>).</p>
+<p><strong>Feito na instalação (2026-12-18):</strong> bytes 129 e 219 no <code>modules.xml</code>, 0xE8 liberado em <code>shouldDispatchRecvbyteModuleForProfile</code>, Canary recompilado e instalado (backup em <code>backup-exe/2026-12-18-fase3b/</code>), dump do banco e migrações 66 e 67 aplicadas (<code>db_version</code> 67).</p>
+<p><strong>Falta (mudança de código não feita):</strong> o 11 em <code>CyclopediaMapData_t</code> (<code>src/enums/player_cyclopedia.hpp</code>); as tabelas das migrações 66 e 67 no <code>schema.sql</code>; tirar <code>registerEvent("StoreHistoryDetails")</code> de <code>login.lua:175</code> e então o stub; corrigir o comentário da variante 1 do <code>parseQuickLoot</code>.</p>
+<h2 id="fase-3-da-auditoria-parte-1-protocolo-1540-oficial-2026-12-18">Fase 3 da auditoria, parte 1: protocolo 15.40 oficial (2026-12-18)</h2>
+<p>Mudado em <code>D:\OT SERVER\meu-server\canary\canary-main</code> junto com o cliente, para o Canary mandar e ler o <strong>formato oficial 15.40</strong> (ele também aceita o cliente oficial). Originais de cada arquivo, copiados antes da primeira edição, em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18\&lt;mesmo caminho relativo&gt;</code>. Fim de linha de cada arquivo preservado (todos em LF, menos <code>player_wheel.hpp</code>, em CRLF). <code>config.lua</code>, chaves e banco não foram tocados; nada foi enviado a git. Compilado em <code>D:\canary-build\bin\canary.exe</code> (RelWithDebInfo, sem warning C; <code>CLIENT_VERSION = 1540</code>); os <code>.lua</code> passaram no <code>luajit -bl</code>. <strong>Não subiu e não foi testado em jogo</strong>; o <code>canary.exe</code> da pasta do servidor ainda é o antigo (trocar com backup em <code>backup-exe/</code>). Ids, motivos e roteiro de teste: <code>docs/projeto/auditoria-2026-12-17/README.md</code>, seção 5, "Resultado da Fase 3 (parte 1: protocolo)".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>O que mudou e por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/server/network/protocol/protocolgame.cpp</code></td>
+<td><strong>0xC2</strong> <code>sendPodiumDetails</code> conta só as raças que grava (02-N1). <strong>0xC8</strong> no layout oficial em <code>sendOutfitWindow</code> e <code>sendPodiumWindow</code> (sem <code>lookTypeEx</code>; montaria e 4 cores sempre, mesmo com <code>LookMount</code> 0; bloco OTCR da feature 118 só depois do fim oficial) (03-2, 03-22, 03-27). <strong>Ícones</strong> com o bool por ícone e o u8 0 da lista extra (<code>addCreatureIcon</code> com <code>withExtraList</code>) (02-1, 11-34). <strong>0xA3</strong> com o 2º u32 (0) no perfil 15.40 (11-2). <strong>0xA0</strong> com os 3 u16 do fim no perfil 15.40 (03-6). <strong>0xCC</strong> tipo 1 com o u32 (0) entre o valor e o elemento (13-1). <strong>0x2B</strong> <code>parsePartyAnalyzerAction</code> lê o u8 da ação 1 e chama <code>Party::setAnalyzerPriceType</code> (13-3). <strong>0x2C</strong> <code>sendLeaderTeamFinder</code> procura o líder antes, grava o u16 no fim com o líder primeiro e sem o u8 a mais (11-N1, 11-3). <strong>0x2D</strong> <code>sendTeamFinderList</code> reserva o u16 e grava no fim o número de times enviados, pula time sem líder, laço com <code>itt.first</code> (11-26). <strong>0xD7</strong> com o bool e os blocos por nível (loot limitado a 255), elementos s16 e lista de locais (08-1, 08-2). <strong>0xD6</strong> com o bool e, com progresso, a ocorrência e mais um u8 (08-3). <strong>0xD8</strong> lista final {u16, bool 1, bool 0} no lugar do u32 (08-10). <strong>0xDA</strong> tipo 1: nível de magia especializado em <code>int16</code> e posição do buffer restaurada depois de regravar o contador (08-6). <strong>0xB1</strong> <code>parseHighscores</code> lê o 3º u8 (08-5). <strong>0xE4</strong> <code>parseSendBuyCharmRune</code> (charm só se ação ≠ 3, raça só na ação 1) (08-11). <strong>0xE6</strong> <code>parseBugReport</code> lê as duas strings do Typo (14-4). <strong>0x2E</strong> <code>parseSetClientOptions</code>: só um comentário <code>ASSUMED(15.40)</code> (13-4). <strong>0xF8</strong> ramo 15.40 sem cortar o total de venda em <code>UINT32_MAX</code> (06-8). <strong>0xD3</strong> <code>parseSetOutfit</code> só passa o pacote ao módulo Lua do hireling quando o tipo (lido sem avançar) é 1: fechar a janela do hireling com Close não engole mais a troca de roupa seguinte do personagem</td>
+</tr>
+<tr>
+<td><code>src/server/network/protocol/protocolgame.hpp</code></td>
+<td>assinatura de <code>addCreatureIcon</code> com <code>withExtraList</code> (02-1)</td>
+</tr>
+<tr>
+<td><code>src/creatures/players/grouping/party.cpp</code>, <code>party.hpp</code></td>
+<td>novo <code>Party::setAnalyzerPriceType</code> (1 = Leader, senão Market, <code>ASSUMED(15.40)</code>), que recarrega os preços e atualiza o analyzer (13-3)</td>
+</tr>
+<tr>
+<td><code>src/creatures/players/components/wheel/player_wheel.cpp</code>, <code>player_wheel.hpp</code></td>
+<td><strong>0x5F</strong>: o u16 depois do bool da quest do Monk leva só os pontos comprados com Hunting Task Points (<code>getHuntingTaskShopPoints()</code>, KV <code>task-board</code>/<code>wheel</code>); a conta do multiplicador foi separada em <code>getTaskBoardPromotionPoints(scope)</code>; <code>getExtraPoints</code> soma <code>wheel</code> e <code>elite-wheel</code>, e o Elite Bounty fica fora do u16 (<code>ASSUMED(15.40)</code>). O bônus da quest continua só nos pontos extras (09-9)</td>
+</tr>
+<tr>
+<td><code>data/libs/systems/hireling.lua</code></td>
+<td><code>Player:sendHirelingOutfitWindow</code> no 0xC8 oficial, modo 3 com o u32 <code>hireling:getId()</code> (<code>ASSUMED(15.40)</code>), bloco OTCR só no fim (03-8)</td>
+</tr>
+<tr>
+<td><code>data/scripts/talkactions/god/protocol_probe.lua</code></td>
+<td>a sonda <code>update-target</code> manda os 2 u32 do 0xA3 (11-2)</td>
+</tr>
+<tr>
+<td><code>data/scripts/spells/conjuring/conjure_bolt.lua</code>, <code>conjure_piercing_bolt.lua</code>, <code>conjure_poisoned_arrow.lua</code>, <code>conjure_power_bolt.lua</code>, <code>conjure_royal_star.lua</code>, <code>conjure_sniper_arrow.lua</code>, <code>data/scripts/spells/support/mentor_other.lua</code></td>
+<td><code>spell:register()</code> virou comentário (<code>-- spell:register()</code>): as 7 magias não estão no <code>spells.json</code> 15.40, não vão no 0xA4 e não podem ser aprendidas; nenhum arquivo apagado (12-2)</td>
+</tr>
+<tr>
+<td><code>data-otservbr-global/npc/enpa_rudra.lua</code></td>
+<td>saiu a oferta de Mentor Other (keyword e <code>learnSpell</code>) e o nome dela nas listas de magias de suporte e do nível 150 (12-2)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Não mudou: <code>data/modules/scripts/hirelings/hireling_module.lua</code> (a marca <code>HIRELING_OUTFIT_CHANGING</code> continua depois de um Close, sem efeito, porque só o tipo 1 chega ao módulo). Ficou: <code>sendMonsterPodiumWindow</code> manda u16 0 no lugar da raça salva do pódio.</p>
 <h2 id="containers-pacote-0x75-2026-12-09">Containers: pacote 0x75 (2026-12-09)</h2>
 <ul>
 <li><code>parseContainerAction</code> trata o 0x75 oficial: ação 0 ordena (<code>Game::playerSortContainer</code>), ação 1 move para os containers de Obtain (<code>Game::playerMoveContainerContentToObtain</code>). Originais em <code>D:\OT SERVER\backup\containers-0x75-2026-12-09\</code>; mesma mudança em <code>D:\canary-fork\canary</code> (sem commit).</li>

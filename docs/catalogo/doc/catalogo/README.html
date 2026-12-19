@@ -91,7 +91,9 @@ copiada para <code>_fora/</code>. Para ver o site como ficará publicado:</p>
 <ul>
 <li><code>origem.suite</code> e <code>origem.arquivo</code>: a suíte offline e o print que ela grava com <code>g_app.doScreenshot</code> na pasta de
   configuração do cliente (<code>%APPDATA%\otcr\otclient\otclient</code>).</li>
-<li><code>origem.recorte</code>: retângulo da janela dentro do print (esquerda, cima, direita, baixo), com o cliente em 1920x1009.</li>
+<li><code>origem.recorte</code>: retângulo da janela dentro do print (esquerda, cima, direita, baixo), com o cliente em 1920x1009.
+  Nos prints da suíte <code>catalogo</code> ele é dispensado: a suíte grava o retângulo de cada janela em
+  <code>wtest_cat_rects.json</code> e o script o lê dali.</li>
 <li><code>data</code>: preenchida pelo script; aparece embaixo da captura na página.</li>
 </ul>
 <p>Fluxo depois de mudar uma tela:</p>
@@ -99,6 +101,9 @@ copiada para <code>_fora/</code>. Para ver o site como ficará publicado:</p>
 python tools/capturas_catalogo.py
 python tools/gen_catalogo.py
 </code></pre>
+<p>A suíte <code>catalogo</code> (<code>tests/lua/catalogo</code>) só existe para as capturas: abre, em português e com dados simulados, as
+telas que não têm print em outra suíte. Para uma tela nova, acrescente um <code>shot('nome', abrir, fechar)</code> nela e, na
+ficha, a captura com <code>"origem": { "suite": "catalogo", "arquivo": "wtest_cat_nome.png" }</code>.</p>
 <p>Se a janela mudou de tamanho ou de lugar, ajuste o <code>recorte</code>. Tela sem print na suíte: acrescente um
 <code>g_app.doScreenshot</code> no teste dela e a <code>origem</code> na ficha.</p>
 <h2 id="campos-da-ficha">Campos da ficha</h2>
@@ -224,8 +229,23 @@ pertence; liga as telas ao cartão do sistema no início). Nos textos, <code>`x`
 </thead>
 <tbody>
 <tr>
+<td><a href="../../telas/forja-imbuement.html">Forja e Imbuement</a></td>
+<td>1</td>
+<td><code>modules/game_imbuing</code></td>
+</tr>
+<tr>
+<td><a href="../../telas/roda.html">Roda e Proficiência</a></td>
+<td>4</td>
+<td><code>modules/game_wheel</code>, <code>modules/game_proficiency</code></td>
+</tr>
+<tr>
+<td><a href="../../telas/recompensas.html">Recompensas</a></td>
+<td>4</td>
+<td><code>modules/game_prey</code>, <code>game_taskboard</code>, <code>game_questlog</code>, <code>game_rewardwall</code></td>
+</tr>
+<tr>
 <td><a href="../../telas/login.html">Login e conta</a></td>
-<td>11</td>
+<td>17</td>
 <td><code>modules/client_entergame</code> (e o aviso <code>0x15</code> em <code>modules/game_interface</code>)</td>
 </tr>
 </tbody>

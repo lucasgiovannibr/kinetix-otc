@@ -1,366 +1,382 @@
 {
- "id": "vip-list",
- "nome": "VIP",
- "tipo": "janela",
- "ordem": 7,
- "estado": "diferenca",
- "testado": "offline",
- "resumo": "Lista de VIPs com ícone, nome colorido pelo estado (online, offline, pending, treinando) e grupos opcionais. Menu para adicionar, editar, remover, ordenar, esconder offline e mostrar grupos; diálogo Edit VIP com tipo, descrição, aviso de login e grupos.",
- "modulo": "modules/game_viplist",
- "abre": "Botão VIP List do painel principal ou Ctrl+P.",
- "medidas": "QML `vipwidget.qml`: conteúdo inicial 200 (mínimo da moldura). Lista com margens 2 nos 4 lados, 3 px entre linhas e rodapé 5 (`vipListBottomMargin`). Linha: ícone 12x12 + texto com spacing 4. Cabeçalho de grupo: 2 px, nome, separador, 2 px. Edit VIP: largura 285, descrição com altura 50 e até 128 caracteres, 11 ícones com spacing 5.",
- "oficial": {
-  "qml": [
-   "vipwidget.qml",
-   "EditVipDialog.qml",
-   "TibiaStyle.qml"
+  "id": "vip-list",
+  "nome": "VIP",
+  "tipo": "janela",
+  "ordem": 7,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Lista de VIPs com ícone, nome colorido pelo estado (online, offline, pending, treinando) e grupos opcionais. Menu para adicionar, editar, remover, ordenar, esconder offline e mostrar grupos; diálogo Edit VIP com tipo, descrição, aviso de login e grupos.",
+  "modulo": "modules/game_viplist",
+  "abre": "Botão VIP List do painel principal ou Ctrl+P.",
+  "medidas": "QML `vipwidget.qml`: conteúdo inicial 200 (mínimo da moldura). Lista com margens 2 nos 4 lados, 3 px entre linhas e rodapé 5 (`vipListBottomMargin`). Linha: ícone 12x12 + texto com spacing 4. Cabeçalho de grupo: 2 px, nome, separador, 2 px. Edit VIP: largura 285, descrição com altura 50 e até 128 caracteres, 11 ícones com spacing 5.",
+  "oficial": {
+    "qml": [
+      "vipwidget.qml",
+      "EditVipDialog.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos do `client.en.qm`; ações do menu e `BUDDY_STATUS_*` (6 estados) lidos nas strings do `client.exe`; menu montado em C++ (ordem `ASSUMED(15.40)`)"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_viplist/viplist.lua",
+      "papel": "Controller: VIPs, grupos, ordenação, menus, diálogos"
+    },
+    {
+      "caminho": "modules/game_viplist/viplist.otui",
+      "papel": "Janela, linha e cabeçalho de grupo"
+    },
+    {
+      "caminho": "modules/game_viplist/addvip.otui",
+      "papel": "Diálogos Add VIP / grupo"
+    },
+    {
+      "caminho": "modules/game_viplist/editvip.otui",
+      "papel": "Diálogo Edit VIP"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    }
   ],
-  "nota": "textos do `client.en.qm`; ações do menu e `BUDDY_STATUS_*` (6 estados) lidos nas strings do `client.exe`; menu montado em C++ (ordem `ASSUMED(15.40)`)"
- },
- "arquivos": [
-  {
-   "caminho": "modules/game_viplist/viplist.lua",
-   "papel": "Controller: VIPs, grupos, ordenação, menus, diálogos"
-  },
-  {
-   "caminho": "modules/game_viplist/viplist.otui",
-   "papel": "Janela, linha e cabeçalho de grupo"
-  },
-  {
-   "caminho": "modules/game_viplist/addvip.otui",
-   "papel": "Diálogos Add VIP / grupo"
-  },
-  {
-   "caminho": "modules/game_viplist/editvip.otui",
-   "papel": "Diálogo Edit VIP"
-  },
-  {
-   "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
-   "papel": "Suíte offline `minijanelas`"
-  }
- ],
- "controles": [
-  {
-   "id": "menu",
-   "componente": "TibiaIconButton (button-contextmenu-12x12)",
-   "texto": "vip_configure_tooltip",
-   "regra": "Mesmo menu do clique direito no fundo: Add new VIP, Add new group, Sort by name/type/status, Hide/Show offline VIPs, Hide/Show groups. Sem cadeado, nova janela ou filtro."
-  },
-  {
-   "id": "linha",
-   "componente": "RowLayout (ícone vip-icons + TibiaText)",
-   "texto": "nome",
-   "regra": "Cor por estado: 0 `#F86060` Offline, 1 `#60F860` Online, 2 `#FF9854` Pending, 3 `#9966CC` Exercise Dummy Training, 4 Online, 5 Offline; destaque `#F7F7F7`. Tooltip \"Name: %1\\nStatus: %2\". Duplo clique: conversa privada (`ASSUMED(15.40)`)."
-  },
-  {
-   "id": "menu do VIP",
-   "componente": "menu de contexto",
-   "texto": "Edit %1, Remove %1, Message to %1, Add %1 to Exiva whitelist...",
-   "regra": "Itens de Exiva whitelist existem no `.qm` (`ASSUMED(15.40)` que entram aqui)."
-  },
-  {
-   "id": "grupo",
-   "componente": "TibiaText VipGroup + TibiaHorizontalSeparator",
-   "texto": "nome do grupo ou \"No Group\"",
-   "regra": "`#F7F7F7`; clique direito: Edit group %1, Remove group %1."
-  },
-  {
-   "id": "Edit VIP",
-   "componente": "TibiaDialog",
-   "texto": "Select a type: / Enter a short description: / Notify on login / Member of the following groups:",
-   "regra": "11 `TibiaIconSelectionButton`, `TibiaTextArea` (máx. 128), `TibiaMenuOptionCheckBox`, lista de `TibiaCheckBox`; Ok/Cancel."
-  }
- ],
- "regras": [
-  "20 VIPs Free / 100 Premium; ex-Premium acima do limite não perde ninguém, só não adiciona (tibia.com e Fandom, página atual).",
-  "3 grupos padrão não editáveis + até 5 criados com Premium.",
-  "Descrição até 128 caracteres; 11 tipos de ícone (TibiaStyle 15.40).",
-  "Estados 4 e 5 conferidos no `vipwidget.qml` (2026-12-14): 4 = \"VipOnline\", 5 = \"VipOffline\"; o cliente trata 4 como online e 5 como offline."
- ],
- "rede": [
-  {
-   "tipo": "Binário",
-   "nome": "0xD2 / 0xD3 / 0xD4",
-   "uso": "Dados do VIP, mudança de estado e grupos."
-  },
-  {
-   "tipo": "Binário",
-   "nome": "0xDC / 0xDD / 0xDE / 0xDF",
-   "uso": "Adicionar, remover, editar VIP e editar grupos."
-  }
- ],
- "pacotes": [
-  {
-   "sentido": "servidor-cliente",
-   "opcode": "0xD2",
-   "nome": "BUDDYDATA",
-   "funcao": "0x140664960",
-   "fonte": "pacotes 1540/servidor_para_cliente/amigos_vip/0xD2_BUDDYDATA.txt",
-   "uso": "Um VIP.",
-   "campos": [
+  "capturas": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xD2`",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u32",
-     "nome": "id",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "string",
-     "nome": "nome",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "string",
-     "nome": "descrição",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u32",
-     "nome": "ícone",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "bool",
-     "nome": "avisar no login",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u8",
-     "nome": "estado (0..5)",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u8",
-     "nome": "n de grupos",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "bytes",
-     "nome": "n x u8 id do grupo",
-     "origem": "codigo"
+      "arquivo": "capturas/mini-janelas/vip.png",
+      "legenda": "Os quatro estados: online, em treino, pendente e offline, com os ícones escolhidos.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_vip.png"
+      },
+      "data": "2026-12-18"
     }
-   ],
-   "nosso": {
-    "arquivo": "src/client/protocolgameparse.cpp",
-    "funcao": "parseVipAdd"
-   }
-  },
-  {
-   "sentido": "servidor-cliente",
-   "opcode": "0xD3",
-   "nome": "BUDDYSTATUSCHANGE",
-   "funcao": "0x140664ca0",
-   "fonte": "pacotes 1540/servidor_para_cliente/amigos_vip/0xD3_BUDDYSTATUSCHANGE.txt",
-   "uso": "Mudança de estado.",
-   "campos": [
+  ],
+  "controles": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xD3`",
-     "origem": "codigo"
+      "id": "menu",
+      "componente": "TibiaIconButton (button-contextmenu-12x12)",
+      "texto": "vip_configure_tooltip",
+      "regra": "Mesmo menu do clique direito no fundo: Add new VIP, Add new group, Sort by name/type/status, Hide/Show offline VIPs, Hide/Show groups. Sem cadeado, nova janela ou filtro."
     },
     {
-     "tipo": "u32",
-     "nome": "id",
-     "origem": "codigo"
+      "id": "linha",
+      "componente": "RowLayout (ícone vip-icons + TibiaText)",
+      "texto": "nome",
+      "regra": "Cor por estado: 0 `#F86060` Offline, 1 `#60F860` Online, 2 `#FF9854` Pending, 3 `#9966CC` Exercise Dummy Training, 4 Online, 5 Offline; destaque `#F7F7F7`. Tooltip \"Name: %1\\nStatus: %2\". Duplo clique: conversa privada (`ASSUMED(15.40)`)."
     },
     {
-     "tipo": "u8",
-     "nome": "estado",
-     "origem": "codigo"
+      "id": "menu do VIP",
+      "componente": "menu de contexto",
+      "texto": "Edit %1, Remove %1, Message to %1, Add %1 to Exiva whitelist...",
+      "regra": "Itens de Exiva whitelist existem no `.qm` (`ASSUMED(15.40)` que entram aqui)."
+    },
+    {
+      "id": "grupo",
+      "componente": "TibiaText VipGroup + TibiaHorizontalSeparator",
+      "texto": "nome do grupo ou \"No Group\"",
+      "regra": "`#F7F7F7`; clique direito: Edit group %1, Remove group %1."
+    },
+    {
+      "id": "Edit VIP",
+      "componente": "TibiaDialog",
+      "texto": "Select a type: / Enter a short description: / Notify on login / Member of the following groups:",
+      "regra": "11 `TibiaIconSelectionButton`, `TibiaTextArea` (máx. 128), `TibiaMenuOptionCheckBox`, lista de `TibiaCheckBox`; Ok/Cancel."
     }
-   ],
-   "nota": "Canary só manda 0..3; o nosso trata 4 como online e 5 como offline desde 2026-12-14.",
-   "nosso": {
-    "arquivo": "src/client/protocolgameparse.cpp",
-    "funcao": "parseVipState"
-   }
-  },
-  {
-   "sentido": "servidor-cliente",
-   "opcode": "0xD4",
-   "nome": "BUDDYGROUPDATA",
-   "funcao": "0x140664d60",
-   "fonte": "pacotes 1540/servidor_para_cliente/amigos_vip/0xD4_BUDDYGROUPDATA.txt",
-   "uso": "Grupos de VIP.",
-   "campos": [
+  ],
+  "regras": [
+    "20 VIPs Free / 100 Premium; ex-Premium acima do limite não perde ninguém, só não adiciona (tibia.com e Fandom, página atual).",
+    "3 grupos padrão não editáveis + até 5 criados com Premium.",
+    "Descrição até 128 caracteres; 11 tipos de ícone (TibiaStyle 15.40).",
+    "Estados 4 e 5 conferidos no `vipwidget.qml` (2026-12-14): 4 = \"VipOnline\", 5 = \"VipOffline\"; o cliente trata 4 como online e 5 como offline."
+  ],
+  "rede": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xD4`",
-     "origem": "codigo"
+      "tipo": "Binário",
+      "nome": "0xD2 / 0xD3 / 0xD4",
+      "uso": "Dados do VIP, mudança de estado e grupos."
     },
     {
-     "tipo": "u8",
-     "nome": "n",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "bytes",
-     "nome": "n x {u8 id, string nome, bool editável}",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u8",
-     "nome": "grupos que ainda pode criar",
-     "origem": "provavel"
+      "tipo": "Binário",
+      "nome": "0xDC / 0xDD / 0xDE / 0xDF",
+      "uso": "Adicionar, remover, editar VIP e editar grupos."
     }
-   ],
-   "nosso": {
-    "arquivo": "src/client/protocolgameparse.cpp",
-    "funcao": "parseVipLogout"
-   }
-  },
-  {
-   "sentido": "cliente-servidor",
-   "opcode": "0xDC",
-   "nome": "ADDBUDDY",
-   "funcao": "0x140685200",
-   "fonte": "pacotes 1540/cliente_para_servidor/amigos_vip/0xDC_ADDBUDDY.txt",
-   "uso": "Adicionar VIP.",
-   "campos": [
+  ],
+  "pacotes": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xDC`",
-     "origem": "codigo"
+      "sentido": "servidor-cliente",
+      "opcode": "0xD2",
+      "nome": "BUDDYDATA",
+      "funcao": "0x140664960",
+      "fonte": "pacotes 1540/servidor_para_cliente/amigos_vip/0xD2_BUDDYDATA.txt",
+      "uso": "Um VIP.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD2`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "nome",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "descrição",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "ícone",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "avisar no login",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "estado (0..5)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n de grupos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x u8 id do grupo",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseVipAdd"
+      }
     },
     {
-     "tipo": "string",
-     "nome": "nome",
-     "origem": "codigo"
+      "sentido": "servidor-cliente",
+      "opcode": "0xD3",
+      "nome": "BUDDYSTATUSCHANGE",
+      "funcao": "0x140664ca0",
+      "fonte": "pacotes 1540/servidor_para_cliente/amigos_vip/0xD3_BUDDYSTATUSCHANGE.txt",
+      "uso": "Mudança de estado.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD3`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "estado",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Canary só manda 0..3; o nosso trata 4 como online e 5 como offline desde 2026-12-14.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseVipState"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xD4",
+      "nome": "BUDDYGROUPDATA",
+      "funcao": "0x140664d60",
+      "fonte": "pacotes 1540/servidor_para_cliente/amigos_vip/0xD4_BUDDYGROUPDATA.txt",
+      "uso": "Grupos de VIP.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD4`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x {u8 id, string nome, bool editável}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "grupos que ainda pode criar",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseVipLogout"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xDC",
+      "nome": "ADDBUDDY",
+      "funcao": "0x140685200",
+      "fonte": "pacotes 1540/cliente_para_servidor/amigos_vip/0xDC_ADDBUDDY.txt",
+      "uso": "Adicionar VIP.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xDC`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "nome",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendAddVip"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xDD",
+      "nome": "REMOVEBUDDY",
+      "funcao": "0x140684d70",
+      "fonte": "pacotes 1540/cliente_para_servidor/amigos_vip/0xDD_REMOVEBUDDY.txt",
+      "uso": "Remover VIP.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xDD`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendRemoveVip"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xDE",
+      "nome": "EDITBUDDY",
+      "funcao": "0x1406858a0",
+      "fonte": "decompilado/funcoes/1406858a0.c",
+      "uso": "Editar VIP.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xDE`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "descrição",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "ícone",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "avisar no login",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n de grupos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x u8 id do grupo",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O \"revisar\" de `pacotes 1540/cliente_para_servidor/amigos_vip/0xDE_EDITBUDDY.txt` foi resolvido no decompilado: o laço usa o contador `u8` gravado antes.",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendEditVip"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xDF",
+      "nome": "BUDDYGROUP",
+      "funcao": "0x140685a00",
+      "fonte": "pacotes 1540/cliente_para_servidor/amigos_vip/0xDF_BUDDYGROUP.txt",
+      "uso": "Criar, renomear ou remover grupo.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xDF`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "ação: 1 criar, 2 renomear, 3 remover",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "1: string nome; 2: u8 id + string nome; 3: u8 id",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendEditVipGroups"
+      }
     }
-   ],
-   "nosso": {
-    "arquivo": "src/client/protocolgamesend.cpp",
-    "funcao": "sendAddVip"
-   }
-  },
-  {
-   "sentido": "cliente-servidor",
-   "opcode": "0xDD",
-   "nome": "REMOVEBUDDY",
-   "funcao": "0x140684d70",
-   "fonte": "pacotes 1540/cliente_para_servidor/amigos_vip/0xDD_REMOVEBUDDY.txt",
-   "uso": "Remover VIP.",
-   "campos": [
+  ],
+  "diferencas": [
+    "Resolvido em 2026-12-14: `VipState.LoggedIn = 4` e `LoggedOut = 5` em `gamelib/const.lua`, normalizados para Online/Offline no `game_viplist`.",
+    "Tooltip com grupo e descrição a mais; o oficial mostra só Name/Status.",
+    "Linha de 16 px com `text-offset 17` e `padding-left 3` (oficial: spacing 4, 3 px entre linhas, margens 2 + rodapé 5).",
+    "Menu com \"Add %s to Exiva whitelist\" / \"Remove %s from Exiva whitelist\" só em Optional PvP (Fase 2, 05-9; posição no menu `ASSUMED(15.40)`); a ordem dos outros itens é própria e o aviso de login sai como `displayFailureMessage` (vermelho).",
+    "Resolvido em 2026-12-18 (Fase 4): nomes pelos tokens `$text-vip-*` (Pending `#FF9854`, Training `#9966CC`, destaque `#F7F7F7`) e cabeçalho de grupo em `TibiaText` `$text-vip-group`; títulos e textos dos diálogos em `TibiaTextCaption`/`TibiaText`. O diálogo de novo grupo tem o título oficial `add_new_vip_group_caption` (\"Add VIP group (User-Created groups left: %1)\", com o número do 0xD4) e o de editar, `edit_vip_group_caption` (\"Edit VIP group\"). O item do menu continua \"Add new group\", que é o texto oficial (`context_add_vip_group`)."
+  ],
+  "testes": [
+    "Não testada: ficha montada só pela análise de 2026-12-13.",
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
+    "Suíte offline `fase2_social_combate` (2026-12-18): os itens de Exiva whitelist aparecem só em Optional PvP e mandam o 0xCA com esse nome.",
+    "Suíte offline `fase4_console_social_opcoes` (2026-12-18, rodada: 29 casos da suíte, sem falha): cores dos 5 estados, cabeçalho de grupo e títulos dos diálogos de grupo."
+  ],
+  "docs": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xDD`",
-     "origem": "codigo"
+      "caminho": "docs/funcionalidades/mini-janelas/vip-quest.md",
+      "assunto": "VIP List: QML, estados, menus, diálogos, pacotes e ajustes"
     },
     {
-     "tipo": "u32",
-     "nome": "id",
-     "origem": "codigo"
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 e 2"
     }
-   ],
-   "nosso": {
-    "arquivo": "src/client/protocolgamesend.cpp",
-    "funcao": "sendRemoveVip"
-   }
-  },
-  {
-   "sentido": "cliente-servidor",
-   "opcode": "0xDE",
-   "nome": "EDITBUDDY",
-   "funcao": "0x1406858a0",
-   "fonte": "decompilado/funcoes/1406858a0.c",
-   "uso": "Editar VIP.",
-   "campos": [
-    {
-     "tipo": "u8",
-     "nome": "opcode `0xDE`",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u32",
-     "nome": "id",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "string",
-     "nome": "descrição",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u32",
-     "nome": "ícone",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "bool",
-     "nome": "avisar no login",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u8",
-     "nome": "n de grupos",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "bytes",
-     "nome": "n x u8 id do grupo",
-     "origem": "codigo"
-    }
-   ],
-   "nota": "O \"revisar\" de `pacotes 1540/cliente_para_servidor/amigos_vip/0xDE_EDITBUDDY.txt` foi resolvido no decompilado: o laço usa o contador `u8` gravado antes.",
-   "nosso": {
-    "arquivo": "src/client/protocolgamesend.cpp",
-    "funcao": "sendEditVip"
-   }
-  },
-  {
-   "sentido": "cliente-servidor",
-   "opcode": "0xDF",
-   "nome": "BUDDYGROUP",
-   "funcao": "0x140685a00",
-   "fonte": "pacotes 1540/cliente_para_servidor/amigos_vip/0xDF_BUDDYGROUP.txt",
-   "uso": "Criar, renomear ou remover grupo.",
-   "campos": [
-    {
-     "tipo": "u8",
-     "nome": "opcode `0xDF`",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u8",
-     "nome": "ação: 1 criar, 2 renomear, 3 remover",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "bytes",
-     "nome": "1: string nome; 2: u8 id + string nome; 3: u8 id",
-     "origem": "codigo"
-    }
-   ],
-   "nosso": {
-    "arquivo": "src/client/protocolgamesend.cpp",
-    "funcao": "sendEditVipGroups"
-   }
-  }
- ],
- "diferencas": [
-  "Cores fixas (`#f8a830` Pending, `#b070f8` Training, `#f8f8f8` destaque e grupo) em vez dos tokens `$text-vip-*` (`#FF9854`, `#9966CC`, `#F7F7F7`).",
-  "Resolvido em 2026-12-14: `VipState.LoggedIn = 4` e `LoggedOut = 5` em `gamelib/const.lua`, normalizados para Online/Offline no `game_viplist`.",
-  "Tooltip com grupo e descrição a mais; o oficial mostra só Name/Status.",
-  "Linha de 16 px com `text-offset 17` e `padding-left 3` (oficial: spacing 4, 3 px entre linhas, margens 2 + rodapé 5).",
-  "Menu sem os itens de Exiva whitelist e com ordem própria; aviso de login como `displayFailureMessage` (vermelho).",
-  "Diálogo de grupo sem \"(User-Created groups left: %1)\" no título."
- ],
- "testes": [
-  "Não testada: ficha montada só pela análise de 2026-12-13.",
-  "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`."
- ],
- "docs": [
-  {
-   "caminho": "docs/funcionalidades/mini-janelas/vip-quest.md",
-   "assunto": "VIP List: QML, estados, menus, diálogos, pacotes e ajustes"
-  },
-  {
-   "caminho": "docs/funcionalidades/mini-janelas/analise.md",
-   "assunto": "resumo das mini janelas, protocolo e etapas"
-  }
- ]
+  ]
 }

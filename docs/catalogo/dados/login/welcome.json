@@ -1,0 +1,84 @@
+{
+  "id": "welcome",
+  "nome": "Welcome",
+  "tipo": "dialogo",
+  "ordem": 2,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Painel de boas-vindas antes do login: botão **Login**, a palavra **or** entre dois separadores e **Create New Account**. Feito na Fase 2 da auditoria (01-12, 2026-12-18) pelo `gamewindow.qml`.",
+  "modulo": "modules/client_entergame",
+  "abre": "No primeiro `show` da tela de login, quando `Services.createAccount` está configurado e não há e-mail lembrado (`EnterGame.shouldShowWelcome`). `EnterGame.show` o esconde.",
+  "medidas": "`TibiaStaticMainDialog` de 260 px, altura pelo conteúdo; `TibiaColumnLayout` com 5 px; botões de 36 px de altura com a fonte de texto.",
+  "oficial": {
+    "qml": [
+      "gamewindow.qml"
+    ],
+    "nota": "linhas 464-530; textos `welcome_caption`, `login`, `or`, `create_account` do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/entergame.otui",
+      "papel": "Estilo `LoginWelcomeDialog`"
+    },
+    {
+      "caminho": "modules/client_entergame/entergame.lua",
+      "papel": "`showWelcome`, `goToLogin`, `goToCreateNewAccount`, `shouldShowWelcome`, `isWelcomeVisible`"
+    },
+    {
+      "caminho": "tests/lua/fase2_login_ajustes/zz_lua_tests.lua",
+      "papel": "Suíte offline `fase2_login_ajustes`"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/login/welcome.png",
+      "legenda": "Sem e-mail lembrado: entrar ou criar conta.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_welcome.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Login",
+      "componente": "TibiaButton",
+      "texto": "Login",
+      "regra": "Mostra a janela Journey Onwards (`EnterGame.goToLogin`)."
+    },
+    {
+      "id": "or",
+      "componente": "TibiaHorizontalSeparator + texto",
+      "texto": "or",
+      "regra": "Texto entre dois separadores."
+    },
+    {
+      "id": "Create New Account",
+      "componente": "TibiaButton",
+      "texto": "Create New Account",
+      "regra": "Abre Start Your Journey, como o botão da janela de login (`createWidgetAccount`)."
+    }
+  ],
+  "regras": [
+    "O gatilho oficial (`showCreateAccountOption`) não está no QML: a condição \"serviço de criar conta e nenhum e-mail lembrado\" é `ASSUMED(15.40)`."
+  ],
+  "diferencas": [
+    "Gatilho de quando aparece `ASSUMED(15.40)`.",
+    "\"Welcome\" e \"or\" só têm tradução em português."
+  ],
+  "testes": [
+    "Suíte offline `fase2_login_ajustes` (2026-12-18): quando aparece, textos oficiais, largura 260, botões de 36, Login mostra a janela de login e Create New Account chama `createWidgetAccount`.",
+    "Nada testado em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "Login e conta: análise"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
+    }
+  ]
+}

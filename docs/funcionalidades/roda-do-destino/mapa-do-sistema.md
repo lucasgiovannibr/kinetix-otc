@@ -25,7 +25,7 @@ protocolo em `docs/projeto/analise-update-1540.md` (seções 2.1 e 6) e pendênc
 | Fragment Workshop (graus I a IV, Bonus Summary) | `classes/workshop.lua` (`Workshop`) | `PlayerWheel::improveGemGrade`, `gemsGradeKV`, `getGemGrade` |
 | Textos e ícones dos mods | `classes/icons.lua` (`RegularGemDescription`, `SupremeGemDescription`, `FlatSupremeMods`, `VocationSupremeMods`, `BasicMods`) | `enums/player_wheel.hpp` (`WheelGemBasicModifier_t`, `WheelGemSupremeModifier_t`) |
 | Perks de magia e especiais | `classes/perks.lua` (`GemPerks`) | `io_wheel.cpp` (`initialize{Druid,Knight,...}Spells`) |
-| Protocolo | `src/client/protocolgameparse.cpp` (`parseOpenWheelWindow`, `parseOpenWheelWindowVessels`, `parseGemAtelierResponse`), `protocolgamesend.cpp`, `game.cpp` | `protocolgame.cpp` (0x61, 0x62, 0xE7, envio 0x5F e 0xC5), `protocol_profile.cpp` (perfil 1540) |
+| Protocolo | `src/client/protocolgameparse.cpp` (`parseOpenWheelWindow`, `parseGemAtelierResponse`), `protocolgamesend.cpp`, `game.cpp` | `protocolgame.cpp` (0x61, 0x62, 0xE7, envio 0x5F e 0xC5), `protocol_profile.cpp` (perfil 1540) |
 | Saldos exibidos (ouro, lesser e greater fragment) | `onResourceBalance` em `wheel.lua` (`ResourceTypes.LESSER_FRAGMENT`, `GREATER_FRAGMENT`) | recursos enviados pelo servidor |
 
 Tamanhos (linhas): `wheelclass.lua` 2989, `bonus.lua` 1888, `icons.lua` 1143, `workshop.lua` 680, `gematelier.lua` 464,
@@ -35,7 +35,7 @@ Tamanhos (linhas): `wheelclass.lua` 2989, `bonus.lua` 1888, `icons.lua` 1143, `w
 
 1. Botão do painel principal (`game_mainpanel`, `wheelButton`) chama `toggle()`. Com cliente `< 1540` mostra aviso e não abre.
 2. `g_game.openWheel(playerId)` envia **0x61** (`u32 playerId`).
-3. Servidor responde **0x5F**. O C++ do cliente lê (ramo 1540) e dispara `g_game.onDestinyWheelVessels`; `GemVessels.onDestinyWheel` monta o estado (`WheelOfDestiny.create`).
+3. Servidor responde **0x5F**. O C++ do cliente lê (`parseOpenWheelWindow`, só o formato 15.40 desde a Fase 5 da auditoria) e dispara `g_game.onDestinyWheelVessels`; `GemVessels.onDestinyWheel` monta o estado (`WheelOfDestiny.create`).
 4. Gem Atelier e Workshop usam o mesmo estado (`atelierGems`, `basicModsUpgrade`, `supremeModsUpgrade`, `equipedGems`).
 5. Ações de gema: `g_game.gemAction(ação, ...)` envia **0xE7** (0 destruir, 1 revelar, 2 reshape, 3 travar, 4 melhorar grau; 5 confirmar o Reshape, ver Parte 7). Resposta **0xC5** (`onGemAtelierGem`, `onGemAtelierMods`) e novo 0x5F.
 6. Aplicar a Roda: `sendApplyWheelVessels(pontos, vessels)` envia **0x62** (36 `u16`, `u8 máscara`, um `u16` por bit ligado).

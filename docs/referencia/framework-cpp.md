@@ -36,7 +36,7 @@ O desenho não é imediato. Cada camada acumula operações em um `DrawPool`, e 
 - Um pool só é repintado quando o hash do conteúdo muda ou há animação (`DrawHashController`, `canRepaint`).
 - `TextureAtlas` agrupa texturas para reduzir draw calls; tamanhos em `config.ini`.
 - Buffers temporários (`bindFrameBuffer`/`releaseFrameBuffer`): o primeiro nível do `FOREGROUND` usa filtro suave. `UIItem` pede filtro sem suavização (`nearest`) quando o item é ampliado por um fator inteiro (2x, 3x), para o pixel art ficar nítido. A cor de `bindFrameBuffer(size, cor)` tinge só o desenho de volta daquele buffer (guardada por nível em `m_framebufferColors`); não muda o estado de quem desenha depois.
-- `g_stats` / `AutoStat` medem o custo de cada etapa (tela em `client_debug_info`).
+- `g_stats` / `AutoStat` medem o custo de cada etapa (tela em `client_debug_info`, que não carrega para o jogador: carregar pelo terminal com `g_modules.ensureModuleLoaded('client_debug_info')`). Descrição que precisa ser montada (`fmt::format`, soma de textos) vai numa função que devolve `std::string` (`AutoStat s(STATS_X, [&] { return ...; })`): ela só roda com as estatísticas ligadas (Fase 5 da auditoria, 16-10).
 
 Ao desenhar algo novo em C++, use `g_drawPool` (não chame OpenGL direto).
 
@@ -60,7 +60,7 @@ Regras do oficial e motivos: [som/analise.md](../funcionalidades/som/analise.md)
 - `soundmanager_triggers.cpp`: ambiente e música do lugar (`0x85`) e o hino. `soundmanager_itemambience.cpp`: ambiente
   dos objetos do mapa.
 - Botões: `setClickSound(2774)` toca ao apertar e já liga o 2775 ao soltar. `display-sound` toca quando a janela aparece.
-- Para ver o que está tocando: módulo `game_soundDebug` (`g_sounds.getDebugSnapshot()`).
+- Para ver o que está tocando: módulo `game_soundDebug` (`g_sounds.getDebugSnapshot()`), que não carrega para o jogador: carregar pelo terminal com `g_modules.ensureModuleLoaded('game_soundDebug')`.
 
 ## Recursos e arquivos (`g_resources`)
 

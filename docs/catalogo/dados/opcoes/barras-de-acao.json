@@ -123,7 +123,8 @@
     "Auto-Insert só age se a magia não estiver em nenhuma barra.",
     "Sem as duas opções de recarga, a contagem não corre (oficial).",
     "Auto-Insert: barras na ordem 1, 4, 7, 2, 5, 8, 3, 6, 9 (1 a 3 de baixo, 4 a 6 da esquerda, 7 a 9 da direita); as bloqueadas e os botões fora de vista são pulados.",
-    "Auto-Insert: magia premium em conta grátis entra sem moldura."
+    "Auto-Insert: magia premium em conta grátis entra sem moldura.",
+    "Botões visíveis numa barra: `max(1, floor((d + 2) / 36))` (`ActionBar.qml`, slot 34 + margem 2) e passo de rolagem 36 (auditoria 12-12, 2026-12-18)."
   ],
   "estados": [
     {
@@ -210,6 +211,61 @@
           "origem": "codigo"
         }
       ]
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x5E",
+      "nome": "PASSIVEABILITYDATA",
+      "funcao": "0x140676330",
+      "fonte": "pacotes 1540/servidor_para_cliente/outros/0x5E_PASSIVEABILITYDATA.txt",
+      "uso": "Recarga da habilidade passiva no botão da barra.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x5E`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "id da habilidade (+0x18)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo (+0x1c)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "tipo 0: atual (+0x20)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "tipo 0: máximo (+0x24)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "tipo 0: pode decair (+0x28)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo 1: campo +0x2c",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo 1: campo +0x30",
+          "origem": "assumido"
+        }
+      ],
+      "nota": "Fase 1 da auditoria (2026-12-17, offline): o tipo 0 chama `onPassiveData(current, max, canDecay, abilityId)`; sem decaimento o botão fica parado em current/max, com decaimento anima até 0 em `current` segundos. O tipo 1 chama `onPassiveDataExtra(abilityId, a, b)` (`ASSUMED(15.40)`). O Canary (`player_wheel.cpp`) manda id 1, tipo 0, u32, u32 e canDecay 0/1.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePassiveCooldown"
+      }
     }
   ],
   "config": [
@@ -227,13 +283,17 @@
   "diferencas": [
     "Clear All Bars não existe no oficial.",
     "Reset pede confirmação como no oficial, mas vale logo no Ok da caixa; lá ainda é preciso sair das Opções com Ok ou Apply.",
-    "O Canary manda a lista inteira no `0x2E`; o oficial, só as magias novas. O cliente compara as listas e o nível."
+    "O Canary manda a lista inteira no `0x2E`; o oficial, só as magias novas. O cliente compara as listas e o nível.",
+    "Fase 1 da auditoria (2026-12-17, offline): 0x9F casa a magia pelo id; o cooldown é guardado com as opções desligadas e redesenhado ao religar.",
+    "Todo botão, inclusive o primeiro, leva margem esquerda 2: a barra fica 2 px mais larga que no oficial (cabe na margem, sem cobrir a moldura)."
   ],
   "testes": [
     "Suíte offline `actionbar`: dica, parâmetro, opções desligadas, All, limpeza das barras e Auto-Insert.",
     "Suíte offline `hudmap`: o voo da magia nova e a moldura, conferidos nas capturas.",
     "Suíte offline `options`: a página cabe na janela.",
-    "Nada testado em jogo."
+    "Nada testado em jogo.",
+    "Suíte offline `fase2_magias` (2026-12-18): `getVisibleSlotCount` em 0, 34, 69, 70, 105 e 106; passo 36 nas barras de baixo e laterais.",
+    "Suíte offline `fase5_battle_party_magias` (2026-12-18, exe novo, 14 casos sem falha): índice de magias por palavra e por id e multi action no cooldown. Não testada em jogo."
   ],
   "docs": [
     {
@@ -243,6 +303,10 @@
     {
       "caminho": "docs/funcionalidades/opcoes-interface/roteiro-teste.md",
       "assunto": "roteiro de teste em jogo"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
     }
   ],
   "capturas": [
@@ -259,7 +323,7 @@
           728
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/barras-de-acao-voo.png",
@@ -274,7 +338,7 @@
           900
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/barras-de-acao-moldura.png",
@@ -289,7 +353,7 @@
           900
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/reset-confirmacao.png",
@@ -298,13 +362,13 @@
         "suite": "options",
         "arquivo": "wtest_opt_pt_reset.png",
         "recorte": [
-          618,
+          590,
           227,
-          1302,
+          1330,
           783
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     }
   ]
 }

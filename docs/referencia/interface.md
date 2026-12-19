@@ -31,7 +31,7 @@ StashWindow < MainWindow          // estilo novo herdando de outro
 
 - `Nome < Base` declara um estilo; nomes começando com `UI` são classes nativas (C++ ou `corelib/ui`).
 - Posicionamento: `anchors.*` (`parent`, `prev`, `next` ou `<id>`) com `margin-*`; ou `layout:` (`verticalBox`, `horizontalBox`, `grid`).
-- Variáveis `&nome: valor` + `$nome`: ver `docs/otml-variables.md`. Paleta em `data/styles/0-vars.otui`.
+- Variáveis `&nome: valor` + `$nome`: ver `docs/otml-variables.md`. Paleta e medidas em `data/styles/0-tokens.otui` (ver `docs/referencia/design-system.md`); `0-vars.otui` só guarda 5 variáveis antigas.
 - Variantes por dispositivo: arquivo `<dispositivo|os>.<nome>.otui` ao lado do original.
 - Propriedades aceitas: `ui/uiwidgetbasestyle.cpp`, `uiwidgettext.cpp`, `uiwidgetimage.cpp`.
 
@@ -51,7 +51,7 @@ Criação (`UIManager::createWidgetFromOTML`): `Classe.create` → `onCreate` �
 
 ## Estilos globais (`data/styles/`)
 
-O prefixo numérico define a ordem: `0-vars`, `10-*` (botões, labels, painéis, janelas...), `20-*`, `30-*` (miniwindow, minimapa, caixas), `40-*`. Carregados por `client_styles`. `html.css` e `custom.css` valem para telas HTML.
+O prefixo numérico define a ordem: `0-tokens` e `0-vars`, `10-*` (botões, labels, painéis, janelas...), `20-*`, `30-*` (miniwindow, minimapa, caixas), `40-*`. Carregados por `client_styles`. `html.css` e `custom.css` valem para telas HTML.
 
 ## Molduras e janelas
 
@@ -121,7 +121,7 @@ Oficiais em `graphics_resources.rcc/images/skin/classic/`, 12x12. `data/images/u
 
 Comparados pixel a pixel em 2026-11-26; não precisam de troca de imagem:
 
-- Botões (`buttons`, `button` (o antigo `tabbutton_rounded` era a mesma figura), `button-grey-qt`, `button-blue-qt`, `button-grey-up/down`): iguais ou quase (bordas diferem no máximo ~5 níveis).
+- Botões (`buttons`, `button` (o antigo `tabbutton_rounded` era a mesma figura), `button-grey-qt`, `button-grey-up/down`): iguais ou quase (bordas diferem no máximo ~5 níveis).
 - Seta do select (`combobox_square`), botões e alça da rolagem vertical (`scrollbar_new_vertical`), botões de slider (`scrollbar`): idênticos ou quase.
 - `HorizontalQtScrollBar` usa as peças oficiais soltas (`slider-texture`, `slider-button*`, `scrollbar-handle-horizontal`), 12 px de altura; a alça some quando desativado. A antiga tira `scrollbar_new_horizontal` tinha alça e setas espelhadas.
 - `slider-size: N` fixa a largura da alça de um `UIScrollBar` (sem isso, a horizontal tem no mínimo 40 px).
@@ -138,7 +138,7 @@ Desde 2026-12-12 as janelas de atribuição da action bar são OTUI com os compo
 
 Assign Spell tem o bloco **Target Options** (`#aimLabel` + `#aimOptions`, rádios `CheckBoxCircle` num `UIRadioGroup` criados em `showAimOptions`); a seleção na lista vai pelo `onClick` do item, e o campo Parameter mostra o placeholder `"name"` quando a magia aceita parâmetro (`mergeStyle({placeholder=...})`, aspas duplicadas no valor porque o OTML tira as de fora). Medidas de 2026-12-02, conferidas linha a linha contra o print 15.40 (que é a janela 375x646 mais 10 px de jogo em volta): janela 594 px de CSS (646 com a moldura), lista 340, separador do topo com margem 12, separador do Parameter com margem 24. Ver `game_spellaim`.
 
-Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: `<button>` ignora o tamanho (usar `<QtButton>` com `padding: 0` e `height: 10px`, que resulta em 20 px); `input` usa `box-sizing: border-box` (`data/styles/html.css`): `width`/`height` são o tamanho total do campo, padding incluído; `setTitle` força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.
+Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: `<button>` ignora o `height` do CSS; desde a Fase 4 (2026-12-18) o `html.css` dá ao `button` `padding: 5 5`, mínimo de 43 x 20 e `$button-text`, e o texto escrito entre as tags (`<button>Ok</button>`) vira um nó de texto filho desenhado sempre no alto (os 5 px de cima o põem no meio dos 20 px); botão de tamanho próprio (`<QtButton>` da action bar e dos Custom Hotkeys, com `padding: 0` e `height: 10px`, que resulta em 20 px) zera o `min-width`/`min-height` quando precisa ser menor; `input` usa `box-sizing: border-box` (`data/styles/html.css`): `width`/`height` são o tamanho total do campo, padding incluído; `setTitle` força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.
 
 Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (`Verdana Bold-11px-13line`, na prévia e em `SpellPreview`), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (`left: 340px`) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (`:disabled { opacity: 1 }`). Busca 343x21 e Parameter 265x16 (totais, desde o `border-box` de 2026-12-10); confira o `getRect`. `cipsoftFont` escurece a cor (`#ffffff` aparece como `#c0c0c0`).
 
@@ -242,7 +242,7 @@ Widgets nativos viram tags (`<uicreature *outfit="...">`). Código: `framework/h
 
 ## Ferramenta
 
-`modules/dev_otui`: editor/inspetor de `.otui` dentro do cliente.
+`modules/dev_otui`: editor/inspetor de `.otui` dentro do cliente. Não carrega sozinho desde a Fase 5 da auditoria: no terminal, `g_modules.ensureModuleLoaded('dev_otui')`.
 
 ## Textos e fontes
 

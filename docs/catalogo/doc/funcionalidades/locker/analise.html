@@ -395,6 +395,16 @@ desligadas quando vazias, ordem da aba inicial, contorno vermelho ao arrastar pa
 <p>Pedem o <code>canary.exe</code> e o <code>otclient.exe</code> de 2026-12-15 ou mais novos (instalados nesse dia; anteriores em <code>backup-exe/2026-12-15-locker*</code>).</p>
 <p>Testes: <code>tools/run_lua_tests.ps1 -Suite locker</code> (cliente) e <code>tests/unit/players/player_depot_retrieve_test.cpp</code> (Canary, 8 casos).
 Originais do servidor: <code>D:\OT SERVER\backup\locker-retirada-e-lupa-2026-12-15</code> , <code>locker-etapa2-2026-12-15</code> e <code>locker-limites-2026-12-15</code>.</p>
+<h3 id="fase-4-da-auditoria-2026-12-18">Fase 4 da auditoria (2026-12-18)</h3>
+<ul>
+<li>Cores do Search Locker pelos tokens: categorias alternadas pela posição (<code>$tableview-item-background</code>/<code>-alternate-background</code>),
+  escolhida <code>$tableview-selection</code> com texto <code>$text-textfield-selected</code>; nome sem estoque desativado (Disabled <code>#707070</code>);
+  1H/2H no texto de botão (<code>$font-small-dialog</code>/<code>$font-small-disabled</code>); borda ativa <code>$color-white4</code>. Nenhuma cor nova.</li>
+<li>"Retrieve Items" do Stash e do Search Locker usa a janela única de quantidade no modo <code>retrieve</code> (texto
+  <code>selectamount_set_desired_number</code>), com Shift ×10, Ctrl ×100 e dígitos em 500 ms (SelectObjectAmountDialog.qml).</li>
+<li>Stash: "Weapons: Axes" e destaque do maior valor em <code>PositiveTooltip</code> (<code>#3C9921</code>, StashDialog.qml); antes <code>#0f8c0f</code>.</li>
+<li>Suíte offline <code>fase4_interface_inventario_depot</code> (rodada em 2026-12-18: 33 casos, sem falha; a suíte <code>locker</code> também passou com as categorias por <code>setChecked</code>). Nada em jogo.</li>
+</ul>
 <h2 id="7-pontos-em-aberto">7. Pontos em aberto</h2>
 <ul>
 <li>Se o oficial deixa abrir o locker na diagonal e o que mostra nesse caso (manual: "in front of any free locker").</li>

@@ -65,7 +65,7 @@ em Offers, Esc fecha (manda `0xF4`). Na 15.40, fechar o Market reabre o Stash co
 
 ## 3. Protocolo
 
-Os leitores e as funções de envio em C++ já batiam com os pacotes 15.40; nada foi mudado em `src/`.
+Os leitores e as funções de envio em C++ já batiam com os pacotes 15.40, com duas exceções corrigidas na Fase 1 da auditoria (2026-12-17, offline; `docs/projeto/auditoria-2026-12-17/06-market.md`): o `0xF7` do servidor não tinha `case` (agora chama `onMarketLeave`) e o `0xF9` não passava o tipo, o item e o tier ao Lua (agora `onMarketBrowse(intOffers, nameOffers, requestType, itemId, itemTier)`). No Lua, a resposta do `0xF9` é despachada pelo tipo e substitui a lista inteira; a fusão parcial só vale para a resposta de um cancelamento (quantidade 0) ou aceite pendente (o Canary responde com uma oferta só); a resposta de outro item ou tier é descartada (também no `0xF8`); `hide()` limpa o estado; o filtro de classe "All" volta a -1.
 
 | Sentido | Opcode | Layout | Nosso |
 |---|---|---|---|
@@ -103,6 +103,9 @@ Suposições no código (`ASSUMED(15.40)` em `modules/game_market/t_market.lua`)
 | "Weapons: All" sem as armas de punho | Inclui Fist |
 | Sem caixa Market Message | Modo de mensagem Market abre a caixa |
 | Textos novos sem tradução em português | 33 textos novos em `data/locales/pt.lua` |
+| Class e Tier sempre ativos, Tier sempre de 0 a 10 | Fase 4 (06-11, 2026-12-18, offline): Class ativo só em categoria com itens classificados ou com busca; Tier ativo só fora de "None", com as opções até o tier máximo da classe (classe n → n, classe 4 e "All" → 10). Regra do C++ (`enableTierSelection`, `availableTiers`) é `ASSUMED(15.40)`; desativado, só o texto fica `#707070` (TibiaComboBox) |
+| Lista de itens refeita a cada `0xF6` | Fase 5 (06-9, 2026-12-18, offline): montada uma vez por sessão; o `0xF6` só troca as quantidades |
+| Cores de oferta duvidosa em constantes do Lua | Fase 4: estilos `MarketDubiousText` / `MarketDubiousTextSelected` do `t_market.otui` (cores literais do `MarketOffersView.qml`), lidos pelo Lua |
 
 ## 5. Etapas
 

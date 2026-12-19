@@ -207,4 +207,9 @@ Ordem aproximada de risco. "Verificar" = suspeita de leitura, não bug provado.
 - Todo texto novo passa por `tr()` e ganha chave em `data/locales/pt.lua` (cp1252).
 - Mudou formato de pacote: atualizar `wire.lua` do Canary, o C++ do cliente, `docs/referencia/protocolo-rede.md` e este arquivo juntos;
   campo suposto leva `ASSUMED(15.40)`.
-- Imagens só do `graphics_resources.rcc` oficial (a figura `icon-promotionpoint-elite` é recorte de print: pendente trocar).
+- Imagens só do `graphics_resources.rcc` oficial. A oferta "Bonus Promotion Point (Elite Tasks)" é montada como no
+  `TaskboardShopOffer.qml` (`elitePromotionPointComponent`): `icon_tasksystem_promotionpoint` (32x32) com
+  `icon-difficulty` (28x30) no canto superior direito (filho `eliteMark` do `TaskBoardPreview`); o recorte de print
+  `icon-promotionpoint-elite` foi apagado (Fase 4, item 10-8).
+- Cores só por token ou estado no `.otui`: linhas das listas (Preferred List, Soulseals) usam `setOn` (linha par) e
+  `setChecked` (escolhida) com as cores da tabela (`$tableview-*`); a contagem da Weekly fica verde por `setOn`.

@@ -202,7 +202,7 @@
           "origem": "codigo"
         }
       ],
-      "nota": "Só os tipos de som; os demais tipos são efeitos e projéteis.",
+      "nota": "Só os tipos de som; os demais tipos são efeitos e projéteis. Fase 1 da auditoria (2026-12-17, offline): nos tipos de efeito, o 1 lê atraso u8 e o 2 atraso u16 (antes u8); id de efeito ou míssil inválido não interrompe mais a leitura dos tipos de som seguintes. Fonte: `pacotes 1540/servidor_para_cliente/mapa_criaturas/0x83_GRAPHICALEFFECTS.txt`.",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseMagicEffect"
@@ -246,7 +246,7 @@
           725
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/sons-de-batalha-magias.png",
@@ -261,7 +261,7 @@
           725
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/opcoes/sons-de-batalha-desligado.png",
@@ -276,7 +276,7 @@
           725
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     }
   ]
 }

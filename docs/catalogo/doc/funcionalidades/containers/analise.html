@@ -13,7 +13,7 @@
   <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
 </header>
 <div class="migalha">Funcionalidades › containers › Mini windows e containers: análise e plano</div>
-<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>containers</h2><ul><li><a href="analise.html" aria-current="page">Mini windows e containers: análise e plano</a></li><li><a href="roteiro-teste.html">Mini windows e containers: roteiro de teste em jogo</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-funciona-no-oficial">2. Como funciona no oficial</a></li><li><a href="#3-protocolo">3. Protocolo</a></li><li><a href="#4-diferenças-corrigidas-nosso-x-oficial">4. Diferenças corrigidas (nosso x oficial)</a></li><li><a href="#5-etapas">5. Etapas</a></li><li><a href="#6-pontos-em-aberto">6. Pontos em aberto</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: containers</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-windows-e-containers-análise-e-plano">Mini windows e containers: análise e plano</h1>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>containers</h2><ul><li><a href="analise.html" aria-current="page">Mini windows e containers: análise e plano</a></li><li><a href="roteiro-teste.html">Mini windows e containers: roteiro de teste em jogo</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-funciona-no-oficial">2. Como funciona no oficial</a></li><li><a href="#3-protocolo">3. Protocolo</a></li><li><a href="#4-diferenças-corrigidas-nosso-x-oficial">4. Diferenças corrigidas (nosso x oficial)</a></li><li><a href="#5-etapas">5. Etapas</a></li><li><a href="#5a-fase-4-da-auditoria-2026-12-18-manage-containers-quantidade-inventário-e-sidebar">5a. Fase 4 da auditoria (2026-12-18): Manage Containers, quantidade, inventário e sidebar</a></li><li><a href="#6-pontos-em-aberto">6. Pontos em aberto</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: containers</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-windows-e-containers-análise-e-plano">Mini windows e containers: análise e plano</h1>
 <p>Feito em 2026-12-09. Há código alterado no cliente (C++ e Lua) e no Canary local (fonte, build e exe instalado).
 Testado <strong>offline com pacotes simulados</strong> (<code>tests/lua/containers</code>, 11/11) e capturas de tela; <strong>não testado em jogo</strong>.</p>
 <h2 id="1-fontes">1. Fontes</h2>
@@ -190,12 +190,88 @@ Janela nova pisca uma borda branca de 2 px (350 ms acesa, 350 ms apagada).
 <li class="tarefa feita"><span class="caixa">✓</span>Trocar o <code>canary.exe</code> (servidor fechado, backup; protocolo 1540)</li>
 <li class="tarefa"><span class="caixa"></span>Testar em jogo (<a href="roteiro-teste.html">roteiro-teste</a>): ordenar, mover para Obtain, filtro do Store inbox, marcadores</li>
 </ul>
+<h2 id="5a-fase-4-da-auditoria-2026-12-18-manage-containers-quantidade-inventário-e-sidebar">5a. Fase 4 da auditoria (2026-12-18): Manage Containers, quantidade, inventário e sidebar</h2>
+<p>Só cliente; feito por leitura do QML e do <code>client.en.qm</code>, com a suíte offline <code>fase4_interface_inventario_depot</code> (rodada em 2026-12-18: 33 casos, sem falha; nada em jogo).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Antes</th>
+<th>Agora (fonte)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Limpar a lista de loot (04-8)</td>
+<td>apagava sem perguntar</td>
+<td>pergunta antes, Ok/Cancel, com os textos <code>managecontainer_confirm_clear_*</code></td>
+</tr>
+<tr>
+<td>Botões da linha do Manage Containers (04-8)</td>
+<td>sem tooltip; o X ligado pela conta</td>
+<td>tooltips <code>managecontainer_clear/select_button_tooltip</code> com a categoria, cadeado com <code>managecontainer_only_premium_category_tooltip</code>; o X liga quando a coluna tem container (<code>isLootContainerSet</code>/<code>isObtainContainerSet</code>)</td>
+</tr>
+<tr>
+<td>Remover da lista (04-8)</td>
+<td>sem tooltip</td>
+<td>"Remove from Skipped/Accepted Loot List" conforme o filtro</td>
+</tr>
+<tr>
+<td>Texto do fallback (04-8)</td>
+<td>"afflected", "the container"</td>
+<td>texto de <code>managecontainer_use_main_backpack_as_fallback_tooltip</code></td>
+</tr>
+<tr>
+<td>Menu do item (04-8)</td>
+<td>"Manage Loot Containers", "Add to loot list"</td>
+<td>"Manage Containers" (extra nosso, com o nome da janela) e "Add to Loot List"/"Remove from Loot List" (<code>context_*_loot_blackwhitelist</code>)</td>
+</tr>
+<tr>
+<td>Linhas do Manage Containers</td>
+<td>cor alternada posta no Lua (hex)</td>
+<td><code>TibiaListRow</code> (cores da tabela pela posição)</td>
+</tr>
+<tr>
+<td>Janela de quantidade (04-16)</td>
+<td>só setas ±1; o Stow saía "Move Items"; dígitos acumulavam sem fim</td>
+<td>Left/Right ±1, Shift ×10, Ctrl ×100, PageUp/PageDown ±10; dígitos com menos de 500 ms entre eles formam um número; "Move Items", "Stow Items", "Retrieve Items" com <code>selectamount_set_desired_number</code></td>
+</tr>
+<tr>
+<td>Botão do Store inbox (04-19)</td>
+<td><code>purse.png</code> (34x24, não oficial), tooltip "Open purse"</td>
+<td><code>button-store-inbox-up/-down</code> do rcc, "Open the Store inbox"</td>
+</tr>
+<tr>
+<td>Controles de combate (11-8)</td>
+<td>sem tooltips; fora do Open PvP o Expert sumia</td>
+<td>tooltips <code>combatpanel_*</code>; Expert visível e desligado (<code>button-expert-disabled</code>), sem marcar</td>
+</tr>
+<tr>
+<td>Setas da sidebar (14-18)</td>
+<td>recorte de <code>topstats_button_panel</code></td>
+<td><code>button-sidebar-{left,right}-{add,remove}-{up,down,disabled}</code> do rcc (<code>data/images/sidebar/</code>), tooltips e "não é possível" (<code>sidebar_manager_*</code>)</td>
+</tr>
+<tr>
+<td>Stash (04-12)</td>
+<td>"Weapons: Axe"</td>
+<td>"Weapons: Axes" (<code>market_category_axes</code>); destaque do valor em <code>PositiveTooltip</code></td>
+</tr>
+<tr>
+<td>Textos e cores (15-4/15-18)</td>
+<td><code>Label</code> e hex soltos</td>
+<td><code>TibiaText</code> e tokens em inventário, container, stash, depot search, quick loot e interface</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="6-pontos-em-aberto">6. Pontos em aberto</h2>
 <ul>
 <li>Sentido do bool final de 0x78 (vai 0).</li>
 <li>Origem do "+" de mais páginas (<code>hasPossiblyMorePages</code>): não achado no pacote; não implementado.</li>
 <li>Tooltip quando o container é Loot e Obtain ao mesmo tempo: as duas listas juntas (<code>ASSUMED(15.40)</code>).</li>
 <li><code>bool movível</code> e <code>segurado pelo jogador</code> de 0x6E ficam guardados (<code>isMovable</code>, <code>isHeldByPlayer</code>), sem uso na tela ainda.</li>
+<li>Fase 4: os textos novos ("Stow Items", "Set or type the number of items you want to %s", tooltips do combate e da sidebar) ganharam tradução em <code>data/locales/pt.lua</code> na Fase 5 (2026-12-18).</li>
+<li>Fase 5 (2026-12-18, offline): o marcador de destino só tem timer com container aberto; o <code>0xC0</code> só redesenha o Manage Containers, sem mandar <code>0x91</code> nem <code>0x90</code>; a janela e a confirmação de limpar fecham no fim do jogo.</li>
+<li>Fase 4: o botão de postura escolhido fica desativado (regra antiga nossa) e por isso não mostra o tooltip; no oficial ele é só marcado.</li>
 </ul></article><p class="origem">Fonte: <code>docs/funcionalidades/containers/analise.md</code></p></main></div>
 <script>
 // Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.

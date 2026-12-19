@@ -1,0 +1,270 @@
+{
+  "id": "reward-wall",
+  "nome": "Reward Wall (Daily Reward)",
+  "tipo": "janela",
+  "ordem": 4,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Sete recompensas do ciclo, estado da sequência (streak) e jokers, resgate no shrine ou por Instant Reward Access, e o histórico.",
+  "modulo": "modules/game_rewardwall",
+  "abre": "Botão da Reward Wall (destacado pelo `0xDE`) ou o Reward Shrine; o cliente manda `0xD8` e recebe `0xE2` e `0xE4`. O servidor fecha com `0xE3`.",
+  "medidas": "QML `RewardWallDialog.qml`: largura 800 + 2 margens de borda.",
+  "oficial": {
+    "qml": [
+      "RewardWallDialog.qml",
+      "TibiaDailyRewardStatus.qml"
+    ],
+    "nota": "textos `rewardwall_*` e `dailyreward_state_*` do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_rewardwall/game_rewardwall.lua",
+      "papel": "Controller: leitor Lua do `0xE4`, eventos do `0xE2`, `0xE5`, `0xDE`, `0xE3`, resgate"
+    },
+    {
+      "caminho": "modules/game_rewardwall/game_rewardwall.otui",
+      "papel": "Janela"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/recompensas/reward-wall.png",
+      "legenda": "Terceiro dia pronto para resgatar, conta Premium e sequência de 5 dias.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_reward_wall.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xD8 / 0xD9 / 0xDA / 0xDE / 0xE2 / 0xE3 / 0xE4 / 0xE5",
+      "uso": "Abrir, histórico, resgatar, aviso, estado, fechar, recompensas e histórico."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xE2",
+      "nome": "OPENREWARDWALL",
+      "funcao": "0x14066c730",
+      "fonte": "pacotes 1540/servidor_para_cliente/recompensa_diaria/0xE2_OPENREWARDWALL.txt",
+      "uso": "Estado da parede.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE2`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "aberto num shrine",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u32",
+          "nome": "horário da próxima recompensa",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "posição no ciclo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "estado do dia (`EDailyRewardState`) + string se diferente de 0",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "estado da sequência 0 a 4",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "estado 1: u16; estado 2: u32, u16",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "reward streak",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O `.txt` oficial está errado nos ramos do estado (auditoria 10-21); vale o decompilado `14066c730`, que o leitor segue.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseOpenRewardWall"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xE4",
+      "nome": "DAILYREWARDBASIC",
+      "funcao": "0x14066c8d0",
+      "fonte": "pacotes 1540/servidor_para_cliente/recompensa_diaria/0xE4_DAILYREWARDBASIC.txt",
+      "uso": "As recompensas do ciclo.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE4`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n dias; por dia 2 conjuntos (Free e Premium): u8 n × {u8 tipo, dados do tipo 1 a 4}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n × u32 tabela do Reward Streak Bonus",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "reward streak",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Lido no Lua (`ProtocolGame.registerOpcode`); tipos 2 a 4 com condição \"não interpretada\" na fonte, conferidos no decompilado (`daily-reward/analise.md`).",
+      "nosso": {
+        "arquivo": "modules/game_rewardwall/game_rewardwall.lua",
+        "funcao": "onDailyRewardPacket"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xE5",
+      "nome": "DAILYREWARDHISTORY",
+      "funcao": "0x14066ce10",
+      "fonte": "pacotes 1540/servidor_para_cliente/recompensa_diaria/0xE5_DAILYREWARDHISTORY.txt",
+      "uso": "Histórico.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE5`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n × {u32 data, u8, string, u16}",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseRewardHistory"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xDE",
+      "nome": "DAILYREWARDCOLLECTIONSTATE",
+      "funcao": "0x14066c700",
+      "fonte": "pacotes 1540/servidor_para_cliente/recompensa_diaria/0xDE_AUTOMAPFLAG_DAILYREWARDCOLLECTIONSTATE.txt",
+      "uso": "Recompensa esperando (destaque do botão).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xDE`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "estado",
+          "origem": "assumido"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseDailyRewardCollectionState"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xD8",
+      "nome": "OPENREWARDWALL",
+      "fonte": "pacotes 1540/cliente_para_servidor/recompensa_diaria/0xD8_OPENREWARDWALL.txt",
+      "uso": "Abrir.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD8`",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendOpenRewardWall"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xD9",
+      "nome": "DAILYREWARDHISTORY",
+      "fonte": "pacotes 1540/cliente_para_servidor/recompensa_diaria/0xD9_DAILYREWARDHISTORY.txt",
+      "uso": "Pedir o histórico.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD9`",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendOpenRewardHistory"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xDA",
+      "nome": "COLLECTDAILYREWARD",
+      "funcao": "0x140686b10",
+      "fonte": "pacotes 1540/cliente_para_servidor/recompensa_diaria/0xDA_COLLECTDAILYREWARD.txt",
+      "uso": "Resgatar.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xDA`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "Instant Reward Access (inverso do 1º bool do `0xE2`)",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n × {u16 item, u8 quantidade}",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendGetRewardDaily"
+      }
+    }
+  ],
+  "diferencas": [
+    "Valores da tabela do streak por nível, `0x59` como Cosmetic Tokens e o valor do bool do `0xDE` continuam `ASSUMED(15.40)` (`daily-reward/analise.md`, seção 4).",
+    "Testado em jogo em 2026-12-03 e 2026-12-05 sem resultado caso a caso; a janela pelo QML (2026-12-12) só offline."
+  ],
+  "testes": [
+    "Suíte offline `rewardwall` (`0xE4`, `0xE2` e `0xEE` pelos leitores reais, seguidos de um segundo pacote).",
+    "Suíte offline `fase2_outfit_dialogos` (2026-12-18): `0xE3` fecha a janela (10-1)."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/daily-reward/analise.md",
+      "assunto": "Análise, protocolo conferido e roteiro de correção"
+    },
+    {
+      "caminho": "docs/funcionalidades/daily-reward/roteiro-teste.md",
+      "assunto": "Roteiro de teste em jogo"
+    }
+  ]
+}

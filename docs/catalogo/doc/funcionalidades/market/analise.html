@@ -126,7 +126,7 @@ em Offers, Esc fecha (manda <code>0xF4</code>). Na 15.40, fechar o Market reabre
 <li>Mensagem do servidor no modo Market abre a caixa <strong>Market Message</strong>.</li>
 </ul>
 <h2 id="3-protocolo">3. Protocolo</h2>
-<p>Os leitores e as funções de envio em C++ já batiam com os pacotes 15.40; nada foi mudado em <code>src/</code>.</p>
+<p>Os leitores e as funções de envio em C++ já batiam com os pacotes 15.40, com duas exceções corrigidas na Fase 1 da auditoria (2026-12-17, offline; <code>docs/projeto/auditoria-2026-12-17/06-market.md</code>): o <code>0xF7</code> do servidor não tinha <code>case</code> (agora chama <code>onMarketLeave</code>) e o <code>0xF9</code> não passava o tipo, o item e o tier ao Lua (agora <code>onMarketBrowse(intOffers, nameOffers, requestType, itemId, itemTier)</code>). No Lua, a resposta do <code>0xF9</code> é despachada pelo tipo e substitui a lista inteira; a fusão parcial só vale para a resposta de um cancelamento (quantidade 0) ou aceite pendente (o Canary responde com uma oferta só); a resposta de outro item ou tier é descartada (também no <code>0xF8</code>); <code>hide()</code> limpa o estado; o filtro de classe "All" volta a -1.</p>
 <div class="rolagem"><table>
 <thead>
 <tr>
@@ -267,6 +267,18 @@ em Offers, Esc fecha (manda <code>0xF4</code>). Na 15.40, fechar o Market reabre
 <tr>
 <td>Textos novos sem tradução em português</td>
 <td>33 textos novos em <code>data/locales/pt.lua</code></td>
+</tr>
+<tr>
+<td>Class e Tier sempre ativos, Tier sempre de 0 a 10</td>
+<td>Fase 4 (06-11, 2026-12-18, offline): Class ativo só em categoria com itens classificados ou com busca; Tier ativo só fora de "None", com as opções até o tier máximo da classe (classe n → n, classe 4 e "All" → 10). Regra do C++ (<code>enableTierSelection</code>, <code>availableTiers</code>) é <code>ASSUMED(15.40)</code>; desativado, só o texto fica <code>#707070</code> (TibiaComboBox)</td>
+</tr>
+<tr>
+<td>Lista de itens refeita a cada <code>0xF6</code></td>
+<td>Fase 5 (06-9, 2026-12-18, offline): montada uma vez por sessão; o <code>0xF6</code> só troca as quantidades</td>
+</tr>
+<tr>
+<td>Cores de oferta duvidosa em constantes do Lua</td>
+<td>Fase 4: estilos <code>MarketDubiousText</code> / <code>MarketDubiousTextSelected</code> do <code>t_market.otui</code> (cores literais do <code>MarketOffersView.qml</code>), lidos pelo Lua</td>
 </tr>
 </tbody>
 </table></div>

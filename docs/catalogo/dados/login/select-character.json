@@ -30,7 +30,7 @@
           722
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/login/select-character-avisos.png",
@@ -45,7 +45,7 @@
           722
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     }
   ],
   "arquivos": [
@@ -228,12 +228,15 @@
   "diferencas": [
     "Auto Reconnect não existe no oficial (mantido do OTClient).",
     "Os três benefícios Premium são fixos (Cast all powerful spells, Create and lead powerful guilds, No level cap while training your skills offline); a análise registra que o oficial sorteia três da lista `premium_*`. A ligação texto → ícone é nossa.",
-    "`dailyrewardstate` 2 = desativada é `ASSUMED(15.40)`.",
-    "Falta \"Connect Using DDoS Protection\" (só faz sentido com proxy)."
+    "`dailyrewardstate` 2 = desativada: confirmado em 2026-12-18 pelo enum `DailyRewardState` do `client.exe`, por `TibiaDailyRewardStatus.qml` e pelo `client.en.qm`.",
+    "Falta \"Connect Using DDoS Protection\" (só faz sentido com proxy).",
+    "Mundo em Preview: o número `previewstate` do login web já é lido e o nome com \", Preview\" fica em `characterInfo.worldLabel` (auditoria 01-3, 2026-12-18), mas a lista ainda mostra `worldName`. O sufixo não vai no `worldName` porque o Canary compara essa linha com `SERVER_NAME` ao conectar."
   ],
   "testes": [
     "Suíte offline `charlist`: colunas, ordem, fixados, busca, conta congelada, aviso de recovery, em inglês e português.",
-    "Não testada em jogo."
+    "Não testada em jogo.",
+    "Suíte offline `fase2_login_ajustes` (2026-12-18): `previewstate` 2 dá `worldLabel` com \", Preview\" e `worldName` limpo; 0 ou ausente, sem sufixo.",
+    "Suíte offline `fase5_assumed_entrada_interface` (2026-12-18, exe novo, 9 casos sem falha): estados 0, 1 e 2 da recompensa diária. Não testada em jogo."
   ],
   "docs": [
     {
@@ -243,6 +246,10 @@
     {
       "caminho": "docs/funcionalidades/login-e-conta/roteiro-teste.md",
       "assunto": "roteiro de teste em jogo"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: Fase 5 (otimizações, limpeza e traduções)"
     }
   ],
   "pacotes": [

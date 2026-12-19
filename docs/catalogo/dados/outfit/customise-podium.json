@@ -1,0 +1,381 @@
+{
+  "id": "customise-podium",
+  "nome": "Customise Podium",
+  "tipo": "janela",
+  "ordem": 1,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Janela de outfit no modo pódio (0xC8 modo 5), como o `ConfigureShowOffSocket` do `outfitdialog.js`: linhas Outfit, Mount e Preset, prévia com o pódio sob a figura e só Show Floor, e as caixas Outfit, Addon 1, Addon 2, Mount e Podium. O Ok manda o 0xD3 tipo 2. Fase 2 da auditoria (14-6, 03-8, 2026-12-18); na Fase 3 (parte 1) o 0xC8 passou ao layout oficial dos dois lados e a opção do menu aparece em todo pódio.",
+  "modulo": "modules/game_outfit",
+  "abre": "Opção \"Customise Podium\" do menu de qualquer pódio → 0x86. No Podium of Renown (35973/35974) o servidor responde 0xC8 modo 5 e abre esta janela; nos pódios de Tenacity e Vigour responde 0xC2, que abre a janela do pódio de monstro (ficha `configure-creature-podium`).",
+  "oficial": {
+    "qml": [
+      "OutfitDialog.qml",
+      "OutfitPreviewPanel.qml",
+      "outfitdialog.js"
+    ],
+    "nota": "`ConfigureShowOffSocket`, `checkThatEitherOutfitOrMountOrSocketAreSet`, `checkIfCustomizationCanBeConfirmed`; título `configure_show_off_socket_caption`, caixa Podium `show_socket_caption`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_outfit/outfit.lua",
+      "papel": "Modo pódio (`onOutfitWindowMode`), regras e `sendPodium`"
+    },
+    {
+      "caminho": "modules/game_outfit/outfitwindow.otui",
+      "papel": "Janela de outfit"
+    },
+    {
+      "caminho": "modules/game_interface/gameinterface.lua",
+      "papel": "Opção \"Customise Podium\" no menu de todo pódio (`isPodium`)"
+    },
+    {
+      "caminho": "modules/corelib/ui/uioutfitpreviewpanel.lua",
+      "papel": "`placeFigures` chama `onFiguresPlaced` para reposicionar o pódio"
+    },
+    {
+      "caminho": "tests/lua/fase2_outfit_dialogos/zz_lua_tests.lua",
+      "papel": "Suíte offline `fase2_outfit_dialogos`"
+    },
+    {
+      "caminho": "tests/lua/fase2_protocolo/zz_lua_tests.lua",
+      "papel": "Bytes do 0x86 e do 0xD3 tipo 2"
+    },
+    {
+      "caminho": "tests/lua/fase3_protocolo/zz_lua_tests.lua",
+      "papel": "0xC8 oficial com e sem o bloco OTCR, pódio (modo 5) e looktype 0, nos bytes do Canary novo"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/outfit/podio.png",
+      "legenda": "Pódio com outfit e montaria, o piso ligado e as caixas Outfit, Addon, Montar e Pódio.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_podio.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Outfit",
+      "componente": "caixa",
+      "texto": "Outfit",
+      "regra": "Desligada, o outfit vai com looktype e addons 0 (as cores seguem, como o `tempOutfitPreset`); um outfit que o jogador não tem só é aceito assim."
+    },
+    {
+      "id": "Addon 1 / Addon 2",
+      "componente": "caixa",
+      "texto": "Addon 1, Addon 2",
+      "regra": ""
+    },
+    {
+      "id": "Mount",
+      "componente": "caixa",
+      "texto": "Mount",
+      "regra": "Desligada, a montaria vai 0."
+    },
+    {
+      "id": "Podium",
+      "componente": "caixa",
+      "texto": "Podium",
+      "regra": "Pódio visível. Sem outfit e sem montaria fica marcada e desativada."
+    },
+    {
+      "id": "Show Floor",
+      "componente": "caixa",
+      "texto": "Show Floor",
+      "regra": "Única caixa da prévia; Movement, Show Outfit, Show Familiar e Random Mount ficam escondidos."
+    },
+    {
+      "id": "setas",
+      "componente": "botões de giro",
+      "texto": "",
+      "regra": "Giram a direção do pódio, que vai no 0xD3 (0 a 3)."
+    }
+  ],
+  "regras": [
+    "As caixas começam pelos bytes do 0xC8 (mounted, visible, showOutfit) e a direção vem do pacote.",
+    "Se `g_game.changePodiumOutfit` não existir, registra erro e não envia nada; nunca troca a roupa do jogador.",
+    "Os modos 0 e 4 continuam como antes; o modo 3 abre \"Customise Hireling\" (ficha `customise-hireling`); Character Info segue adiado (sem fonte do pedido que o abre)."
+  ],
+  "pacotes": [
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0x86",
+      "nome": "CONFIGURE_SHOW_OFF_SOCKET",
+      "funcao": "0x140684860",
+      "fonte": "pacotes 1540/cliente_para_servidor/outros/0x86_CONFIGURE_SHOW_OFF_SOCKET.txt",
+      "uso": "Pede a configuração do pódio.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x86`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "posição do pódio (x u16, y u16, z u8; o `.txt` não a transcreve)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item do pódio",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "stackpos",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O Canary lê a posição (`getPosition`).",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendConfigureShowOffSocket"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xC8",
+      "nome": "OUTFIT (modo 5)",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0xC8_OUTFIT.txt",
+      "uso": "Abre a janela no modo pódio.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xC8`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "looktype; se ≠ 0: 4 cores (u8) e addons (u8); sem `lookTypeEx` com looktype 0",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "cabeça da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "corpo da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pernas da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pés da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "familiar",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "listas de outfits, montarias e familiares (u16 n cada)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "modo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "montado",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "modo 5",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "u16 n × {u16, u16}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "posição do pódio",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "stackpos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "pódio visível",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "mostrar outfit",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "direção",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "só com a feature 118 (OTClient): u16 wing, u16 aura, u16 effect, string16 shader e as listas de wings, auras, effects e shaders (u8 n × {u16, string16}), depois do fim oficial",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseOpenOutfitWindow"
+      },
+      "nota": "Layout oficial dos dois lados desde a Fase 3 (2026-12-18): o Canary (`sendPodiumWindow`) grava a montaria e as 4 cores mesmo com montaria 0, e o bloco OTCR só vem depois do fim oficial."
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xD3",
+      "nome": "SETOUTFIT (tipo 2)",
+      "funcao": "0x140685340",
+      "fonte": "pacotes 1540/cliente_para_servidor/jogador/0xD3_SETOUTFIT.txt",
+      "uso": "Grava o pódio (Ok).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD3`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo 2",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "looktype (0 com Outfit desligado)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "cabeça",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "corpo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pernas",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pés",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "addons",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "posição do pódio",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item do pódio",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "stackpos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "montaria (0 com Mount desligado)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "cabeça da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "corpo da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pernas da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pés da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "direção 0 a 3",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "pódio visível",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Sem o bloco OTCR (wings, aura, effect, shader). A ordem bate com o parse do tipo 2 no Canary.",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendChangePodiumOutfit"
+      }
+    }
+  ],
+  "diferencas": [
+    "Posição do pódio no 0x86, no 0xC8 e no 0xD3 `ASSUMED(15.40)`.",
+    "O pódio da prévia é um `UIItem` posto pela janela, não pelo componente; a figura fica acima e à esquerda do pódio pela elevação e pelo tamanho da montaria: comparar com o oficial em jogo.",
+    "\"Customise Podium\", \"Outfit\" e \"Podium\" só têm tradução em português (Fase 5, 2026-12-18)."
+  ],
+  "testes": [
+    "Suíte offline `fase2_outfit_dialogos` (2026-12-18): abrir no modo 5, Ok com posição, item, stackpos, direção e visível (o stub chama também o binding real), sem outfit e sem montaria, outfit que o jogador não tem, volta ao modo 0.",
+    "Suíte offline `fase2_protocolo`: bytes do 0x86 e do 0xD3 tipo 2.",
+    "Suíte offline `fase2_interface`: a opção aparece no Podium of Renown e, desde a Fase 3, também no Podium of Vigour (38707).",
+    "Suíte offline `fase3_protocolo` (2026-12-18): 0xC8 oficial sem a feature 118, com o bloco OTCR, pódio (modo 5) com bloco vazio e looktype 0, nos bytes que o Canary novo grava.",
+    "Nada testado em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/customise-character/implementacao.md",
+      "assunto": "Customise Character"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
+    }
+  ]
+}

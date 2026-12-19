@@ -22,6 +22,17 @@
       "papel": "Espera da entrada no mundo (`destroyLoadBox`)"
     }
   ],
+  "capturas": [
+    {
+      "arquivo": "capturas/login/connecting.png",
+      "legenda": "Enquanto a lista de personagens é carregada.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_connecting.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
   "controles": [
     {
       "id": "Carregando a lista",
@@ -69,7 +80,8 @@
     }
   ],
   "testes": [
-    "Suíte offline `charlist`: título e textos. Sem captura no catálogo ainda. Não testada em jogo."
+    "Suíte offline `charlist`: título e textos. Não testada em jogo.",
+    "Botão Cancel traduzido (`displayCancelBox`). Offline (suíte `catalogo`, 2026-12-18), não testada em jogo."
   ],
   "docs": [
     {

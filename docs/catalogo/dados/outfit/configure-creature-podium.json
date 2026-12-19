@@ -1,0 +1,277 @@
+{
+  "id": "configure-creature-podium",
+  "nome": "Customise Podium (pódio de monstro)",
+  "tipo": "janela",
+  "ordem": 2,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Janela do pódio de monstro (Podium of Tenacity e Podium of Vigour), montada pelo `ConfigureCreaturePodiumDialog.qml` e pelo `BossOutfitSelection.qml`: painel Configure (Show Creature, Show Podium), Preview com setas de giro e Show Floor, Filter Creatures e a lista de criaturas em grade de 2 colunas. Abre com o 0xC2 e o Ok manda o 0x9F. Fase 3 da auditoria, parte 1 (02-4, 16-1, 2026-12-18).",
+  "modulo": "modules/game_creaturepodium",
+  "abre": "Opção \"Customise Podium\" do menu de um pódio de monstro → 0x86 → o servidor responde 0xC2 (`g_game.onConfigureCreaturePodium`).",
+  "oficial": {
+    "qml": [
+      "ConfigureCreaturePodiumDialog.qml",
+      "BossOutfitSelection.qml"
+    ],
+    "nota": "Textos do `client.en.qm` (`configure_boss_podium_*`): Customise Podium, Configure, Show Creature, Show Podium, Preview, Show Floor, Filter Creatures, Ok, Cancel. Regra do Ok: `okButton.enabled` do QML."
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_creaturepodium/creaturepodium.lua",
+      "papel": "Evento do 0xC2, lista, filtro, prévia, direção e envio do 0x9F"
+    },
+    {
+      "caminho": "modules/game_creaturepodium/creaturepodium.otui",
+      "papel": "Janela 754x323"
+    },
+    {
+      "caminho": "modules/game_creaturepodium/creaturepodium.otmod",
+      "papel": "Módulo (autoload, depende de `game_interface`)"
+    },
+    {
+      "caminho": "modules/game_interface/gameinterface.lua",
+      "papel": "Opção \"Customise Podium\" no menu de todo pódio"
+    },
+    {
+      "caminho": "src/client/protocolgameparse.cpp",
+      "papel": "`parseConfigureCreaturePodium` (0xC2)"
+    },
+    {
+      "caminho": "src/client/protocolgamesend.cpp",
+      "papel": "`sendSetCreaturePodium` (0x9F)"
+    },
+    {
+      "caminho": "tests/lua/fase3_podio/zz_lua_tests.lua",
+      "papel": "Suíte offline `fase3_podio`"
+    },
+    {
+      "caminho": "tests/lua/fase3_protocolo/zz_lua_tests.lua",
+      "papel": "Bytes do 0xC2 e do 0x9F"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/outfit/podio-criatura.png",
+      "legenda": "Pódio de monstro com um Demon escolhido e a lista filtrável à direita.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_podio_criatura.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Show Creature",
+      "componente": "caixa (TibiaFrame1PixelDown 122x22)",
+      "texto": "Show Creature",
+      "regra": "Criatura visível no pódio; começa pelo bool do 0xC2."
+    },
+    {
+      "id": "Show Podium",
+      "componente": "caixa (TibiaFrame1PixelDown 122x22)",
+      "texto": "Show Podium",
+      "regra": "Pódio visível; começa pelo bool do 0xC2."
+    },
+    {
+      "id": "view",
+      "componente": "TibiaOutfitPreviewPanel 320x192, escala 2",
+      "texto": "",
+      "regra": "Mostra a criatura escolhida sobre o pódio do 0xC2 (com a elevação, como na janela de outfit)."
+    },
+    {
+      "id": "rotateLeft / rotateRight",
+      "componente": "botões `button-rotate-*` do rcc",
+      "texto": "",
+      "regra": "Direções na ordem do QML (S, E, N, W): seta direita S→E, esquerda W→N."
+    },
+    {
+      "id": "Show Floor",
+      "componente": "caixa 118x22",
+      "texto": "Show Floor",
+      "regra": "Só visual; guardada em `g_settings` `creaturePodiumShowFloor` (`ASSUMED(15.40)`)."
+    },
+    {
+      "id": "search",
+      "componente": "TibiaTextSearchField",
+      "texto": "Filter Creatures",
+      "regra": "Filtra por nome sem diferenciar maiúsculas."
+    },
+    {
+      "id": "list",
+      "componente": "grade 244x190, células 108x100",
+      "texto": "",
+      "regra": "Criatura 64x64 e nome; a escolhida tem borda branca. No bestiário nome e visual vêm de `g_things.getRaceData`; no boss, do pacote."
+    },
+    {
+      "id": "okButton",
+      "componente": "TibiaButton",
+      "texto": "Ok",
+      "regra": "Desativado quando o pódio está escondido e não há criatura mostrada (só conta o looktype, como o QML). Ok/Enter manda o 0x9F e fecha."
+    },
+    {
+      "id": "cancelButton",
+      "componente": "TibiaButton",
+      "texto": "Cancel",
+      "regra": "Cancel/Esc fecham sem enviar."
+    }
+  ],
+  "regras": [
+    "O u16 +0x38 do 0xC2 é tratado como a raça escolhida (`currentRaceID` do QML, `ASSUMED(15.40)`) e volta no 0x9F.",
+    "Entrada do bestiário sem visual no pacote (o motor manda um Outfit vazio, não `nil`) usa o visual do `getRaceData`.",
+    "Se `g_game.setCreaturePodium` não existir, o Ok registra um erro e fecha."
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xC2",
+      "nome": "CONFIGURECREATUREPODIUM",
+      "funcao": "0x140663a60",
+      "fonte": "pacotes 1540/servidor_para_cliente/mapa_criaturas/0xC2_CONFIGURECREATUREPODIUM.txt",
+      "uso": "Abre a janela.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xC2`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "visual da criatura no pódio, lido como visual(1,1,1): u16 looktype e, se 0, u16 item",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u16",
+          "nome": "+0x38: raça escolhida (o Canary manda 0)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "bool",
+          "nome": "lista de boss (entradas com nome e visual)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "n",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n × {u16 raça; com boss: string16 nome, visual}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "posição do pódio",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item do pódio",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "stackpos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "pódio visível",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "criatura visível",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "direção",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O Canary (`sendPodiumDetails`, `sendMonsterPodiumWindow`) conta só as raças que grava desde a Fase 3 (02-N1).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseConfigureCreaturePodium"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0x9F",
+      "nome": "SETCREATUREPODIUMCONFIGURATION",
+      "funcao": "0x1406856c0",
+      "fonte": "pacotes 1540/cliente_para_servidor/mapa_criaturas/0x9F_SETCREATUREPODIUMCONFIGURATION.txt",
+      "uso": "Grava o pódio (Ok).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x9F`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "raça",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "posição do pódio (o `.txt` não a transcreve; o Canary a lê)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item do pódio",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "stackpos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "direção",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "pódio visível",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "criatura visível",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendSetCreaturePodium"
+      }
+    }
+  ],
+  "diferencas": [
+    "O Canary manda u16 0 no lugar da raça salva do pódio: a janela abre sem a criatura atual marcada.",
+    "Visual do 0xC2 e significado do u16 +0x38 `ASSUMED(15.40)`.",
+    "A célula da lista repete a estrutura de `OutfitCell` (`game_outfit`); falta virar componente do design system.",
+    "Textos traduzidos só para português (Fase 5 da auditoria, 2026-12-18)."
+  ],
+  "testes": [
+    "Suíte offline `fase3_podio` (2026-12-18, 11 casos): bestiário e boss com textos e largura oficiais, estados do Ok, filtro, Cancel/Esc, Show Floor, setas, envio do 0x9F e leitor do 0xC2 nos bytes que o Canary novo grava, com as entradas no formato do motor.",
+    "Suíte offline `fase3_protocolo`: bytes do 0xC2 (boss com looktype e com item, bestiário) e do 0x9F.",
+    "Nada testado em jogo.",
+    "\"Ver criatura\" e \"Ver pódio\" cabem no quadro. Offline (suíte `catalogo`, 2026-12-18), não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1, 2 e 3 (parte 1)"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/02-mapa-criaturas-render.md",
+      "assunto": "Auditoria: 02-4 e 02-N1 (pódio de monstro)"
+    }
+  ]
+}

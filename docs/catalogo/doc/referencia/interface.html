@@ -34,7 +34,7 @@
 <ul>
 <li><code>Nome &lt; Base</code> declara um estilo; nomes começando com <code>UI</code> são classes nativas (C++ ou <code>corelib/ui</code>).</li>
 <li>Posicionamento: <code>anchors.*</code> (<code>parent</code>, <code>prev</code>, <code>next</code> ou <code>&lt;id&gt;</code>) com <code>margin-*</code>; ou <code>layout:</code> (<code>verticalBox</code>, <code>horizontalBox</code>, <code>grid</code>).</li>
-<li>Variáveis <code>&amp;nome: valor</code> + <code>$nome</code>: ver <code>docs/otml-variables.md</code>. Paleta em <code>data/styles/0-vars.otui</code>.</li>
+<li>Variáveis <code>&amp;nome: valor</code> + <code>$nome</code>: ver <code>docs/otml-variables.md</code>. Paleta e medidas em <code>data/styles/0-tokens.otui</code> (ver <code>docs/referencia/design-system.md</code>); <code>0-vars.otui</code> só guarda 5 variáveis antigas.</li>
 <li>Variantes por dispositivo: arquivo <code>&lt;dispositivo|os&gt;.&lt;nome&gt;.otui</code> ao lado do original.</li>
 <li>Propriedades aceitas: <code>ui/uiwidgetbasestyle.cpp</code>, <code>uiwidgettext.cpp</code>, <code>uiwidgetimage.cpp</code>.</li>
 </ul>
@@ -49,7 +49,7 @@ w:show() w:hide() w:destroy()
 </code></pre>
 <p>Criação (<code>UIManager::createWidgetFromOTML</code>): <code>Classe.create</code> → <code>onCreate</code> → aplica estilo → cria filhos → <code>onSetup</code>.</p>
 <h2 id="estilos-globais-datastyles">Estilos globais (<code>data/styles/</code>)</h2>
-<p>O prefixo numérico define a ordem: <code>0-vars</code>, <code>10-*</code> (botões, labels, painéis, janelas...), <code>20-*</code>, <code>30-*</code> (miniwindow, minimapa, caixas), <code>40-*</code>. Carregados por <code>client_styles</code>. <code>html.css</code> e <code>custom.css</code> valem para telas HTML.</p>
+<p>O prefixo numérico define a ordem: <code>0-tokens</code> e <code>0-vars</code>, <code>10-*</code> (botões, labels, painéis, janelas...), <code>20-*</code>, <code>30-*</code> (miniwindow, minimapa, caixas), <code>40-*</code>. Carregados por <code>client_styles</code>. <code>html.css</code> e <code>custom.css</code> valem para telas HTML.</p>
 <h2 id="molduras-e-janelas">Molduras e janelas</h2>
 <p>Padrão visual completo (textos, cores, cards, estados, inconsistências): <a href="../praticas/design-visual.html">13-design-visual</a>.</p>
 <p>Imagens oficiais em <code>graphics_resources.rcc/images/</code>; as usadas ficam em <code>data/images/ui/</code> com o nome original (com hífen).</p>
@@ -156,7 +156,7 @@ w:show() w:hide() w:destroy()
 <h2 id="controles-que-já-batem-com-os-oficiais">Controles que já batem com os oficiais</h2>
 <p>Comparados pixel a pixel em 2026-11-26; não precisam de troca de imagem:</p>
 <ul>
-<li>Botões (<code>buttons</code>, <code>button</code> (o antigo <code>tabbutton_rounded</code> era a mesma figura), <code>button-grey-qt</code>, <code>button-blue-qt</code>, <code>button-grey-up/down</code>): iguais ou quase (bordas diferem no máximo ~5 níveis).</li>
+<li>Botões (<code>buttons</code>, <code>button</code> (o antigo <code>tabbutton_rounded</code> era a mesma figura), <code>button-grey-qt</code>, <code>button-grey-up/down</code>): iguais ou quase (bordas diferem no máximo ~5 níveis).</li>
 <li>Seta do select (<code>combobox_square</code>), botões e alça da rolagem vertical (<code>scrollbar_new_vertical</code>), botões de slider (<code>scrollbar</code>): idênticos ou quase.</li>
 <li><code>HorizontalQtScrollBar</code> usa as peças oficiais soltas (<code>slider-texture</code>, <code>slider-button*</code>, <code>scrollbar-handle-horizontal</code>), 12 px de altura; a alça some quando desativado. A antiga tira <code>scrollbar_new_horizontal</code> tinha alça e setas espelhadas.</li>
 <li><code>slider-size: N</code> fixa a largura da alça de um <code>UIScrollBar</code> (sem isso, a horizontal tem no mínimo 40 px).</li>
@@ -169,7 +169,7 @@ w:show() w:hide() w:destroy()
 <h2 id="janelas-assign-spell-assign-text-game_actionbarotuiassignotui">Janelas Assign Spell / Assign Text (<code>game_actionbar/otui/assign.otui</code>)</h2>
 <p>Desde 2026-12-12 as janelas de atribuição da action bar são OTUI com os componentes <code>Tibia*</code> (ver <code>docs/referencia/catalogo-modulos.md</code>, "Janelas de atribuição"); o texto abaixo é o histórico das versões em HTML, mantido pelas medidas do print.</p>
 <p>Assign Spell tem o bloco <strong>Target Options</strong> (<code>#aimLabel</code> + <code>#aimOptions</code>, rádios <code>CheckBoxCircle</code> num <code>UIRadioGroup</code> criados em <code>showAimOptions</code>); a seleção na lista vai pelo <code>onClick</code> do item, e o campo Parameter mostra o placeholder <code>"name"</code> quando a magia aceita parâmetro (<code>mergeStyle({placeholder=...})</code>, aspas duplicadas no valor porque o OTML tira as de fora). Medidas de 2026-12-02, conferidas linha a linha contra o print 15.40 (que é a janela 375x646 mais 10 px de jogo em volta): janela 594 px de CSS (646 com a moldura), lista 340, separador do topo com margem 12, separador do Parameter com margem 24. Ver <code>game_spellaim</code>.</p>
-<p>Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: <code>&lt;button&gt;</code> ignora o tamanho (usar <code>&lt;QtButton&gt;</code> com <code>padding: 0</code> e <code>height: 10px</code>, que resulta em 20 px); <code>input</code> usa <code>box-sizing: border-box</code> (<code>data/styles/html.css</code>): <code>width</code>/<code>height</code> são o tamanho total do campo, padding incluído; <code>setTitle</code> força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.</p>
+<p>Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: <code>&lt;button&gt;</code> ignora o <code>height</code> do CSS; desde a Fase 4 (2026-12-18) o <code>html.css</code> dá ao <code>button</code> <code>padding: 5 5</code>, mínimo de 43 x 20 e <code>$button-text</code>, e o texto escrito entre as tags (<code>&lt;button&gt;Ok&lt;/button&gt;</code>) vira um nó de texto filho desenhado sempre no alto (os 5 px de cima o põem no meio dos 20 px); botão de tamanho próprio (<code>&lt;QtButton&gt;</code> da action bar e dos Custom Hotkeys, com <code>padding: 0</code> e <code>height: 10px</code>, que resulta em 20 px) zera o <code>min-width</code>/<code>min-height</code> quando precisa ser menor; <code>input</code> usa <code>box-sizing: border-box</code> (<code>data/styles/html.css</code>): <code>width</code>/<code>height</code> são o tamanho total do campo, padding incluído; <code>setTitle</code> força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.</p>
 <p>Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (<code>Verdana Bold-11px-13line</code>, na prévia e em <code>SpellPreview</code>), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (<code>left: 340px</code>) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (<code>:disabled { opacity: 1 }</code>). Busca 343x21 e Parameter 265x16 (totais, desde o <code>border-box</code> de 2026-12-10); confira o <code>getRect</code>. <code>cipsoftFont</code> escurece a cor (<code>#ffffff</code> aparece como <code>#c0c0c0</code>).</p>
 <p>Assign Object foi a primeira a ter o conteúdo em OTUI dentro da moldura HTML; hoje é <code>AssignObjectDialog</code>.</p>
 <h2 id="listas-com-scrollbar">Listas com scrollbar</h2>
@@ -271,7 +271,7 @@ end
   esquerda e o do outro jogador à direita.</li>
 </ul>
 <h2 id="ferramenta">Ferramenta</h2>
-<p><code>modules/dev_otui</code>: editor/inspetor de <code>.otui</code> dentro do cliente.</p>
+<p><code>modules/dev_otui</code>: editor/inspetor de <code>.otui</code> dentro do cliente. Não carrega sozinho desde a Fase 5 da auditoria: no terminal, <code>g_modules.ensureModuleLoaded('dev_otui')</code>.</p>
 <h2 id="textos-e-fontes">Textos e fontes</h2>
 <ul>
 <li>Traduções: <code>tr('...')</code>, arquivos em <code>data/locales/</code> (inclui <code>pt.lua</code>).</li>

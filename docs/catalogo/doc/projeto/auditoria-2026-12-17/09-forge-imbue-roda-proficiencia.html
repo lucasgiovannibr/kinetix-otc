@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html" aria-current="page">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-exaltation-forge-imbuement-roda-do-destino-gem-atelier-e-weapon-proficiency">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</h1>
+<p>Este documento é só análise: nenhum código foi alterado. Conferi lendo o código do OTClient, os <code>.txt</code> oficiais de <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>, as funções decompiladas de <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado</code>, o QML oficial (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>) e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xC0 = u16 0 (campo +0x18, <code>ASSUMED(15.40)</code>) + u8 página (+0x1c), página limitada a 0..255. O Canary passa a ler a página certa.</td>
+</tr>
+<tr>
+<td>09-3</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x87: cada entrada de fusão é u8 n × {u16 id, tier só se o item for classificado, u16 count} (<code>readTierIfClassified</code>).</td>
+</tr>
+<tr>
+<td>09-6</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xEB: u8 tipo e bool sempre; tipo 1 item/tier/slots/lista, tipo 2 dois bools; depois, para qualquer tipo, u16 n imbuements e u32 n {u16, u16}. Sem <code>return</code> nem <code>throw</code>.</td>
+</tr>
+<tr>
+<td>09-5</td>
+<td>parcial</td>
+<td>Os bools de core só saem na fusão sem Convergence. A ordem oficial na Convergence e na transferência (bool, u8 tier, u16 item, sem o 1º u16) ficou adiada: o Canary lê u16, u8, u16 (adiado: depende do Canary, Fase 3).</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x8A: tier do item esquerdo, do direito e do bônus 4 a 8 só com item classificado.</td>
+</tr>
+<tr>
+<td>09-2</td>
+<td>não feito</td>
+<td>Fase 3: o 0x87 oficial termina em u8, o cliente lê u16 de dust (o Canary manda u16).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09-8</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Título "<nome>'s Wheel of Destiny" para a roda de outro jogador, que fica só leitura (sem Ok/Apply/Reset nem saldos; Apply não manda 0x62). Preview: <code>isPreview = false</code> com <code>ASSUMED(15.40)</code> (com <code>canView</code> 0 a roda nem abre). Corrigido de quebra <code>translateWheelVocation</code>.</td>
+</tr>
+<tr>
+<td>09-9</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>O C++ passa ao Lua, como argumentos 13 a 15 de <code>onDestinyWheelVessels</code>, os pontos por scroll (pares <code>{itemId, pontos}</code>), a quest do Monk e o u16 do Hunting Task Shop; o tooltip de pontos segue o <code>SkillWheelPage.qml</code>. O u16 do Hunting Task Shop ficou adiado (o Canary punha ali o bônus do Monk); feito na Fase 3, ver a seção seguinte.</td>
+</tr>
+<tr>
+<td>09-10</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>A cópia rápida monta o preset atual e usa o mesmo <code>getExportCode</code> da exportação (com a vocação da roda aberta).</td>
+</tr>
+<tr>
+<td>09-15</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Fechar o Imbuement Tracker pelo X manda 0x60 false (uma vez só).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09-1</td>
+<td>adiado</td>
+<td>O 0x86 oficial tem a tabela de classes, 3 tabelas e um u8 (+0x58) de significado desconhecido (09-19). O Canary manda nos campos extras os custos de dust, as chances e o limite máximo de dust, que a janela usa, e não há fonte oficial de onde esses valores vêm na 15.40. Passar ao formato oficial tiraria os dados da janela sem substituto. Falta seguir o +0x58 e o <code>ExaltationForgeDialogController</code> no Ghidra.</td>
+</tr>
+<tr>
+<td>09-2</td>
+<td>adiado</td>
+<td>O u8 final do 0x87 (achado novo da Fase 1: o cliente lê u16) é o mesmo campo +0x58 do 0x86. O Canary manda ali o limite de dust (u16, passa de 255); sem saber de onde o oficial tira o limite (não é um tipo conhecido do 0xEE), trocar por u8 perde o dado. Fazer junto com o 09-1, depois do Ghidra.</td>
+</tr>
+<tr>
+<td>09-7</td>
+<td>adiado</td>
+<td>O modo só leitura depende do 09-19 (se o u8 +0x58 é o <code>readOnlyMode</code>) e de saber qual pedido abre a Forge pelo painel no oficial.</td>
+</tr>
+<tr>
+<td>09-5</td>
+<td>fora das partes 1 e 2 da Fase 3 (pendente)</td>
+<td>Não entrou em nenhuma das duas partes.</td>
+</tr>
+<tr>
+<td>09-9</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>O Canary passou a mandar no u16 do Hunting Task Shop do 0x5F só os pontos comprados com Hunting Task Points (KV <code>task-board</code>/<code>wheel</code>, <code>getHuntingTaskShopPoints()</code> em <code>player_wheel.cpp</code>); o bônus da quest do Monk segue só nos pontos extras, e o Elite Bounty fica fora do u16 (<code>ASSUMED(15.40)</code>). O layout do 0x5F não mudou: a suíte <code>fase3_roda</code> só confere o lado do cliente, e a mudança do Canary foi conferida por leitura e compilação.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09-5</td>
+<td>fora das partes 1 e 2 da Fase 3 (pendente)</td>
+<td>Ordem dos campos do 0xBF na Convergence e na transferência: não entrou em nenhuma das duas partes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09-13</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Apagados o leitor antigo do <code>0x5F</code>, <code>sendApplyWheelPoints</code> e o enum 197 duplicado. O leitor da 15.40 agora se chama <code>parseOpenWheelWindow</code>.</td>
+</tr>
+<tr>
+<td>09-20</td>
+<td>parcial: feito em 2026-12-18</td>
+<td>Fichas de Imbuing, Roda, Gem Atelier, Fragment Workshop e Proficiência criadas; sem capturas.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>A área está quase toda montada. Dos 24 pacotes, 18 batem byte a byte com o oficial: Roda (0x5F, 0x61, 0x62), Gem Atelier (0xC5, 0xE7), Proficiência (0x5C, 0xC4, 0xBB, 0xB3) e quase todo o Imbuing (0x5D, 0xB2, 0xD5, 0xD6, 0xD7, 0xEC, 0x60). Os pacotes 0x88, 0x89 e 0x8A da Forge também batem.</p>
+<p>Os erros de bytes estão na Forge e no Imbuing:</p>
+<ul>
+<li><strong>0x86</strong> (dados base da Forge): o OTClient lê uns 15 bytes que o pacote oficial não tem.</li>
+<li><strong>0x87</strong> (janela da Forge): o fim é lido como u16, e no oficial é u8. A lista de fusão também supõe 1 item por entrada.</li>
+<li><strong>0xC0</strong> (pedido do histórico): o cliente manda 1 byte, e o oficial e o Canary 15.40 esperam 3. A troca de página do histórico não funciona nem no nosso servidor.</li>
+<li><strong>0xBF</strong> (ação da Forge): manda 2 bytes a mais na fusão Convergence e na transferência.</li>
+<li><strong>0xEB tipo 0</strong> (Imbuing): lê campos com nomes e tipos errados. Só funciona porque o Canary manda as duas listas vazias.</li>
+</ul>
+<p>Hoje tudo isso funciona com o Canary porque ele usa o mesmo formato antigo (13.x) nos pacotes 0x86 e 0x87. Com um servidor que siga o 15.40 oficial, a Forge quebra.</p>
+<p>Também faltam funcionalidades: o modo só leitura da Forge, o título da Roda ao ver outro jogador e as fontes de pontos no tooltip da Roda. Há código morto (o parser antigo da Roda, com cerca de 180 linhas). A cópia rápida do código da Roda gera um código que a própria importação lê errado.</p>
+<p>Contagem da verificação: <strong>23 confirmados</strong> (19 erros, divergências, faltas e melhorias, mais 4 testes pendentes e suposições que procedem), <strong>0 refutados</strong>, <strong>2 incertos</strong> e <strong>2 novos</strong>.</p>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x86 EXALTATIONBASEDATA (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:1918-1993</code></td>
+<td>Até a tabela de convergence transfer bate. Depois o cliente lê 13 campos (linhas 1974-1990), e o oficial tem só 1 u8. Ver 09-1 e N1.</td>
+</tr>
+<tr>
+<td>0x87 EXALTATIONDIALOGREFRESH (S→C)</td>
+<td>com erro</td>
+<td><code>protocolgameparse.cpp:1995-2076</code></td>
+<td>1 item por entrada da fusão (linha 2003) e u16 final (linha 2075).</td>
+</tr>
+<tr>
+<td>0x88 EXALTATIONHISTORY (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:2113-2130</code></td>
+<td>u16, u16, u8 n{u32,u8,string,u8}.</td>
+</tr>
+<tr>
+<td>0x89 CLOSEEXALTATIONDIALOG (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:2132</code></td>
+<td>Só o opcode.</td>
+</tr>
+<tr>
+<td>0x8A EXALTATIONRESULT (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:1889-1916</code></td>
+<td>O tier é lido sempre; no oficial, só se o item tem classificação (N2).</td>
+</tr>
+<tr>
+<td>0x5D IMBUEMENTDURATIONS (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:4789-4827</code></td>
+<td>O estado pausado/decaindo é lido e não aparece na tela.</td>
+</tr>
+<tr>
+<td>0xEB IMBUINGDIALOGREFRESH (S→C)</td>
+<td>parcial</td>
+<td><code>protocolgameparse.cpp:6134-6219</code></td>
+<td>Tipos 1 e 2 batem. O tipo 0 está errado (09-6).</td>
+</tr>
+<tr>
+<td>0xEC CLOSEIMBUINGDIALOG (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:6221</code></td>
+<td>ok</td>
+</tr>
+<tr>
+<td>0x5C WEAPONPROFICIENCYNOTIFICATION (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:6739-6745</code></td>
+<td>ok</td>
+</tr>
+<tr>
+<td>0xC4 WEAPONPROFICIENCY (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:6747-6784</code></td>
+<td>A segunda lista só é lida se ainda sobram bytes (09-14).</td>
+</tr>
+<tr>
+<td>0xBB SHAPEDPERKRESHAPEOFFERS (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:6787-6801</code></td>
+<td>O enum ainda se chama <code>GameServerTaskHuntingData</code>.</td>
+</tr>
+<tr>
+<td>0x5F SKILLWHEEL (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:6805-6884</code></td>
+<td>Os bytes batem. Três campos são lidos e descartados (09-9).</td>
+</tr>
+<tr>
+<td>0xC5 GEMATELIERGEMRESPONSE (S→C)</td>
+<td>parcial</td>
+<td><code>protocolgameparse.cpp:6886-6904</code></td>
+<td>O tipo 0 não tem ouvinte em Lua (09-12).</td>
+</tr>
+<tr>
+<td>0x60 TRACKIMBUEMENTS (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:1769-1775</code></td>
+<td>Não manda false quando a janela é fechada pelo X (09-15).</td>
+</tr>
+<tr>
+<td>0xB2 PICK_OBJECT_TO_IMBUE (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1551-1563</code></td>
+<td>ok</td>
+</tr>
+<tr>
+<td>0xD5 APPLYIMBUEMENT (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1527-1534</code></td>
+<td>O parâmetro <code>protectionCharm</code> é aceito e não é usado.</td>
+</tr>
+<tr>
+<td>0xD6 APPLYCLEARINGCHARM (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1536-1542</code></td>
+<td>ok</td>
+</tr>
+<tr>
+<td>0xD7 CLOSEIMBUINGDIALOG (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1544-1549</code></td>
+<td>ok</td>
+</tr>
+<tr>
+<td>0xBF EXALTATIONACTION (C→S)</td>
+<td>com erro</td>
+<td><code>protocolgamesend.cpp:1462-1477</code></td>
+<td>2 bytes a mais fora da fusão comum (09-5).</td>
+</tr>
+<tr>
+<td>0xC0 OPENEXALTATIONHISTORY (C→S)</td>
+<td>com erro</td>
+<td><code>protocolgamesend.cpp:1479-1484</code></td>
+<td>Manda u8; o oficial manda u16 + u8 (09-4).</td>
+</tr>
+<tr>
+<td>0x61 REQUESTSKILLWHEEL (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1862-1867</code></td>
+<td>ok</td>
+</tr>
+<tr>
+<td>0x62 APPLYSKILLWHEEL (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1869-1893</code></td>
+<td><code>sendApplyWheelPoints</code> (formato antigo) continua exposto ao Lua sem uso.</td>
+</tr>
+<tr>
+<td>0xE7 GEMATELIER (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:928-960</code></td>
+<td>Os bytes batem. Há comentários velhos e log de debug.</td>
+</tr>
+<tr>
+<td>0xB3 WEAPONPROFICIENCYCOMMAND (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1822-1860</code></td>
+<td>A ação 2 (reset) nunca é usada pelo Lua (09-18).</td>
+</tr>
+<tr>
+<td>0xED usado para abrir a Forge pelo painel</td>
+<td>com erro</td>
+<td><code>protocolgamesend.cpp:1456-1460</code></td>
+<td>É o mesmo opcode de <code>sendPreyRequest</code> (REQUESTRESOURCEBALANCE). Não abre a forja em modo leitura (09-7).</td>
+</tr>
+<tr>
+<td>ExaltationForgeDialog (abas, rodapé, readOnlyMode)</td>
+<td>parcial</td>
+<td><code>modules/game_forge/game_forge.html/.css/.lua</code></td>
+<td>Falta o readOnlyMode.</td>
+</tr>
+<tr>
+<td>ExaltationForgeFusionPage / TransferPage</td>
+<td>parcial</td>
+<td><code>game_forge.html</code>, <code>game_forge_helpers.lua</code></td>
+<td>Sem ícone de moeda no meio das frases. Teste em jogo pendente.</td>
+</tr>
+<tr>
+<td>ExaltationForgeConversionPage / ConversionPanel</td>
+<td>parcial</td>
+<td><code>game_forge.lua:1250-1340</code></td>
+<td>Os custos dependem dos campos extras do 0x86 (têm valor padrão no Lua).</td>
+</tr>
+<tr>
+<td>ExaltationForgeHistoryPage</td>
+<td>com erro</td>
+<td><code>game_forge.lua:1382-1549</code></td>
+<td>O visual está conforme, mas a troca de página depende do 0xC0 errado. Não distingue Convergence.</td>
+</tr>
+<tr>
+<td>ExaltationResultDialog</td>
+<td>parcial</td>
+<td><code>game_forge.lua</code> (<code>forgeResultData</code>)</td>
+<td>O bônus BackfillDust não está mapeado.</td>
+</tr>
+<tr>
+<td>ImbuingDialog</td>
+<td>parcial</td>
+<td><code>modules/game_imbuing/new_design/main.lua</code></td>
+<td>Sem premium, o oficial leva à Store e o OTClient desativa os botões (09-16). Não há ficha nem análise.</td>
+</tr>
+<tr>
+<td>ImbuementInfoLayout</td>
+<td>completo</td>
+<td><code>modules/corelib/ui/uiimbuementinfocell.lua</code></td>
+<td>Os limites de cor são ASSUMED.</td>
+</tr>
+<tr>
+<td>ImbuementTrackerWidget</td>
+<td>parcial</td>
+<td><code>modules/game_imbuementtracker/</code></td>
+<td>Sem clique no item e sem Lenshelp.</td>
+</tr>
+<tr>
+<td>SkillWheelDialog</td>
+<td>parcial</td>
+<td><code>modules/game_wheel/wheel.otui</code>, <code>classes/wheelclass.lua</code></td>
+<td>Título fixo, sem prefixo/sufixo e sem "No Changes" (09-8).</td>
+</tr>
+<tr>
+<td>SkillWheelPage / SkillWheel / Corner / TileInformation / LargePerkInformation</td>
+<td>parcial</td>
+<td><code>styles/wheelMenu.otui</code>, <code>classes/bonus.lua</code></td>
+<td>O tooltip de pontos não mostra Shrines of Insight nem Hunting Task Shop.</td>
+</tr>
+<tr>
+<td>SkillWheelPresetManagmentDialog</td>
+<td>parcial</td>
+<td><code>classes/presets.lua</code></td>
+<td>A importação funciona. A cópia rápida usa outra ordem (09-10) e o botão URL não faz nada (09-11).</td>
+</tr>
+<tr>
+<td>SkillWheelGemAtelierPage</td>
+<td>parcial</td>
+<td><code>styles/gemMenu.otui</code>, <code>classes/gematelier.lua</code></td>
+<td>Resposta 0xC5 tipo 0 ignorada.</td>
+</tr>
+<tr>
+<td>GemAtelierGemReshapeDialog</td>
+<td>completo</td>
+<td><code>classes/gematelier.lua:301-420</code></td>
+<td>Teste em jogo pendente.</td>
+</tr>
+<tr>
+<td>SkillWheelFragmentWorkshopPage</td>
+<td>parcial</td>
+<td><code>styles/fragmentMenu.otui</code>, <code>classes/workshop.lua</code></td>
+<td>O resumo de +5 por grau é calculado só no cliente.</td>
+</tr>
+<tr>
+<td>TibiaWheelHandler</td>
+<td>verificar</td>
+<td>-</td>
+<td>Componente de roda do mouse (9 linhas); provavelmente irrelevante.</td>
+</tr>
+<tr>
+<td>WeaponProficiencyDialog</td>
+<td>parcial</td>
+<td><code>modules/game_proficiency/proficiency.lua/.otui</code></td>
+<td>Testado só offline.</td>
+</tr>
+<tr>
+<td>WeaponProficiencyPerkCard / TibiaProficiencyPerk</td>
+<td>completo</td>
+<td><code>data/styles/components/proficiencyperk.otui</code></td>
+<td>Testado offline.</td>
+</tr>
+<tr>
+<td>WeaponProficiencyShapeDialog / ShapeOptionsDialog / ReshapeDialog</td>
+<td>parcial</td>
+<td><code>proficiency_shape.otui</code>, <code>proficiency_options.otui</code>, <code>proficiency_reshape.otui</code>, <code>shaped_perks.lua</code></td>
+<td>Os valores por rank são ASSUMED (interpolação).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09-1</td>
+<td>erro</td>
+<td>0x86 lê cerca de 15 bytes que não existem no 15.40 <strong>[Fase 3: adiado]</strong></td>
+<td><code>...\decompilado\funcoes\140675170.c</code>: 4 tabelas e um u8 final em +0x58</td>
+<td><code>src/client/protocolgameparse.cpp:1974-1990</code></td>
+<td>alta</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>09-2</td>
+<td>erro</td>
+<td>0x87 termina em u16 <code>dustLevel</code>; no oficial é u8 (+0x58) <strong>[Fase 1: não feito]</strong> <strong>[Fase 3: adiado]</strong></td>
+<td><code>...\pacotes 1540\servidor_para_cliente\forja_imbuement\0x87_EXALTATIONDIALOGREFRESH.txt</code> (r19 u8)</td>
+<td><code>protocolgameparse.cpp:2075</code>; Canary <code>protocolgame.cpp:7673-7676</code></td>
+<td>alta</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>09-4</td>
+<td>erro</td>
+<td>0xC0 manda só u8; oficial e Canary 15.40 esperam u16 + u8 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\decompilado\funcoes\140688970.c</code></td>
+<td><code>src/client/protocolgamesend.cpp:1479-1484</code>; Canary <code>protocolgame.cpp:7715-7728</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-3</td>
+<td>erro</td>
+<td>0x87: a lista de fusão supõe 1 item por entrada <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0x87_EXALTATIONDIALOGREFRESH.txt</code> (u8 r2, repetir r2 vezes)</td>
+<td><code>protocolgameparse.cpp:2000-2008</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-5</td>
+<td>divergente</td>
+<td>0xBF manda os bools de core na fusão Convergence e na transferência <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 3: fora das partes 1 e 2 (pendente)]</strong></td>
+<td><code>...\decompilado\funcoes\140688890.c</code></td>
+<td><code>protocolgamesend.cpp:1462-1477</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-6</td>
+<td>erro</td>
+<td>0xEB tipo 0 lido como <code>u16 itemId</code> + <code>u32 unknown</code>; o tipo maior que 2 sai sem consumir o pacote <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xEB_IMBUINGDIALOGREFRESH.txt</code> (u8, bool, depois u16 lista + u32 lista)</td>
+<td><code>protocolgameparse.cpp:6134-6149</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-7</td>
+<td>falta</td>
+<td>Forge sem modo só leitura; o botão do painel manda 0xED (pedido de saldos) <strong>[Fase 3: adiado]</strong></td>
+<td><code>...\qml\ExaltationForgeDialog.qml:22,122-123</code></td>
+<td><code>protocolgamesend.cpp:1456-1460</code>; <code>modules/game_forge/game_forge.lua:121-135</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>09-8</td>
+<td>falta</td>
+<td>Roda: título sem o nome do outro jogador nem " - Preview"; Apply sem conferir se é o jogador local; sem "No Changes" <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>...\qml\SkillWheelDialog.qml:12-24,44-48</code></td>
+<td><code>modules/game_wheel/wheel.otui:3</code>; <code>modules/game_inspect/inspect.lua:555</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-9</td>
+<td>existe sem uso</td>
+<td>0x5F: pontos por scroll, quest do Monk e pontos do Hunting Task Shop descartados <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>...\qml\SkillWheelPage.qml:103-133</code></td>
+<td><code>protocolgameparse.cpp:6833-6839</code>; <code>modules/game_wheel/classes/bonus.lua:2</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-10</td>
+<td>erro</td>
+<td>A cópia rápida (hotCopy) gera o código em ordem diferente da importação <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>...\qml\SkillWheelDialog.qml:184-188</code></td>
+<td><code>modules/game_wheel/classes/presets.lua:198-227</code> (sem exportMap) contra 231-295 e 48-131</td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-15</td>
+<td>erro</td>
+<td>Imbuement Tracker fechado pelo X não manda 0x60 false <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>0x60_TRACKIMBUEMENTS.txt</code></td>
+<td><code>modules/game_imbuementtracker/imbuementtracker.lua:104-108</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-16</td>
+<td>divergente</td>
+<td>Imbuing sem premium: o oficial leva à Store e o OTClient desativa os botões</td>
+<td><code>...\qml\ImbuingDialog.qml:116-133,264-275</code></td>
+<td><code>modules/game_imbuing/new_design/main.lua:225-226,316-336</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-11</td>
+<td>existe sem uso</td>
+<td>Botão "URL" da exportação da Roda é um TODO; título sem <code>tr()</code></td>
+<td><code>SkillWheelDialog.qml:184</code> (só copiar a string)</td>
+<td><code>presets.lua:174-194</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-12</td>
+<td>existe sem uso</td>
+<td>0xC5 tipo 0 (gema revelada) sem ouvinte</td>
+<td><code>...\decompilado\ann\140672750.ann</code></td>
+<td><code>protocolgameparse.cpp:6889-6891</code>; <code>modules/game_wheel/wheel.lua</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-13</td>
+<td>otimização</td>
+<td>Código morto: parser antigo da Roda, <code>sendApplyWheelPoints</code>, enum 197 duplicado <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>0x5F_SKILLWHEEL.txt</code>, <code>0x62_APPLYSKILLWHEEL.txt</code></td>
+<td><code>protocolgameparse.cpp:6906-7090</code>; <code>protocolgamesend.cpp:1896-1930</code>; <code>src/client/protocolcodes.h:189,197-198</code>; <code>luafunctions.cpp:475</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-14</td>
+<td>melhoria</td>
+<td>0xC4: segunda lista lida só se sobram bytes</td>
+<td><code>0xC4_WEAPONPROFICIENCY.txt</code> (r6 sempre lido)</td>
+<td><code>protocolgameparse.cpp:6771-6782</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-17</td>
+<td>melhoria</td>
+<td>Imbuing: texto "Lasts for ... while ..." montado fora do <code>tr()</code>; seletor de "design" com uma opção só; <code>protectionCharm</code> sem uso</td>
+<td><code>ImbuingDialog.qml</code> (textos por qsTrId)</td>
+<td><code>new_design/main.lua:81-89</code>; <code>modules/game_imbuing/imbuing.lua:15-30</code>; <code>protocolgamesend.cpp:1527</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-20</td>
+<td>falta</td>
+<td>Sem ficha no catálogo para Imbuing, Roda, Gem Atelier, Fragment Workshop e Proficiência <strong>[Fase 5: parcial]</strong></td>
+<td>regra do <code>CLAUDE.md</code></td>
+<td><code>docs/catalogo/dados/forge/exaltation-forge.json</code> e <code>docs/catalogo/dados/mini-janelas/imbuement-tracker.json</code> são as únicas fichas da área</td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>09-21</td>
+<td>falta</td>
+<td>Forge: sem ícones de moeda nas frases, BackfillDust sem mapear, histórico não distingue Convergence</td>
+<td><code>ExaltationResultDialog.qml</code>, <code>ExaltationForgeFusionPage.qml</code></td>
+<td><code>game_forge.lua:1396-1402</code>; <a href="../../funcionalidades/forge/analise.html">análise da Forge</a></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>N1</td>
+<td>erro (fonte)</td>
+<td>NOVO: o <code>.txt</code> oficial do 0x86 está incompleto: tem só a tabela de classes e diz "estrutura completa"</td>
+<td><code>...\decompilado\funcoes\140675170.c</code> tem 4 tabelas</td>
+<td><code>...\pacotes 1540\servidor_para_cliente\forja_imbuement\0x86_EXALTATIONBASEDATA.txt</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>divergente</td>
+<td>NOVO: 0x8A lê o tier sempre; o oficial lê só se o item tem classificação <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0x8A_EXALTATIONRESULT.txt</code> (<code>se item_com_tier</code>)</td>
+<td><code>protocolgameparse.cpp:1895-1898,1910-1911</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Correções feitas ao relatório do auditor:</p>
+<ul>
+<li><strong>09-8</strong>: o sufixo " - Preview" só aparece quando o jogador vê a própria Roda em modo preview. Ao ver a Roda de outro jogador, o título leva só o prefixo com o nome. O Apply também tem uma proteção parcial: o <code>changeState</code> do 0x5F bloqueia a edição (<code>wheelclass.lua:173,181,303</code>). Assim, o risco de mandar 0x62 com a Roda de outro jogador depende de o servidor mandar <code>changeState</code> 0.</li>
+<li><strong>09-20</strong>: a ficha <code>imbuement-tracker.json</code> fica em <code>docs/catalogo/dados/mini-janelas/</code>, não em <code>forge/</code>.</li>
+<li><strong>09-10</strong>: o corpo de <code>onExportConfig</code> vai até a linha 227.</li>
+</ul>
+<h3 id="detalhe-dos-achados-de-severidade-alta">Detalhe dos achados de severidade alta</h3>
+<p><strong>09-1 (0x86).</strong> A função oficial <code>FUN_140675170</code> lê 4 tabelas: preço por classe e tier, grades (tier e cores), preço de convergence fusion e preço de convergence transfer. Depois lê um único u8 em +0x58 e retorna. O OTClient, depois das mesmas 4 tabelas, lê <code>dustPercent</code>, <code>dustToSliver</code>, <code>sliverToCore</code>, <code>dustPercentUpgrade</code>, <code>maxDustLevel</code> (u16), <code>maxDustCap</code> (u16), quatro custos de dust e três chances. Isso dá 15 bytes, quando o oficial tem 1. Hoje funciona porque o Canary <code>sendForgingData</code> (<code>protocolgame.cpp:7373-7450</code>) ainda manda o formato antigo. <strong>Correção sugerida:</strong> ler só o u8 final (nome <code>ASSUMED(15.40)</code> até fechar 09-19), manter no Lua os valores padrão que já existem em <code>game_forge.lua</code> e mudar o Canary junto. Mudar só o cliente quebra a Forge com o nosso servidor.</p>
+<p><strong>09-2 (0x87).</strong> O oficial termina com um u8 em +0x58, o mesmo campo do fim do 0x86. O OTClient e o Canary usam u16 <code>dustLevel</code>. Como o limite de dust passa de 255, no oficial ele deve chegar por outro caminho (provavelmente o saldo 0xEE). <strong>Correção sugerida:</strong> igual a 09-1, cliente e servidor juntos, depois de descobrir o que é o u8 (09-19).</p>
+<p><strong>09-4 (0xC0).</strong> O oficial grava u16 (+0x18) e depois u8 (+0x1c). O Canary 15.40, com <code>CurrentPayload</code>, lê o u16 e depois a página no u8. O OTClient manda só <code>addU8(page)</code>, e o Canary lê esse byte como parte do u16. A página pedida se perde e o histórico fica sempre na primeira página. <strong>Correção sugerida:</strong> em <code>sendForgeBrowseHistoryRequest</code>, mandar <code>addU16(0)</code> (<code>ASSUMED(15.40)</code>, campo de significado desconhecido) e depois <code>addU8(page)</code>. Só o cliente muda. Testar a paginação em jogo com mais de uma página de histórico.</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>09-18. Reset da Proficiência.</strong> O Lua reseta mandando a ação 3 com a lista vazia no Apply. A ação 2 (RESET_PERKS) existe no C++ e no Canary e não é chamada. Falta descobrir no decompilado o que <code>controller.resetPerks()</code> (<code>WeaponProficiencyDialog.qml:673</code>) manda: a ação 2 na hora ou nada até o Apply.</li>
+<li><strong>09-19. O que é o u8 final do 0x86 e do 0x87 (campo +0x58).</strong> Pode ser o <code>readOnlyMode</code> ou um limite. Falta seguir no Ghidra o uso de +0x58 pelo <code>ExaltationForgeDialogController</code> e descobrir de onde vêm, no oficial, os custos de dust e as chances que o OTClient hoje tira do 0x86. Sem isso, 09-1, 09-2 e 09-7 não se fecham por completo.</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum. Todos os achados de erro, divergência, falta, existe sem uso e otimização foram conferidos no código e nas fontes oficiais. Três tiveram detalhes corrigidos (ver a seção 3).</p>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>09-22. Forge:</strong> fusão comum e Convergence, transferência, as três conversões, histórico com várias páginas (depois de corrigir 09-4) e resultado com cada bônus. Hoje só existe a suíte offline <code>forge</code>.</li>
+<li><strong>09-23. Proficiência:</strong> Shape, Refine, Maximise, Reshape e Clear, e as 4 janelas, com tráfego real de 0xC4 e 0xBB. Hoje só existem as suítes offline <code>proficiency</code> e <code>proficiencyui</code>.</li>
+<li><strong>09-24. Roda:</strong> grupos B, E, F, Sanctuary e Guiding Presence instalados no Canary e ainda não testados, e o resumo do Fragment Workshop com pacote simulado (ver a <a href="../../funcionalidades/roda-do-destino/analise-completa.html">análise completa da Roda</a>).</li>
+<li><strong>09-25. Imbuement Tracker:</strong> limites de cor (menos de 1 h, 3 h ou mais) e formato do tempo marcados como ASSUMED. Conferir com o cliente oficial e com um imbuement pausado (fora de proteção) e um decaindo.</li>
+<li><strong>Imbuing:</strong> abrir pelo item, pelo scroll e pelo Clear, com e sem premium. Conferir o que o tipo 0 do 0xEB faz depois de corrigir 09-6.</li>
+<li><strong>Roda de outro jogador:</strong> abrir pela inspeção e conferir o título, o Apply e o <code>changeState</code> que o Canary manda.</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/09-forge-imbue-roda-proficiencia.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

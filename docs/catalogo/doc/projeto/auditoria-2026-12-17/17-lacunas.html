@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: lacunas entre áreas</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: lacunas entre áreas</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html" aria-current="page">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura-dos-opcodes-sem-área">2. Cobertura dos opcodes sem área</a></li><li><a href="#3-cobertura-das-telas-e-componentes-sem-área">3. Cobertura das telas e componentes sem área</a></li><li><a href="#4-comportamentos-do-oficial-sem-tela-nem-pacote-próprio">4. Comportamentos do oficial sem tela nem pacote próprio</a></li><li><a href="#5-achados">5. Achados</a></li><li><a href="#6-ordem-sugerida">6. Ordem sugerida</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-lacunas-entre-áreas">Auditoria 2026-12-17: lacunas entre áreas</h1>
+<p>Este documento é só análise: nenhum código foi alterado. Ele confere se as áreas 01 a 16 cobriram tudo o que o
+cliente oficial 15.40 tem: as 397 telas e componentes QML de
+<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>, os opcodes dos dois sentidos de
+<code>opcodes_servidor_para_cliente.csv</code> e <code>opcodes_cliente_para_servidor.csv</code> (a matriz de opcodes tem os mesmos
+códigos que os dois <code>.csv</code>) e os comportamentos que aparecem no QML sem tela nem pacote próprio (teclas e
+animações). Cada lacuna foi auditada aqui, lendo o <code>.txt</code>/<code>.json</code> oficial de <code>pacotes 1540</code> ou o QML e
+procurando o equivalente em <code>src/</code> e <code>modules/</code>. Nada foi testado em jogo nem offline.</p>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L-1</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Animação de destaque do botão Store (<code>button-store-animation.png</code> do rcc, sequência do <code>ButtonHighlightAnimation.qml</code>). O gatilho oficial não foi achado: ligado ao <code>isNew</code> do 0x19, <code>ASSUMED(15.40)</code>.</td>
+</tr>
+<tr>
+<td>L-3</td>
+<td>adiado</td>
+<td>Não confirmado de que pacote vêm as linhas de origem (<code>statBlockData.sources</code>): o 0xA1 oficial não as traz e o Skills não pede o 0xDA. Conferir no <code>client.exe</code> antes; se for o 0xDA, ver o que o Canary manda (Fase 3).</td>
+</tr>
+<tr>
+<td>L-4</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Escape na tela de login apaga a senha, e o e-mail quando Remember Email está desmarcado (<code>EnterGame.clearLoginMask</code>).</td>
+</tr>
+<tr>
+<td>L-5</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Borda pulsante nas colunas Active/Upcoming do Calendário (2 s para cada lado, 10 vezes, cor de #00000000 a branco) quando há evento novo hoje (<code>ASSUMED(15.40)</code>). Feito no módulo, porque o design system não tem <code>TibiaBreathingHighlight</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L-3</td>
+<td>adiado</td>
+<td>O pacote das linhas de origem não foi achado: o 0xA1 não as traz; o 0xDA tipo 0xd tem listas {string16, double} que parecem origens, mas falta ligar no <code>client.exe</code> o <code>widgetController.offenceStats/defenceStats</code> (<code>skillswidget.qml</code>) ao leitor <code>140665ab0</code>. Só entra com o pacote confirmado.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<ul>
+<li><strong>Método.</strong> Para cada QML e cada nome de opcode, procurei o nome nas listas de itens das 16 áreas e no texto
+  dos 16 documentos. Os itens cobertos por faixa ("0x65-0x6D GO<em>", "0xDC-0xDF VIP", "0xA3-0xA8 party",
+  "BountyTask</em>", "WeeklyTask<em>", "StatusBar</em>", "CharacterTradeDialog e auxiliares") contam como cobertos.</li>
+<li><strong>Opcodes.</strong> Só <strong>2</strong> ficaram sem área: <strong>0xA9 RESTINGAREASTATE</strong> (s→c) e <strong>0x8C LOOK</strong> (c→s). O 0x8C escapou
+  porque só o 0x8D LOOKATCREATURE foi listado, e o 0xA9 porque a área 10 listou o Daily Reward sem as áreas de
+  descanso (a área 11 tratou só o 0xA9 DISBANDPARTY, do outro sentido). Os dois estão <strong>completos</strong>.</li>
+<li><strong>Telas.</strong> 115 QML não aparecem com o nome no texto de nenhum documento. Destes, cerca de 80 estão nas listas
+  das áreas por outro nome ou por faixa, ou são peças internas de uma tela já auditada. Sobraram <strong>17 lacunas</strong>
+  de fato, auditadas na seção 3. As que importam:<ul>
+<li><strong>falta:</strong> a animação de destaque do botão da Store (<code>ButtonHighlightAnimation</code>); o Escape na tela de login
+(<code>clearLoginMask</code>); as partes animadas do tutorial (já contadas em 14-21 e 14-22).</li>
+<li><strong>parcial:</strong> as linhas de origem dos valores de combate (<code>CharacterCombatStatBlock</code>: "from", "against",
+"for") nas Skills e na Cyclopedia; o destaque pulsante do dia de evento no Calendário do login.</li>
+<li><strong>completo, sem citação em nenhuma área:</strong> presets de outfit, estilos da barra de status, seção
+Mostrar/Ocultar barras de ação, barras segmentada e laranja-verde, Unjustified Points, componente de texto
+genérico.</li>
+</ul>
+</li>
+<li><strong>Comportamentos sem tela nem pacote.</strong> Tab e Shift+Tab nas barras de abas: <strong>completo</strong> em 5 das 7 janelas
+  (as outras 2 não existem). Enter e Escape padrão em todo <code>TibiaDialog</code>, setas nos sliders e na tabela de
+  White/Blacklist: <strong>verificar</strong>.</li>
+</ul>
+<p>Números: <strong>2</strong> opcodes e <strong>17</strong> grupos de telas ou comportamentos auditados. Resultado: <strong>2 falta, 2 parcial,
+9 completo, 4 verificar</strong>, e mais 1 falta que já estava contada em outra área.</p>
+<h2 id="2-cobertura-dos-opcodes-sem-área">2. Cobertura dos opcodes sem área</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xA9 RESTINGAREASTATE (s→c): <code>bool</code></td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:5041-5049</code>; <code>modules/game_healthcircle/statusiconbar.lua:632-633</code>; <code>modules/game_rewardwall/game_rewardwall.lua:774</code>; <code>modules/gamelib/specialconditions.lua:85</code></td>
+<td>Lê 1 byte, como o oficial (<code>pacotes 1540\servidor_para_cliente\outros\0xA9_RESTINGAREASTATE.txt</code>). O Lua testa <code>zone == 1</code>; o oficial lê <code>bool</code>, então um valor diferente de 0 e 1 daria resultado diferente (mesmo caso do N-1 da área 10; o Canary só manda 0 ou 1). O C++ ainda passa <code>state = 0</code> e <code>message = ""</code> fixos ao Lua, restos do formato antigo (L-2).</td>
+</tr>
+<tr>
+<td>0x8C LOOK (c→s): posição, <code>u16</code>, <code>u8</code></td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:513-521</code></td>
+<td>O <code>.txt</code> oficial (<code>cliente_para_servidor\outros\0x8C_LOOK.txt</code>, função <code>140684860</code>) mostra só <code>u16</code> e <code>u8</code> porque a posição é gravada por uma função auxiliar. É a mesma função do 0x9D GETTEXTFORREPORT, que o OTClient já monta igual (<code>protocolgamesend.cpp:523</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Os outros opcodes que a busca pelo nome não achou nos documentos estão cobertos por faixa: 0x66 a 0x68 (área 02,
+"0x65-0x68"), 0x6F a 0x72 e 0x7C a 0x7F s→c (áreas 04 e 05), 0x8C a 0x95 s→c (área 02, linha 49), 0xBE/0xBF
+(02), 0xD2 a 0xD4 (05), 0xDE (10), os GO<em>/ROTATE</em> (02 e 11), 0x77 a 0x80, 0x82 a 0x95 e 0x97 a 0x9E c→s (04 e
+05), 0xA3 a 0xAC (05 e 11), 0xAE a 0xBA (08), 0xCC (04), 0xDA a 0xDF (05 e 10), 0xE3 e 0xE5 (08).</p>
+<h2 id="3-cobertura-das-telas-e-componentes-sem-área">3. Cobertura das telas e componentes sem área</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ButtonHighlightAnimation.qml</code> no <code>StoreButton.qml:32-36</code> (Store) e no <code>VocationSelectionPopup.qml:450-455</code></td>
+<td>falta</td>
+<td><code>modules/game_mainpanel/mainpanel.lua:400-407</code> (só os selos New/Sale do 0x19)</td>
+<td>O botão da Store pisca 3 vezes, com 5 s de pausa, quando <code>storeButtonController.highlighted</code> está ligado. Os quadros vêm do provedor <code>image://store-button-animation/0..9</code>. Não há nada parecido no OTClient (nenhuma ocorrência de <code>store-button-animation</code>). Falta descobrir o gatilho do <code>highlighted</code> e onde ficam os quadros no <code>.rcc</code> (L-1).</td>
+</tr>
+<tr>
+<td><code>CharacterCombatStatBlock.qml</code> (Skills <code>skillswidget.qml:110-152</code>; Cyclopedia <code>CharacterInfoDialog.qml:477-513</code>)</td>
+<td>parcial</td>
+<td><code>modules/game_skills/skills.lua:32-36, 206, 1448-1454</code></td>
+<td>O OTClient mostra o total de cada valor de combate. O oficial mostra também as linhas de origem: <code>charinfo_statblock_from</code>, <code>_against</code> e <code>_for</code> ("+x% de ..."), com <code>alwaysShowSources</code>. Nenhuma ocorrência de origem ou de <code>statblock</code> em <code>modules/</code>. Falta conferir se o pacote (0xA1 ou 0xDA tipo de combate) já traz as origens (L-3).</td>
+</tr>
+<tr>
+<td>Escape na tela de login (<code>gamewindow.qml:140-143</code> e <code>:93-99</code>, <code>clearLoginMask</code>)</td>
+<td>falta</td>
+<td><code>modules/client_entergame/entergame.otui:14</code> (só <code>@onEnter</code>)</td>
+<td>No oficial, Escape apaga a senha, e o e-mail também quando "lembrar e-mail" está desligado. O OTClient não trata Escape nessa tela (L-4).</td>
+</tr>
+<tr>
+<td>Calendário do painel de login (<code>gamewindow.qml:814-880</code>: <code>TibiaCalendarDayCaption</code> e <code>TibiaCalendarDay</code> com eventos atuais e próximos, mais o <code>TibiaBreathingHighlight</code> de <code>newEventToday</code>)</td>
+<td>parcial</td>
+<td><code>modules/client_bottommenu/bottommenu.lua:42-60, 418-452</code></td>
+<td>Atuais e próximos existem (<code>activeScheduleEvent:setDay({ today = true ... })</code>). Não há destaque pulsante quando um evento começa hoje: nenhuma ocorrência de <code>breath</code>/<code>newEventToday</code> (L-5). A área 01 marcou a barra inferior como parcial só pela dica.</td>
+</tr>
+<tr>
+<td><code>TutorialWorldmapCombat.qml</code>, <code>TutorialWorldmapLoot.qml</code>, <code>TutorialMouseCursorAnimation.qml</code>, <code>TutorialOverlayMouseFilterTemplate.qml</code>, <code>TutorialOverlayMouseTrailAnimation.qml</code></td>
+<td>falta (já contado)</td>
+<td>inexistente em <code>modules/game_tutorial</code></td>
+<td>São as peças das páginas animadas e dos overlays que a área 14 já registrou (14-21 e 14-22). Nada novo a abrir.</td>
+</tr>
+<tr>
+<td>Presets de outfit: <code>OutfitPresetSelection.qml</code>, <code>OutfitPreviewPanel.qml</code>, <code>OutfitDialogLayout.qml</code></td>
+<td>completo</td>
+<td><code>modules/game_outfit/outfit.lua:1, 13, 19, 26, 437-460</code>; <code>outfitwindow.otui:1, 69, 144, 161</code></td>
+<td>Salvar, renomear, apagar e aplicar preset, célula escura para preset com peça que o jogador não tem (<code>outfit_preset_outfits_unavailable_tooltip</code>). A área 03 não citou os presets. O <code>OutfitPreviewPanel</code> também é usado pelo <code>ConfigureCreaturePodiumDialog</code>, que falta (áreas 02 e 03). Sem teste em jogo (verificar).</td>
+</tr>
+<tr>
+<td>Estilos da barra de status: <code>StatusBarHealthMana*.qml</code> (Large, Default, Compact, Parallel, Sides), <code>StatusBarLeft/Right.qml</code>, <code>StatusBarSkill*.qml</code>, <code>TibiaProgressBarDoubleBars.qml</code></td>
+<td>completo</td>
+<td><code>modules/game_interface/widgets/statsbar.lua:20-69, 177, 242-291</code>; <code>modules/game_interface/widgets/verticalstatsbar.lua</code></td>
+<td>Os 4 estilos do <code>StatusBar.qml:81-132</code> existem, com as mesmas alturas por estilo, e a versão lateral existe. A área 03 deixou como "verificar" e mandou ver os documentos de HUD (<code>docs/funcionalidades/hud/analise.md</code>).</td>
+</tr>
+<tr>
+<td><code>OptionsPageActionBarsShowHideSection.qml</code> (usado em Action Bars e em Basic)</td>
+<td>completo</td>
+<td><code>modules/client_options/data_options.lua:955-969, 1027</code>; <code>modules/client_options/styles/interface/actionbars.otui</code></td>
+<td>"All" mais as barras 1 a 3 de baixo, da esquerda e da direita. Conferir em jogo o estado <code>Disabled</code> das caixas de cada barra quando "All" está desmarcado (<code>OptionsPageActionBarsShowHideSection.qml:33</code>).</td>
+</tr>
+<tr>
+<td><code>GenericEnterTextDialog.qml</code> (pedido de texto aberto pelo C++, com <code>intOnly</code>, <code>maxInputLength</code> e <code>dialogWidth</code>)</td>
+<td>completo por equivalente</td>
+<td><code>modules/corelib/ui/uiinputbox.lua:133-145</code> (<code>displayTextInputBox</code>, <code>displayNumberInputBox</code>, <code>displayInputBox</code>)</td>
+<td>O oficial não abre esse diálogo por QML; quem chama é o motor. O OTClient tem o equivalente genérico. Falta conferir o visual contra o QML (94 linhas).</td>
+</tr>
+<tr>
+<td><code>TibiaProgressBarSegmented.qml</code> (Weapon Proficiency) e <code>TibiaProgressBarOrangeToGreen.qml</code> (Roda do Destino)</td>
+<td>completo</td>
+<td><code>modules/game_proficiency/proficiency.lua:1750-1775, 1854</code>; <code>modules/game_wheel/classes/wheelclass.lua:845</code>; <code>data/styles/components/progressbar.otui</code></td>
+<td>Imagens oficiais <code>progressbar-green-large</code> e <code>progressbar-orange-large</code> em <code>data/images/bars/</code>.</td>
+</tr>
+<tr>
+<td><code>TibiaUnjustifiedPointsProgressBar.qml</code> e <code>TibiaUnjustifiedPointsSkull.qml</code></td>
+<td>completo</td>
+<td><code>modules/corelib/ui/uitibiaunjustifiedpoints.lua</code>; <code>data/styles/components/unjustifiedpoints.otui</code>; <code>data/images/ui/unjustified-points-*</code></td>
+<td>Mesmas texturas verde, amarela e vermelha e o mesmo "dent" da caveira.</td>
+</tr>
+<tr>
+<td><code>TibiaScrollBarHandle.qml</code>, <code>TibiaTiledImage.qml</code>, <code>Optimized1PixelBorderImage.qml</code>, <code>TibiaDirectionContainer.qml</code>, <code>TibiaTableViewRowDelegate.qml</code>, <code>TibiaCachedOutlineTextBase.qml</code>, <code>TibiaFrame4Pic.qml</code>, <code>TibiaFrame1PixelDownWithGuiHelp.qml</code></td>
+<td>completo por equivalente</td>
+<td><code>data/styles/components/scrollbar.otui</code>; <code>data/styles/components/frame.otui:10-210</code></td>
+<td>São peças internas. O motor do OTClient já tem o equivalente (imagem repetida, <code>image-border</code>, texto com contorno). As molduras e os painéis com título foram conferidos na área 15 (linhas 54 e 56).</td>
+</tr>
+<tr>
+<td><code>InfoBannerAnimation.qml</code></td>
+<td>completo</td>
+<td><code>modules/game_notifications/controllers/infobanner.lua</code></td>
+<td>A área 14 (linha 68) diz que tempos e animação estão iguais; as falhas são só de textos e tipos (14-14, 14-15).</td>
+</tr>
+<tr>
+<td><code>ImpactView.qml</code></td>
+<td>parcial (já contado)</td>
+<td><code>modules/game_analyser/styles/impact.otui</code></td>
+<td>Peça do ImpactWidget; depende do 0xCC tipo 1 (área 13, 13-1).</td>
+</tr>
+<tr>
+<td><code>InspectPlayerLayout.qml</code></td>
+<td>parcial (já contado)</td>
+<td><code>modules/game_inspect/</code></td>
+<td>Peça do InspectPlayerDialog e da Cyclopedia; ver 03-17 (tamanho e rótulos) e "só o próprio personagem".</td>
+</tr>
+<tr>
+<td><code>CharacterTradeItemPicker</code>, <code>CharacterTradeHighlightPicker</code>, <code>CharacterTradeAuctionEndDateTimePicker</code>, <code>CharacterTradeCharacterOverview</code>, <code>CharacterTradeNotifications</code>, <code>CharacterTradeHintText</code>, <code>CharacterTradeEnums</code></td>
+<td>completo</td>
+<td><code>modules/game_charactertrade/charactertrade.lua:6, 15-21, 37-44, 97-192</code></td>
+<td>A área 07 (linha 78) cobriu como "CharacterTradeDialog e auxiliares": parcial, só testado offline. Destaques (máximo 5), condições, textos de ajuda e fim do leilão existem.</td>
+</tr>
+<tr>
+<td><code>TibiaWhiteBlacklistTableView.qml</code> (setas para cima e para baixo, <code>:135-143</code>)</td>
+<td>verificar</td>
+<td><code>modules/game_console/communicationwindow.otui</code></td>
+<td>A área 05 deu a janela como completa. Não conferi se as setas movem a seleção na lista.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Peças que só pareciam lacunas, mas estão cobertas:</p>
+<ul>
+<li><code>spelllistwidget.qml</code> é o mesmo arquivo que <code>SpellListSidebarWidget.qml</code> (263 linhas, iguais), auditado na área 12.</li>
+<li><code>DeliveryTask*</code>, <code>MonsterKillTask*</code>, <code>WeeklyTasks*Panel</code>, <code>BountyTask*</code>, <code>PreferredMonsterSlot*</code> e
+  <code>TaskRingPanelSection</code> entram em "BountyTask* / PreferredList / WeeklyTask*" e "TaskRingPanel" da área 10.</li>
+<li><code>BossSlotNotActive</code>, <code>ConfiguredBossSlot</code>, <code>SelectBossView</code>, <code>BossTrackingWidget</code>, <code>BosstiaryUnlockProgress</code>,
+  <code>CreatureUnlockProgress</code>, <code>MonsterSelectionPanel</code>, <code>SoulSealsDialog</code>, <code>HighscoreColumnContent</code>,
+  <code>TibiaHouseActionButton</code>, <code>MagicalArchive*</code>, <code>MinimapPanel</code>, <code>MinimapMarker</code>, <code>TibiaMinimapRose</code>,
+  <code>TibiaMapLayersSlider</code> e <code>EditMinimapMarkerDialog</code> estão na lista da área 08. O documento 08 fala deles em
+  grupos ("Boss Slots", "Minimap") e não por nome de arquivo.</li>
+<li><code>SkillWheelCorner</code>, <code>SkillWheelTileInformation</code>, <code>SkillWheelLargePerkInformation</code>,
+  <code>ExaltationForgeConversionPanel</code>, <code>ExaltationForgeTransferPage</code>, <code>WeaponProficiencyReshapeDialog</code> e
+  <code>WeaponProficiencyShapeOptionsDialog</code> estão na área 09; <code>ActionBarMultiActionExpandable</code> e
+  <code>HorizontalActionBarContainer</code> na 12; <code>OptionsPageBattleSounds</code> e <code>OptionsPageUISounds</code> na 13; <code>TutorialEnums</code>
+  na 14; os componentes <code>Tibia*</code> de base na 15; <code>OutfitAppearanceInstanceRenderer</code> e
+  <code>RaceAppearanceInstanceRenderer</code> na 02.</li>
+</ul>
+<h2 id="4-comportamentos-do-oficial-sem-tela-nem-pacote-próprio">4. Comportamentos do oficial sem tela nem pacote próprio</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Comportamento (evidência no QML)</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tab e Shift+Tab trocam de aba, com som de botão (<code>TibiaDialogTabBar.qml:56-73</code>), desligados quando a página precisa do Tab (<code>needsTabNavigation</code>)</td>
+<td>completo</td>
+<td><code>modules/corelib/ui/uidialogtabbar.lua:126</code>; usado em <code>game_cyclopedia</code>, <code>game_forge</code>, <code>game_social</code>, <code>game_taskboard</code>, <code>game_wheel</code></td>
+<td>O oficial usa a barra em 7 janelas. As outras duas, <code>NewsDialog</code> e <code>OutfitMemorialDialog</code>, não existem no OTClient (áreas 14 e 03). Conferir o som e o caso <code>needsTabNavigation</code> (campos de texto da Casa, <code>game_cyclopedia/tab/house/house.lua:1038</code>).</td>
+</tr>
+<tr>
+<td>Enter e Escape padrão em todo <code>TibiaDialog</code> (<code>TibiaDialog.qml:246-250</code>: <code>defaultReturnAction</code>, <code>defaultCancelAction</code>)</td>
+<td>verificar</td>
+<td><code>@onEnter</code> e <code>@onEscape</code> janela a janela (exemplo: <code>client_entergame/characterlist.otui:105-106</code>)</td>
+<td>O oficial dá isso a todo diálogo pela base. No OTClient depende de cada <code>.otui</code>. Falta uma varredura das janelas sem <code>@onEscape</code> (L-6).</td>
+</tr>
+<tr>
+<td>Escape na máscara de login (<code>gamewindow.qml:140-143</code>)</td>
+<td>falta</td>
+<td><code>client_entergame/entergame.otui:14</code></td>
+<td>Ver L-4.</td>
+</tr>
+<tr>
+<td>Setas esquerda e direita mudam o valor do slider (<code>TibiaSlider.qml:76-81</code>)</td>
+<td>verificar</td>
+<td><code>modules/corelib/ui/uiscrollbar.lua</code></td>
+<td>Não achei tratamento de teclas na barra; conferir se o slider de volume e os das Opções respondem às setas.</td>
+</tr>
+<tr>
+<td>Destaque pulsante do botão da Store (<code>StoreButton.qml:32-36</code>)</td>
+<td>falta</td>
+<td>—</td>
+<td>Ver L-1.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-achados">5. Achados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L-1</td>
+<td>falta</td>
+<td>Botão da Store sem a animação de destaque (3 piscadas, pausa de 5 s, quadros <code>store-button-animation/0..9</code>) <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\StoreButton.qml:7-8, 32-36</code>; <code>qml\ButtonHighlightAnimation.qml:7-50</code></td>
+<td><code>modules/game_mainpanel/mainpanel.lua:400-407</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>talvez (gatilho do <code>highlighted</code>)</td>
+</tr>
+<tr>
+<td>L-3</td>
+<td>falta (verificar pacote)</td>
+<td>Valores de combate sem as linhas de origem ("from", "against", "for") <strong>[Fase 2: adiado]</strong> <strong>[Fase 3: adiado]</strong></td>
+<td><code>qml\CharacterCombatStatBlock.qml:16-19, 60-88</code>; <code>qml\skillswidget.qml:110-152</code>; <code>qml\CharacterInfoDialog.qml:477-513</code></td>
+<td><code>modules/game_skills/skills.lua:32-36, 206, 1448-1454</code></td>
+<td>média</td>
+<td>M</td>
+<td>talvez</td>
+</tr>
+<tr>
+<td>L-4</td>
+<td>falta</td>
+<td>Escape na tela de login não limpa a senha nem o e-mail <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\gamewindow.qml:93-99, 140-143</code></td>
+<td><code>modules/client_entergame/entergame.otui:14</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>L-5</td>
+<td>falta</td>
+<td>Calendário do login sem o destaque pulsante de "evento novo hoje" <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\gamewindow.qml:877-879</code> (<code>TibiaBreathingHighlight</code>, <code>newEventToday</code>)</td>
+<td><code>modules/client_bottommenu/bottommenu.lua:42-60</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>L-6</td>
+<td>verificar</td>
+<td>Enter e Escape padrão não garantidos em todas as janelas</td>
+<td><code>qml\TibiaDialog.qml:246-250</code></td>
+<td><code>.otui</code> dos módulos, janela a janela</td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>L-2</td>
+<td>melhoria</td>
+<td>0xA9: o C++ passa <code>state = 0</code> e <code>message = ""</code> fixos ao Lua, e o Lua testa <code>== 1</code> em vez de <code>!= 0</code></td>
+<td><code>servidor_para_cliente\outros\0xA9_RESTINGAREASTATE.txt</code> (<code>bool</code>)</td>
+<td><code>src/client/protocolgameparse.cpp:5041-5049</code>; <code>modules/game_healthcircle/statusiconbar.lua:632-633</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>L-7</td>
+<td>verificar</td>
+<td>Setas do teclado no slider e na tabela de White/Blacklist</td>
+<td><code>qml\TibiaSlider.qml:76-81</code>; <code>qml\TibiaWhiteBlacklistTableView.qml:135-143</code></td>
+<td><code>modules/corelib/ui/uiscrollbar.lua</code>; <code>modules/game_console/communicationwindow.otui</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>L-8</td>
+<td>teste pendente</td>
+<td>Presets de outfit, seção Mostrar/Ocultar barras de ação e <code>GenericEnterTextDialog</code> existem, mas nenhuma área os conferiu nem testou</td>
+<td><code>qml\OutfitPresetSelection.qml</code>; <code>qml\OptionsPageActionBarsShowHideSection.qml:33</code>; <code>qml\GenericEnterTextDialog.qml:16-58</code></td>
+<td><code>modules/game_outfit/outfit.lua:437-460</code>; <code>modules/client_options/data_options.lua:955-1027</code>; <code>modules/corelib/ui/uiinputbox.lua:133-145</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-ordem-sugerida">6. Ordem sugerida</h2>
+<ol>
+<li>L-4 e L-2: pequenos, só Lua e uma limpeza de C++.</li>
+<li>L-3: primeiro conferir no decompilado se o 0xA1 ou o 0xDA traz as origens; depois montar as linhas nas
+   Skills e na Cyclopedia.</li>
+<li>L-1 e L-5: achar os quadros da animação no <code>graphics_resources.rcc</code> (nunca recortar de print) e o gatilho do
+   <code>highlighted</code>; o pulso do calendário pode reaproveitar o <code>TibiaBreathingHighlight</code> do design system
+   (área 15).</li>
+<li>L-6, L-7 e L-8: varredura de teclas por janela e um teste offline de presets e da seção Mostrar/Ocultar.</li>
+</ol></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/17-lacunas.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

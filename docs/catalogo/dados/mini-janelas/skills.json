@@ -39,6 +39,10 @@
     {
       "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
       "papel": "Suíte offline `minijanelas`"
+    },
+    {
+      "caminho": "tests/lua/fase4_jogador_status/zz_lua_tests.lua",
+      "papel": "Suíte offline `fase4_jogador_status` (Fase 4)"
     }
   ],
   "controles": [
@@ -63,8 +67,8 @@
     {
       "id": "XP Boost",
       "componente": "TibiaIconButton (button-store-storexp-up/down)",
-      "texto": "",
-      "regra": "No separador de 16 px; abre a Store no XP Boost. Quando aparece é decidido em C++ (`ASSUMED(15.40)`: o `bool` de compra do `0xA0`)."
+      "texto": "Increase your experience gain with a temporary XP Boost!",
+      "regra": "TibiaIconButton 78x14 com `button-store-storexp-up/down` (rcc, iguais a `/images/ui/`), centrado num separador de 16 px (`SkillWidgetEntry.qml` l.184-208, Fase 4 2026-12-18); abre a Store no XP Boost. Quando aparece é decidido em C++ (`ASSUMED(15.40)`: o `bool` de compra do `0xA0`)."
     },
     {
       "id": "Offence / Defence / Misc",
@@ -76,7 +80,10 @@
   "regras": [
     "Stamina: acima de 40 h +50% XP só Premium; abaixo de 14 h 50% XP e sem loot (textos do `.qm` 15.40).",
     "Low level bonus até o nível 50 (`xp_gain_lowlevel_tooltip`, 15.40).",
-    "Offence/Defence/Misc foram criadas na 14.10 (Fandom) e estão no QML 15.40."
+    "Offence/Defence/Misc foram criadas na 14.10 (Fandom) e estão no QML 15.40.",
+    "Tooltip da stamina (Fase 4, 2026-12-18): `stamina_left_premium_tooltip` acima de 40 h (para toda conta: o texto diz \"Premium only\"), `stamina_left_malus_tooltip` de 14 h para baixo, `stamina_left_tooltip` no resto; o %1 é `time_hours_and_minutes`. Limites `ASSUMED(15.40)`, iguais aos das cores da barra.",
+    "Tooltip do XP Gain Rate (Fase 4, 2026-12-18): `xp_gain_default_tooltip` + uma linha por modificador ativo, na ordem do `.qm`: `xp_gain_lowlevel_tooltip`, `xp_gain_storeboost_running_tooltip`, `xp_gain_hunting_bonus_tooltip` (fator > 100) ou `xp_gain_hunting_malus_tooltip` (fator < 100). Valor do XP Gain Rate nas cores ModifierZero/Positive/Negative/Dialog (`UISkillEntry.COLORS`).",
+    "Quando um valor muda, a legenda esmaece de `#F7F7F7` a `#C0C0C0` em 1500 ms, 5 voltas (`SkillWidgetEntry.qml` l.92-98; Fase 5, 2026-12-18)."
   ],
   "rede": [
     {
@@ -220,7 +227,7 @@
           "origem": "assumido"
         }
       ],
-      "nota": "Os 3 `u16` finais não são lidos pelo OTClient nem enviados pelo Canary: os dois combinam entre si, mas diferem do oficial (mudar juntos).",
+      "nota": "Os 3 `u16` finais não são lidos pelo OTClient nem enviados pelo Canary: os dois combinam entre si, mas diferem do oficial (mudar juntos). Fase 1 da auditoria (2026-12-17, offline): o cliente deixou de zerar a capacidade total a cada 0xA0 (ela vem do 0xA1). Os 3 `u16` finais seguem adiados: dependem do Canary.",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parsePlayerStats"
@@ -352,14 +359,14 @@
   ],
   "diferencas": [
     "Legendas em Verdana Bold 11 (fonte do resto do cliente); o padding 5/8/5/10 e o spacing 1 do QML ainda não foram conferidos com print; sem lenshelp. `TibiaCombatStatBlock` (blocos de Offence/Defence Stats) ainda não feito: as linhas desses blocos usam o mesmo `TibiaSkillEntry`.",
-    "Cores do XP Gain Rate (`#ff4a4a/#00cc00/#ff9429`) ainda fora dos tokens.",
-    "Botão XP Boost com `button-storexp-noborder-idle`/`button-storexp-pressed` em vez de `button-store-storexp-up/down`.",
-    "Tooltips de stamina, offline training, comida e XP Gain Rate com textos próprios; faltam Daily Reward e Anniversary Calendar (dependem dos 3 `u16` do `0xA0`).",
+    "Tooltips de offline training e comida com textos próprios. Do XP Gain Rate faltam as linhas do Daily Reward (`xp_gain_dailyrewardboost_*`), do XP Boost pausado (`xp_gain_storeboost_paused_tooltip`) e do Calendário (`xp_gain_reward_month_tooltip`): dependem dos 3 `u16` do `0xA0`, ainda sem leitura.",
     "Desde 2026-12-14 a lista `u8 n x {u8 elemento, s16}` do `0xA1` é lida e aparece no tooltip do Magic Level (\"Additional magic level modifiers:\" + \"<elemento> magic level +N\"); o Canary manda o nível especializado por elemento. Os 3 `u16` finais do `0xA0` seguem sem leitura (`ASSUMED(15.40)`: boost do Daily Reward, tempo dele e bônus do Calendário)."
   ],
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
-    "Suíte offline `minijanelas` (2026-12-13): `TibiaSkillEntry` e variantes nas linhas (Hit Points, Level, Sword, Fire), legenda em #C0C0C0, valor #44AD25 acima da base e #FF9854 abaixo, recuo 10 das sublinhas do Critical Hit, folga 14 antes do ícone de resistência, piscar da legenda ao mudar o valor, clique liga e desliga a barra. Captura antes/depois comparada com zoom."
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaSkillEntry` e variantes nas linhas (Hit Points, Level, Sword, Fire), legenda em #C0C0C0, valor #44AD25 acima da base e #FF9854 abaixo, recuo 10 das sublinhas do Critical Hit, folga 14 antes do ícone de resistência, piscar da legenda ao mudar o valor, clique liga e desliga a barra. Captura antes/depois comparada com zoom.",
+    "Suíte offline `fase4_jogador_status` (2026-12-18, Fase 4): textos dos tooltips de stamina (normal, acima de 40 h, abaixo de 14 h) e do XP Gain Rate, cores do valor do XP Gain Rate, botão XP Boost (TibiaIconButton, imagens up/down, dica, 78x14).",
+    "Suíte offline `fase5_assumed_entrada_interface` (2026-12-18, exe novo, 9 casos sem falha): cores de cada quadro do esmaecimento. Não testada em jogo."
   ],
   "docs": [
     {
@@ -369,6 +376,10 @@
     {
       "caminho": "docs/funcionalidades/mini-janelas/analise.md",
       "assunto": "resumo das mini janelas, protocolo e etapas"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: Fase 5 (otimizações, limpeza e traduções)"
     }
   ],
   "capturas": [
@@ -385,7 +396,7 @@
           460
         ]
       },
-      "data": "2026-12-14"
+      "data": "2026-12-18"
     }
   ]
 }

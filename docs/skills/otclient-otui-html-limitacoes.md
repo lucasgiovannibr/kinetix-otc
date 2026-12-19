@@ -22,7 +22,15 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   quatro chaves separadas. Vale para `margin`, `border-width` e outros atalhos.
 - Variável `$nome` só vale como valor inteiro (`padding: $textfield-padding`); `padding: $a $b` não é resolvido.
 - Variável `$nome` também não é resolvida em propriedade `&` (`&lineColor: $token` vira Lua e dá erro de sintaxe).
-  Usar propriedade comum (`line-color: $token`) e ler em `onStyleApply` (modelo: `UITibiaGraph`).
+  Usar propriedade comum (`line-color: $token`) e ler em `onStyleApply` (modelo: `UITibiaGraph`). Token que só o Lua
+  precisa: estilo "só dados", nunca criado, lido com `g_ui.getStyle('Nome')['chave']` (modelos: `TibiaTooltip`,
+  `TibiaScrollBarStep`, `TibiaDialogLimits`).
+- Ordem de carga dos componentes: `data/styles/components/*.otui` carrega em ordem alfabética, antes de `data/styles/*`.
+  Um componente só herda de outro que já carregou (`contextmenu.otui` não pode herdar `TibiaText` de `text.otui`):
+  estilo que precisa disso vai para um arquivo de `data/styles/` (ex.: `TibiaContextMenuShortcut` em `20-popupmenus.otui`).
+- `text-elide: true` (motor, 2026-12-18) corta pela largura em pixels; `getTextSize()` continua medindo o texto inteiro
+  (sondas de medida não quebram). Não liga com `text-wrap` nem `text-auto-resize`; precisa do `otclient.exe` novo.
+- Widget `phantom` não recebe hover: tooltip (inclusive o do texto cortado) não aparece nele.
 - `widget.onDestroy = funcao` (ou `onStyleApply` etc.) **esconde** o método de mesmo nome da classe, como
   `UIWindow:onDestroy`. Para manter os dois: `connect(widget, { onDestroy = funcao })`.
 - Callbacks escritos no `.otui` (`@onClick:`, `@onKeyPress:`, `@onTextChange:` etc.) viram
@@ -50,7 +58,10 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   `tabela[widget]` não acha). Guardar por uma chave própria (`self.areaKey = {}`), como em `uiobjectdroparea.lua`.
   Em tabela fraca (`__mode = 'k'`) é pior: percorrê-la **fecha o cliente**. Lista comum, tirando no `onDestroy`.
 - **Âncora em vizinho come 1 px**: `anchors.top: x.bottom` (ou `left: x.right`, `bottom: x.top`) encosta no último pixel do
-  vizinho, por cima dele. Para ficar colado a margem é 1, e para N px do QML é N+1.
+  vizinho, por cima dele. Para ficar colado a margem é 1, e para N px do QML é N+1 (barra de cooldown: 3 px do QML =
+  `margin-left: 4`; seletor de analisadores: 2 px = `margin-top: 3`). Teste mede a posição, não `getMarginLeft()`.
+- Estilo de nível zero inserido no meio do bloco de outro estilo leva para si as linhas seguintes (estados `$on`,
+  filhos): pôr o estilo novo só depois do fim do bloco anterior (caso `TibiaTableCellWarning`, Fase 4).
 - `setRotation` só gira o desenho; o clique continua no retângulo sem giro. O descarte do que está fora da tela também
   usa o retângulo sem giro: um filho de widget girado some se o retângulo original dele cair fora do painel (era o
   defeito da mana baixa nas barras laterais). Para barras, usar a imagem `-vertical` sem girar.
@@ -82,6 +93,18 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 
 - Texto e ícone lado a lado não são re-alinhados quando o valor muda.
 - A cor herdada do CSS sobrescreve `*color` ligado no HTML.
+- `html.css` (2026-12-18) segue o design system: texto `$text-dialog` (não mais branco), `button` com `padding: 5 5`
+  (o texto escrito entre as tags vira um nó de texto filho, sempre no alto do botão: os 5 px de cima o põem no meio dos
+  20; texto próprio por `*text`/`text=` é centrado pelo `--text-align`; com `padding: 0` só use texto próprio), mínimo 43x20 e sem mudar de padding ao apertar, `input` de 16 px, desativado em `$text-disabled` sem opacidade, link
+  na cor e na fonte do texto (`$font-default`; o sublinhado do oficial está pendente: não há `Verdana Bold-11px`
+  sublinhada em `data/fonts`), `checkbox`/`radio` de 12x12 (o radio com a imagem redonda). Tela que dependia do branco
+  ou do botão maior escreve a sua regra.
+- `UIItem` e `UIMinimap` usam a cor do widget como tinta: o `html.css` os deixa em `color: white` (com o
+  `$text-dialog` herdado do `*`, o item saía a 75% do brilho). O `button` usa `$button-text` (branco do `TibiaButton`), e
+  `.npc-button`/abas de tamanho próprio zeram o `min-width`/`min-height` de 43x20.
+- `overflow: scroll` numa caixa com moldura por imagem (`--image-source: 1pixel-down-frame`) põe a barra de rolagem
+  sobre a borda: manter `--border-width: 1` transparente junto com a imagem (reserva o pixel) ou a moldura num
+  contêiner por fora com `padding: 1` (modal do servidor, NPC trade, Compendium; Fase 4). Ampliar os 4 cantos.
 - Componente usado como tag (`<TibiaButton>`, `<TibiaCurrencyView>`) mantém padding e tamanho do estilo OTUI, é
   `inline-block` (margem de cima e de baixo contam) e seus filhos próprios ficam fora do fluxo da página (motor,
   2026-12-13). Margem entre blocos e componentes funciona; duas margens que se tocam ficam com a maior. Em `span`,

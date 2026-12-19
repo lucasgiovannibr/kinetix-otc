@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html" aria-current="page">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-containers-inventário-stash-locker-depot-search-e-quick-loot">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</h1>
+<p>Este documento é só análise: nenhum código foi alterado. A conferência foi feita lendo o código do OTClient, os pacotes oficiais extraídos (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>), o QML oficial (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>) e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>), que serviu só de pista. Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Coluna Loot usa a ação 2 e a Obtain a 6; nomes de <code>container[2]</code>/<code>[3]</code> destrocados e <code>onItemChosen</code> grava na coluna certa. O sentido das ações 2/6 é <code>ASSUMED(15.40)</code> (Canary <code>parseLootContainer</code>; o client.exe só confirma que 0 e 4 levam posição).</td>
+</tr>
+<tr>
+<td>04-2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xF3 = u8 n + n × {u16 item, u8 data} (data = subType, <code>ASSUMED(15.40)</code>); o u8 sai mesmo com lista vazia. Ainda sem chamador e sem a tela do 0xF4.</td>
+</tr>
+<tr>
+<td>04-7</td>
+<td>parcial</td>
+<td>A variante 2 manda só o u8. Nas variantes 0 e 1 a posição continua: o oficial não a grava, mas o Canary lê <code>getPosition</code> (adiado: depende do Canary, Fase 3).</td>
+</tr>
+<tr>
+<td>04-27</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td><code>readPackedCount1500</code> soma <code>(b1 &amp; 0x3F) &lt;&lt; 24</code> no ramo de 4 bytes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04-5</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Manage Containers do Quick Loot com Quivers (25) e "Weapons: Fist" (27); cores das linhas voltaram a alternar.</td>
+</tr>
+<tr>
+<td>04-6</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Opção "Loot" (0x8F variante 0) para item dentro de corpo e para corpo no mapa, antes de "Loot corpse" (<code>ASSUMED(15.40)</code> onde aparece).</td>
+</tr>
+<tr>
+<td>04-17</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Aviso "Capacity exceeded" (<code>CapacityWarningTooltip</code>, texto 1 e texto 2 do <code>client.en.qm</code>, no máximo a cada 2 minutos). Gatilho <code>ASSUMED(15.40)</code>: capacidade livre em 0 ou mensagem "too heavy". Só local.</td>
+</tr>
+<tr>
+<td>04-18</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>updateSlotMarker</code> de <code>containers.lua</code> ficou público e o inventário o usa: o slot mostra o marcador de Loot/Obtain como os containers.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04-1</td>
+<td>refutado</td>
+<td>No oficial (<code>decompilado/funcoes/140687160.c</code>) a ação 3 do 0x90 grava o u8 da ação e vai direto ao bool (<code>goto LAB_14068728d</code>), sem a categoria; o <code>.txt</code> não mostra o salto. O cliente (<code>sendManageContainer</code>) e o Canary (<code>parseLootContainer</code>) já fazem assim. Nada a mudar.</td>
+</tr>
+<tr>
+<td>04-7</td>
+<td>refutado</td>
+<td>Posição nas variantes 0 e 1 do 0x8F: o oficial grava a posição (<code>140686d00.c</code>, pelo objeto em <code>param_1+8</code>, vfunc +0x10, <code>TWorldMapCoordinate</code>, como no 0x90 e no 0xE6); a transcrição do <code>.txt</code> não a mostra. Cliente e Canary (<code>parseQuickLoot</code> com <code>getPosition</code>) já batem com o oficial.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04-8</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Limpar a lista pede confirmação (<code>managecontainer_confirm_clear_*</code>, Ok/Cancel); dicas oficiais; cada X ligado pela coluna que tem container; linhas <code>QuickLootRow &lt; TibiaListRow</code>; X desativado com <code>TibiaDisabledOverlay</code> (saiu a imagem não oficial <code>remove-disabled.png</code>); textos do menu do item.</td>
+</tr>
+<tr>
+<td>04-12</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Categoria 17 = "Weapons: Axes"; as outras conferidas com <code>market_category_*</code>.</td>
+</tr>
+<tr>
+<td>04-16</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Janela de quantidade pelo <code>SelectObjectAmountDialog.qml</code>: Left/Right 1 (Shift x10, Ctrl x100), PageUp/PageDown 10, dígitos em 500 ms; texto <code>selectamount_set_desired_number</code> por modo (move, stow, retrieve) em <code>TibiaText</code> com quebra em 169 px; Stow abre como "Stow Items".</td>
+</tr>
+<tr>
+<td>04-19</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Botão do Store inbox com <code>button-store-inbox-up/-down</code> do rcc (34 x 12) e a dica "Open the Store inbox".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04-21</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>O timer de 30 ms nasce no primeiro container aberto e morre com o último, no fim do jogo e no <code>terminate</code>. Sem arraste, cada passo só faz uma chamada e volta.</td>
+</tr>
+<tr>
+<td>04-20</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>connect(Game, ...)</code> trocado por um <code>onGameEnd</code> ligado ao <code>g_game</code>; recarregar o módulo refaz as janelas abertas.</td>
+</tr>
+<tr>
+<td>04-10</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>O <code>0xC0</code> só redesenha (<code>QuickLoot.applyFilterUi</code>): não reenvia <code>0x91</code> nem, ao marcar a caixa de fallback, <code>0x90</code>. No fim do jogo a janela fecha (antes era <code>toggle</code>), com a confirmação de limpar e a escolha de alvo.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>O lado C++ está quase todo alinhado ao 15.40. Os 16 pacotes servidor→cliente da área são lidos na ordem e com os tipos do oficial, entre eles o 0x6E (máscara de bits do container e os campos finais), o 0x94 e o 0x99 (tier condicional) e o 0xC0. Dos pacotes cliente→servidor, só três têm bytes diferentes do oficial:</p>
+<ul>
+<li>0x90 ação 3 sem o byte de categoria;</li>
+<li>0x8F variante 2 com a posição a mais;</li>
+<li>0xF3 com o layout errado.</li>
+</ul>
+<p>O 0xF5 também tem um erro: perde os bits altos de quantidades muito grandes.</p>
+<p>O que mais falta está no Lua. O pior defeito é no Quick Loot: clicar no slot do container abre o container da outra coluna (Loot e Obtain trocados). Também faltam categorias, a opção "Loot" de um item só, a confirmação ao limpar a lista e os tooltips. No inventário falta o aviso de capacidade. Há ainda textos que não são os oficiais no Stash, no menu e na janela de quantidade, e algum código morto ou caro. Quick Loot não tem análise nem roteiro, e as outras telas da área foram testadas só offline.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Veredito</th>
+<th>Quantidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmados</td>
+<td>23</td>
+</tr>
+<tr>
+<td>Incertos</td>
+<td>6 (5 do auditor e 1 novo)</td>
+</tr>
+<tr>
+<td>Refutados</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Testes pendentes, todos procedem</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Novos</td>
+<td>1 (incerto)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Correções de detalhe:</p>
+<ul>
+<li>04-15: a chamada de retirada do Stash está em <code>modules/game_stash/game_stash.lua:282</code>, não na linha 262.</li>
+<li>04-26: o código diz de propósito que a aba conta pilhas, não unidades. Por isso foi para incertos.</li>
+<li>0x75: o auditor marcou "completo". Os bytes batem, mas o <code>.txt</code> oficial está com status "revisar".</li>
+</ul>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x29 STASH (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:4719</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0x2A SPECIALCONTAINERSAVAILABLE (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:4733</code></td>
+<td>Os dois bools são usados (Stow e Show in Market).</td>
+</tr>
+<tr>
+<td>0x6E CONTAINER (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:1455-1500</code></td>
+<td>Conferido campo a campo. Os 2 bools finais ficam guardados sem uso (04-25).</td>
+</tr>
+<tr>
+<td>0x6F, 0x70, 0x71, 0x72 (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:1502-1539</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0x78 SETINVENTORY, 0x79 DELETEINVENTORY (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:1648-1660</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Estrutura de item (0x6E, 0x70, 0x71, 0x72, 0x78, 0x99, 0xCF)</td>
+<td>verificar</td>
+<td><code>protocolgameparse.cpp</code> getItem</td>
+<td>Usa <code>if</code> separados onde o oficial usa else-if (04-3).</td>
+</tr>
+<tr>
+<td>0x94 DEPOTSEARCHRESULT (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:4871</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0x99 DEPOTSEARCHDETAILLIST (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:4973-5004</code></td>
+<td>Conferido: u16, tier, u32, lista, u32, lista, lista (u16, u32).</td>
+</tr>
+<tr>
+<td>0x9A CLOSEDEPOTSEARCH (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:4859</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0xC0 UPDATE_MANAGED_CONTAINERS (S→C)</td>
+<td>parcial</td>
+<td><code>protocolgameparse.cpp:4557</code> → <code>modules/game_quickloot/quickloot.lua</code></td>
+<td>Os bytes estão certos. O uso no Lua tem defeitos (04-4, 04-10).</td>
+</tr>
+<tr>
+<td>0xCF ITEMLOOTED (S→C)</td>
+<td>completo</td>
+<td><code>protocolgameparse.cpp:5104</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0xF4 OBJECTINFO (S→C)</td>
+<td>existe sem uso</td>
+<td><code>protocolgameparse.cpp:3282-3296</code></td>
+<td>A leitura está certa, mas o pacote nunca chega porque nada pede o 0xF3.</td>
+</tr>
+<tr>
+<td>0xF5 PLAYERINVENTORY (S→C)</td>
+<td>com erro</td>
+<td><code>protocolgameparse.cpp:3298-3311</code></td>
+<td>Erra quantidades a partir de 2^24 (04-27).</td>
+</tr>
+<tr>
+<td>0x28 STASHACTION (C→S)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgamesend.cpp:1593</code></td>
+<td>A fonte oficial tem um salto não resolvido (04-15).</td>
+</tr>
+<tr>
+<td>0x29 DEPOTSEARCHRETRIEVE (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1636</code></td>
+<td>O sentido do u8 é suposição e o código não tem o marcador ASSUMED.</td>
+</tr>
+<tr>
+<td>0x75 CONTAINERACTION (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1031-1052</code></td>
+<td>Os bytes batem, mas a fonte oficial está com status "revisar". Há uma reserva não oficial (04-22).</td>
+</tr>
+<tr>
+<td>0x77, 0x78, 0x82, 0x83, 0x85, 0x8B (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp</code></td>
+<td>O 0x78 tem o bool final com ASSUMED(15.40).</td>
+</tr>
+<tr>
+<td>0x87, 0x88, 0xCC, 0x95 (C→S)</td>
+<td>verificar</td>
+<td><code>protocolgamesend.cpp:478</code>, <code>:486</code>, <code>:1019</code>, <code>:1645</code></td>
+<td>A extração oficial diz "somente opcode". O OTClient manda o mesmo que o Canary lê.</td>
+</tr>
+<tr>
+<td>0x8F QUICKLOOT (C→S)</td>
+<td>parcial</td>
+<td><code>protocolgamesend.cpp:1777-1788</code></td>
+<td>A variante 2 manda a posição a mais (04-7) e a variante 0 nunca é usada (04-6).</td>
+</tr>
+<tr>
+<td>0x90 MANAGED_CONTAINER (C→S)</td>
+<td>com erro</td>
+<td><code>protocolgamesend.cpp:1803-1820</code></td>
+<td>A ação 3 não manda a categoria (04-1).</td>
+</tr>
+<tr>
+<td>0x91 QUICKLOOTBLACKWHITELIST (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1790</code></td>
+<td>É reenviado sem necessidade (04-10).</td>
+</tr>
+<tr>
+<td>0x92, 0x93, 0x94 depot search (C→S)</td>
+<td>completo</td>
+<td><code>protocolgamesend.cpp:1603-1634</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0xF3 GETOBJECTINFO (C→S)</td>
+<td>com erro</td>
+<td><code>protocolgamesend.cpp:990-998</code></td>
+<td>Layout errado e nenhum chamador (04-2).</td>
+</tr>
+<tr>
+<td>container.qml (janela de container)</td>
+<td>parcial</td>
+<td><code>modules/game_containers/</code></td>
+<td>Falta o "+" de mais páginas e o texto não passa por tr() (04-24).</td>
+</tr>
+<tr>
+<td>ContainerSlot.qml</td>
+<td>parcial</td>
+<td><code>modules/game_containers/containers.lua</code></td>
+<td>Não há componente único (04-28). O inventário não mostra o marcador (04-18).</td>
+</tr>
+<tr>
+<td>StashDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_stash/</code></td>
+<td>Erros de texto, tooltip e listas fixas (04-12, 04-13, 04-14).</td>
+</tr>
+<tr>
+<td>ConfirmMoveObjectToStashDialog.qml</td>
+<td>completo</td>
+<td><code>containers.lua</code> confirmStowContainer</td>
+<td></td>
+</tr>
+<tr>
+<td>DepotSearchWidget.qml (Search Locker)</td>
+<td>parcial</td>
+<td><code>modules/game_depotsearch/</code></td>
+<td>Contagem das abas a confirmar (04-26).</td>
+</tr>
+<tr>
+<td>ManageLootContainerDialog.qml</td>
+<td>com erro</td>
+<td><code>modules/game_quickloot/</code></td>
+<td>04-4, 04-5, 04-8, 04-10.</td>
+</tr>
+<tr>
+<td>SelectObjectAmountDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_interface/gameinterface.lua:1706</code></td>
+<td>04-16.</td>
+</tr>
+<tr>
+<td>TibiaObjectDropArea.qml, TibiaItemSelectionGrid.qml</td>
+<td>completo</td>
+<td><code>modules/corelib/ui/</code></td>
+<td></td>
+</tr>
+<tr>
+<td>inventory.qml</td>
+<td>parcial</td>
+<td><code>modules/game_inventory/</code></td>
+<td>04-17, 04-18, 04-19.</td>
+</tr>
+<tr>
+<td>Menus de contexto de loot e stash</td>
+<td>parcial</td>
+<td><code>gameinterface.lua:773-777</code>, <code>:1066-1110</code></td>
+<td>04-6, 04-8(h).</td>
+</tr>
+<tr>
+<td>Atalhos de loot</td>
+<td>parcial</td>
+<td><code>quickloot.lua:28-34</code></td>
+<td>04-9.</td>
+</tr>
+<tr>
+<td>Ordenar e mover para Obtain (0x75)</td>
+<td>completo</td>
+<td><code>containers.lua</code>, <code>sorting.lua</code></td>
+<td>Sem teste em jogo.</td>
+</tr>
+<tr>
+<td>Filtro do Store inbox (0x6E + 0xCC)</td>
+<td>completo</td>
+<td><code>containers.lua</code>, <code>src/client/game.cpp</code></td>
+<td>Sem teste em jogo.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04-4</td>
+<td>erro</td>
+<td>Manage Containers: clicar no slot abre o container da coluna errada <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>qml/ManageLootContainerDialog.qml:159</code> (Loot → onOpenLootContainerClicked) e <code>:225</code> (Obtain); no Canary, a ação 2 abre o Loot e a 6 o Obtain</td>
+<td><code>modules/game_quickloot/quickloot.otui:87</code> (item2, coluna Loot, <code>&amp;click: 6</code>) e <code>:133</code> (item, coluna Obtain, <code>&amp;click: 2</code>)</td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-1</td>
+<td>divergente</td>
+<td>0x90 ação 3 sem o byte de categoria <strong>[Fase 3: refutado]</strong></td>
+<td><code>0x90_MANAGED_CONTAINER.txt</code>: u8 ação e u8 categoria sempre; bool só na ação 3</td>
+<td><code>src/client/protocolgamesend.cpp:1816-1817</code>; o Canary (<code>parseLootContainer</code>) lê igual ao OTClient</td>
+<td>média</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>04-2</td>
+<td>erro</td>
+<td>0xF3 com layout errado (u8 subType, u16, u8) e sem chamador; o 0xF4 nunca chega <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0xF3_GETOBJECTINFO.txt</code>: u8 n; n×(u16, u8)</td>
+<td><code>protocolgamesend.cpp:990-998</code>; <code>src/client/game.cpp:1486</code>; nenhum Lua chama requestItemInfo</td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-5</td>
+<td>falta</td>
+<td>Quick Loot sem Quivers (25) e Weapons: Fist (27) <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td>Categorias oficiais; o Canary aceita as duas</td>
+<td><code>quickloot.lua:299</code> (Quivers comentada), sem a 27</td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-6</td>
+<td>falta</td>
+<td>Opção "Loot" (0x8F variante 0, um item só) <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>client.en.qm</code> context_loot; <code>0x8F_QUICKLOOT.txt</code></td>
+<td>Só existe "Loot corpse" (variante 1): <code>gameinterface.lua:773-777</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-8</td>
+<td>divergente</td>
+<td>Manage Containers: sem confirmação ao limpar, sem tooltips, botão Limpar ligado pela conta e não pelo container, texto do fallback com "afflected", menu "Manage Loot Containers" e "Add to loot list" <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>ManageLootContainerDialog.qml:180-195</code>, <code>:246-261</code>, <code>:531</code> (tooltips e <code>enabled: modelData.isLootContainerSet</code>)</td>
+<td><code>quickloot.lua:155-161</code>; <code>quickloot.otui:204</code>; <code>gameinterface.lua:1071</code>, <code>:1080</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-17</td>
+<td>falta</td>
+<td>Aviso "Capacity exceeded" do inventário <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/inventory.qml:149-236</code></td>
+<td>Nenhuma ocorrência em <code>modules/game_inventory/inventory.lua</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-22</td>
+<td>melhoria</td>
+<td>Reserva não oficial da ordenação (extended opcode 224 e ordenação feita pelo cliente)</td>
+<td><code>0x75_CONTAINERACTION.txt</code> (quem ordena é o servidor)</td>
+<td><code>modules/game_containers/sorting.lua:27-28</code>, <code>:378-437</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-7</td>
+<td>divergente</td>
+<td>0x8F variante 2 manda a posição a mais <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 3: refutado]</strong></td>
+<td><code>0x8F_QUICKLOOT.txt</code>: termina depois da variante se ela não for 0 nem 1</td>
+<td><code>protocolgamesend.cpp:1781-1782</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-9</td>
+<td>falta</td>
+<td>Atalho "Dialogs: Open Manage Containers"</td>
+<td><code>client.en.qm</code> label_gameactionidentifier_OpenManageLootContainer</td>
+<td><code>quickloot.lua:28-34</code> só tem Quick Loot Nearby Corpses</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-10</td>
+<td>otimizacao</td>
+<td>Cada 0xC0 reenvia o 0x91 e refaz a lista; o fim de jogo mostra a janela <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>O QML só manda pedido ao trocar de lista</td>
+<td><code>quickloot.lua:257-270</code> → filter (<code>:126</code>); onGameEnd → toggle (<code>:52-58</code>)</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-12</td>
+<td>divergente</td>
+<td>Stash: "Weapons: Axe" em vez de "Weapons: Axes" <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>client.en.qm</code> market_category_axes</td>
+<td><code>modules/game_stash/game_stash.lua:22</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-13</td>
+<td>divergente</td>
+<td>Tooltip do Stash: mostra linhas com valor 0, destaca o NPC no empate, altura fixa</td>
+<td><code>StashDialog.qml</code> delegate slotTooltip</td>
+<td><code>game_stash.lua:243-248</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-16</td>
+<td>divergente</td>
+<td>Janela de quantidade sem Shift ×10, Ctrl ×100 e dígitos em 500 ms; o Stow sai com o título "Move Items" <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/SelectObjectAmountDialog.qml:51-68</code></td>
+<td><code>gameinterface.lua:1763-1768</code>, <code>:1781-1796</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-18</td>
+<td>falta</td>
+<td>Slot do inventário sem o marcador de container de Loot/Obtain <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>inventory.qml:112-145</code></td>
+<td>O marcador é local de <code>containers.lua</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-19</td>
+<td>divergente</td>
+<td>Botão do Store inbox com o tooltip "Open purse" <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>inventory.qml:336-339</code> (button-store-inbox-up/down, inventory_store_inbox_button_tooltip)</td>
+<td><code>modules/game_inventory/inventory.otui:86-88</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-20</td>
+<td>erro</td>
+<td><code>connect(Game, { onGameEnd = clean() })</code> não liga nada <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>containers.lua:136-138</code>, <code>:159-161</code>. <code>Game</code> é nil e clean() roda na hora; o connect sai sem fazer nada</td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-21</td>
+<td>otimizacao</td>
+<td>cycleEvent de 30 ms do marcador de destino roda sempre, mesmo fora do jogo <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>container.qml</code> usa containsDrag, por evento</td>
+<td><code>containers.lua:140</code>, <code>:85-104</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-23</td>
+<td>existe sem uso</td>
+<td>refreshContainer manda 0xCA, que na 15.40 é SETEXIVAOPTIONS; comentário "Unused" no 0x99 está desatualizado</td>
+<td><code>opcodes_cliente_para_servidor.csv</code></td>
+<td><code>protocolgamesend.cpp:769-774</code>; <code>src/client/protocolcodes.h:155</code>, <code>:368</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-24</td>
+<td>falta</td>
+<td>Falta o "+" de mais páginas e o texto da página não passa por tr()</td>
+<td><code>container.qml:330-343</code></td>
+<td><code>containers.lua:657-660</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>04-25</td>
+<td>existe sem uso</td>
+<td>Os 2 bools finais do 0x6E são guardados sem uso</td>
+<td><code>0x6E_CONTAINER.txt:279-280</code></td>
+<td><code>protocolgameparse.cpp:1494-1495</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-27</td>
+<td>erro</td>
+<td>0xF5: quantidade de 4 bytes perde <code>(b1 &amp; 0x3F) &lt;&lt; 24</code> <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td>O Canary grava <code>b1 = (count&gt;&gt;24)\|0x80</code> (<code>networkmessage.cpp:359</code>)</td>
+<td><code>protocolgameparse.cpp:3307-3310</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>04-28</td>
+<td>melhoria</td>
+<td>Sem componente único de ContainerSlot</td>
+<td><code>qml/ContainerSlot.qml</code></td>
+<td>Cada módulo monta o seu; não há <code>data/styles/components/containerslot.otui</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>04-4 (alta).</strong> Na linha de cada categoria, os ids dos botões estão certos:</p>
+<ul>
+<li>coluna Loot (<code>item2</code>): Select 0, Clear 1;</li>
+<li>coluna Obtain (<code>item</code>): Select 4, Clear 5.</li>
+</ul>
+<p>O abrir está trocado: o slot da coluna Loot manda 6 (abrir Obtain) e o da coluna Obtain manda 2 (abrir Loot). A correção é trocar <code>&amp;click: 6</code> por <code>&amp;click: 2</code> no bloco <code>item2</code> e nos dois botões dele, e o contrário no bloco <code>item</code>. Os botões não usam esse campo, mas convém manter tudo igual.</p>
+<p>Aproveite para trocar os nomes invertidos em <code>quickloot.lua:304-310</code>. Ali <code>lootContainerId = container[3]</code> é, na verdade, o Obtain, pois o 0xC0 traz u16 Loot e depois u16 Obtain.</p>
+<p>O erro passaria num teste simples: escolher containers diferentes nas duas colunas e clicar em cada slot.</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>04-3 Estrutura de item com <code>if</code> separados.</strong> O <code>.txt</code> oficial mostra uma cadeia else-if (cumulativo, líquido, container, pódio, tier, desgaste, expiração, kit), mas a nota diz "transcrita à mão". O OTClient lê expiração antes de desgaste e ainda inclui <code>isChargeable</code> na contagem e <code>hasExpireStop</code>. Isso só quebra com item de duas flags. Para confirmar: procurar no appearances 15.40 itens com flags combinadas (tier com desgaste ou expiração, chargeable sem cumulativo, ExpireStop sem Expire) e olhar o decompilado 140656be0 para ver se a cadeia é mesmo exclusiva.</li>
+<li><strong>04-11 Listas de Quick Loot guardadas no cliente.</strong> Não há pacote S→C com a lista. Falta saber se no oficial ela fica no servidor ou no cliente.</li>
+<li><strong>04-14 Stash: Astral Sources e Delivery Task Items em listas fixas.</strong> O QML usa propriedades do modelo. Falta ver se o appearances 15.40 tem essas flags.</li>
+<li><strong>04-15 0x28 retirada: 3º campo fixo em 1, sem ASSUMED</strong> (<code>game_stash.lua:282</code>). A fonte oficial tem um salto não resolvido depois do u32. Falta ver no decompilado se o trecho compartilhado grava esse u8.</li>
+<li><strong>04-26 Contagem das abas do Search Locker.</strong> O código conta pilhas de propósito ("counts stacks, not units"). O tooltip oficial aceita as duas leituras. Falta ver no decompilado de onde vem totalCountDepot (do u32 ou do tamanho da lista).</li>
+<li><strong>04-N1 (NOVO) Posição no 0x90 (ações 0 e 4) e no 0x8F (variantes 0 e 1).</strong> O <code>.txt</code> oficial mostra só u16 e u8, sem a posição que o OTClient e o Canary mandam. A explicação provável é que a posição é gravada por uma função auxiliar que o extrator não transcreve. Falta confirmar no decompilado (140687160 e 140686d00).</li>
+<li><strong>04-19, parte da imagem.</strong> Falta conferir se <code>/images/inventory/purse</code> saiu de <code>graphics_resources.rcc</code> e se ele é o button-store-inbox-up/down oficial.</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum. O único detalhe corrigido foi a linha citada em 04-15 (282, e não 262).</p>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>04-29 Containers:</strong> 0x75 ordenar e mover para Obtain, 0xCC com categoria, marcadores, alturas. Hoje só a suíte offline (11/11); seguir <code>docs/funcionalidades/containers/roteiro-teste.md</code>.</li>
+<li><strong>04-30 Locker e Search Locker:</strong> retirada real, lupa, limites. Hoje só a suíte offline e testes do Canary; seguir <code>docs/funcionalidades/locker/roteiro-teste.md</code>.</li>
+<li><strong>04-31 Quick Loot:</strong> não existe análise, roteiro nem suíte offline. É preciso criar <code>docs/funcionalidades/quick-loot/</code> e testar 0x8F, 0x90, 0x91, 0xC0 e a janela Manage Containers. Os erros 04-4 e 04-5 apareceriam num roteiro simples.</li>
+<li><strong>04-32 Stash:</strong> filtros 15.40, retirada e Manage Containers a partir do Stash. Seguir <code>docs/funcionalidades/stash/roteiro-teste.md</code>; o último teste em jogo registrado é da ordenação antiga.</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/04-containers-depot.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

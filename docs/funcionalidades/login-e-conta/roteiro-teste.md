@@ -57,3 +57,11 @@ Pré-requisitos:
 | 27 | Start Your Journey: clicar num dos olhos da senha | As duas senhas aparecem ou somem juntas | |
 | 28 | Select Character: setas para cima e para baixo, clicar nos cabeçalhos, fixar um personagem | A escolha anda, a ordem muda e vira no segundo clique, o fixado vai para o topo | |
 | 29 | Marcar e desmarcar Show Outfits com personagens que têm outfit | A coluna do outfit entra e sai; o personagem escolhido continua escolhido | |
+| 30 | Conta com 2FA por e-mail no site; entrar no cliente | "Two-Factor Email Code Authentication", com Resend e Trusted Device; e-mail com o código chega | |
+| 31 | Clicar Resend logo depois | Texto oficial de "já pediu há poucos minutos" embaixo do campo | |
+| 32 | Digitar o código certo com Trusted Device marcado; sair e entrar de novo | Entra; no segundo login a janela do código não aparece (30 dias) | |
+| 33 | Conta com 2FA por app; token errado | "Authentication Failed" e a janela volta; o campo só aceita dígitos | |
+| 34 | `OT_DEVICE_VERIFICATION=true` no `.env` do site; entrar de outra rede | "Device Verification Code Required"; o código do e-mail entra | |
+| 35 | Ganhar um leilão de personagem sem coins transferíveis (status 2); entrar | "Character Auction Won" com o nome, o valor, a moeda e a data; "Remind Me Later" marcado não mostra de novo a mesma lista | |
+| 36 | `OT_RETURNER_INACTIVE_DAYS=1` e um personagem sem entrar há 2 dias | "Welcome back!" com a ilustração; Continue abre o próximo aviso | |
+| 37 | Fechar o cliente à força com um crash (build de teste) e abrir de novo | "Error Report"; Send Full Report grava `crashreport-<data>.txt` na pasta de gravação | |

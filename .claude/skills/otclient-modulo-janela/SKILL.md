@@ -54,6 +54,9 @@ Explicação das regras: `docs/praticas/padroes-e-armadilhas.md`.
   **cp1252** (não regravar em UTF-8), antes do fechamento da tabela `translation`.
 - No `.otui`: `!text: tr('...')`, `!tooltip: tr('...')`, `!placeholder: tr('...')`. No Lua: também as opções de
   combo, tooltips, caixas de confirmação, avisos e nomes de tecla de atalho.
+- `text:` ou `tooltip:` sem `!`, e `setText('...')` sem `tr()`, saem sempre em inglês. Conferir com
+  `python tests/lua/fase5_traducoes/inventario.py` (chaves literais de `tr()` sem entrada no `pt.lua`; não vê
+  `tr(variavel)`).
 - Constante com texto (tabela de títulos, ajuda longa) é traduzida na hora de desenhar: `tr(CONSTANTE)`.
 - Chave com quebra de linha (`\n`) fica numa linha só do `pt.lua`, com o `\n` escrito como dois caracteres. Ao gravar o arquivo por script, não deixe o `\n` virar quebra real: o Lua dá erro de sintaxe e o `client_locales` inteiro deixa de carregar. Depois de editar, abra o cliente e confira que as traduções carregam.
 - Lista (combo) com texto traduzido: guardar a chave em inglês em `data` (`addOption(tr(chave), chave)`) e comparar pela chave, nunca pelo texto mostrado.
@@ -69,6 +72,7 @@ Explicação das regras: `docs/praticas/padroes-e-armadilhas.md`.
 
 - [ ] Sintaxe: `luajit -b` em cada `.lua` alterado (é o que o CI faz):
       `& "D:\OT SERVER\CLIENTES\otclient-build\vcpkg_installed\x64-windows-static-release\tools\luajit\luajit.exe" -b arquivo.lua NUL`
+- [ ] Timer só com a janela aberta: cancelado ao esconder, no fim do jogo e no `terminate`; pedidos repetidos viram um só
 - [ ] Entrar, sair e entrar de novo sem erro de opcode ou evento duplicado
 - [ ] `otclient.log` sem erros nem "Font ... not found" novos
 - [ ] Estados: vazio, com dados, selecionado, desativado, recusa do servidor, sem resposta, conta free

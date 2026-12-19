@@ -52,7 +52,8 @@ Resposta:
   `returnernotification`, `showrewardnews`, `isreturner`, `fpstracking`, `optiontracking`, `recoverysetupcomplete`,
   `loginemail`, `charactertradepayments`, `invitationtoken`/`invitationtext`/`endtimestamp`.
 - `playdata.worlds[]`: `id`, `name`, `externaladdressprotected/unprotected`, `externalportprotected/unprotected`,
-  `location`, `pvptype`, `previewstate`, `anticheatprotection`, `restrictedstore`, `istournamentworld`.
+  `location`, `pvptype`, `previewstate`, `anticheatprotection`, `restrictedstore`. (`istournamentworld` não existe no
+  client.exe 15.40: procurado em ASCII e UTF-16; não é lido nem mandado.)
 - `playdata.characters[]`: `worldid`, `name`, `level`, `vocation`, `ismale`, `tutorial`, `ishidden`, `ismaincharacter`,
   `dailyrewardstate`, `outfitid`, `headcolor`, `torsocolor`, `legscolor`, `detailcolor`, `addonsflags`.
 - Erro: `errorCode`, `errorMessage`; dois fatores e confirmação de login usam `haspendingcode`, `showresendbutton`,
@@ -118,7 +119,10 @@ fluxo; confirmar).
 - **Premium Benefits include:** 3 benefícios com ícone (`premium-icons-32x32.png`) e texto, sorteados da lista de
   `premium_*` (seção 7), e o link **... and many more!**.
 - Rodapé: **Show Hidden Characters**, **Show Outfits**, **Ok**, **Cancel**.
-- Oficial também tem "Connect Using DDoS Protection" (só faz sentido com proxy; não aparece nos prints).
+- "Connect Using DDoS Protection": texto presente no `client.en.qm` (5 ocorrências, chaves
+  `characterselection_use_ddos_protection`, `..._tooltip` e `..._disabled_tooltip`), mas sem tela no QML extraído
+  (`recursos-exe-1540/qml`: nenhum `ddos`, nem em `CharacterSelection.qml`) e fora dos prints; fica fora (auditoria
+  01-22, conferido em 2026-12-18).
 
 ### 2.5 Create a new Character (print 5)
 
@@ -185,6 +189,85 @@ PENDINGSTATEENTERED 0x0A. Layout em `dados-protocolo\login.md`. Criar conta e cr
 | 11 | `entergame.lua` | Janela de token própria; falta a do código por e-mail (Resend) e Trusted Device. Baixa prioridade: o site não tem 2FA |
 | 12 | Diálogos | Títulos de espera/erro a conferir contra a tabela 2.6 (Sorry, For Your Information, Connecting) |
 
+### 4.3 Transporte do login (Fase 1 da auditoria, 2026-12-17)
+
+Feito e testado só offline (suíte `fase1_login`, 12 casos; a parte C++ não tem cobertura offline). Achados 01-1, 01-2, 01-4, 01-27 e N-1 de `docs/projeto/auditoria-2026-12-17/01-login-conta.md`.
+
+- A tela entra sempre pelo login web (`EnterGame.tryHttpLogin`); o caminho `ProtocolLogin` (TCP) saiu do `entergame.lua`. `init.lua` tem só a entrada do site local, e a tela abre com `setUniqueServer`.
+- Sem reenvio da senha em HTTP aberto quando o HTTPS falha. O certificado e o nome do servidor são verificados com o `cacert.pem` (procurado no workDir, na pasta do exe, no diretório atual e nos dados empacotados). `http://` força HTTP, `https://` ou porta 443 força HTTPS; sem esquema, vale a caixa HTTP. O site local (`http://127.0.0.1:8000/api/login`) segue em HTTP.
+- A tarefa assíncrona guarda o próprio objeto (`self`), o Lua o mantém em `G.loginHttp` até a resposta, e o id do pedido é crescente. Um `errorCode` que não é inteiro não fecha mais o cliente: resposta inválida vira o texto oficial de falha de login.
+- Falta conferir em jogo: login no site local com `setUniqueServer` e, num servidor HTTPS, a verificação do certificado.
+
+### 4.4 Login web completo (Fase 3, parte 2 da auditoria, 2026-12-18)
+
+Achados 01-5, 01-6, 01-13, 01-14 (Crash Report), 07-15 e 10-9 de `docs/projeto/auditoria-2026-12-17/`. Só escrito:
+nada foi compilado nem rodado (nem a suíte offline `fase3b_login`, nem o `php artisan test`); falta compilar o
+cliente, rodar as duas suítes e testar em jogo.
+
+**Pedido (01-5).** `LoginHttp:httpLogin` recebe no 8º argumento um objeto JSON com as chaves do client.exe
+(`EnterGame.buildLoginFields`): `stayloggedin` (de `G.stayLogged`, antes sempre `true`), `clienttype` (`Client`),
+`clientversion` (`15.40`), `operatingsystem`, `assetversion`, e quando houver `token`, `emailcode`, `emailcoderequest`,
+`deviceverificationcode`, `trusteddevicetoken` e as chaves `loginconfirmation*`. O C++ (`buildLoginBody`) junta
+`email`, `password` e `type` e tira o `authenticatorToken`, que não é oficial. Os valores de `clienttype`,
+`operatingsystem` e `assetversion` são `ASSUMED(15.40)` (o client.exe só mostra as chaves). Os campos com `code` no
+nome saem escondidos no log. Um erro com `errorCode` diferente de 0 chega ao Lua inteiro, como JSON, no 4º argumento
+de `EnterGame.loginFailed`.
+
+**Resposta (01-6).** O cliente lê `ismale`, `tutorial`, `location`, `restrictedstore`,
+`anticheatprotection`, `isreturner`, `showrewardnews`, `loginemail`; `status` `frozen` passa a vir do site (conta
+congelada só na economia). `premiumuntil` ausente não quebra mais o login.
+
+**Dois fatores, aparelho novo e confirmação (01-13).** Janelas novas em `logindialogs.otui/.lua`, pelos QMLs, com os
+textos do `client.en.qm`:
+
+| Resposta de erro | Janela |
+|---|---|
+| `errorCode` 6 | Two-Factor Authentication (só dígitos, até 9) |
+| `errorCode` 6 com `haspendingcode`/`showresendbutton` | Two-Factor Email Code Authentication, com Resend (`emailcoderequest`) e a resposta oficial do reenvio |
+| `errorCode` 6 com `deviceverification` (`ASSUMED(15.40)`) | Device Verification Code Required (sem Trusted Device) |
+| `primaryemail` ou `loginconfirmationtoken` | Login Confirmation (Primary Email, Secondary Email, SMS; Ok só com código pendente) |
+
+Trusted Device: o site devolve `session.trusteddevicetoken` (`ASSUMED(15.40)`) depois de um código certo; o cliente
+o guarda (cifrado, por servidor e e-mail, em `trustedDevices` do `config.otml`) só com a caixa marcada ou depois do
+código de aparelho novo, e o manda nos logins seguintes. A senha nunca é guardada por isso.
+
+**Depois da lista (07-15, 10-9).** `LoginDialogs.showAfterLogin` abre Welcome back! (`returnernotification`) e depois
+Character Auction Won (`charactertradepayments`). Marcar "Remind Me Later" (chave `donotremindagain`) silencia aquela
+mesma lista; um leilão novo mostra de novo (`ASSUMED(15.40)`).
+
+**Error Report (01-14).** Módulo `client_crashreport`: quando o `crashreport.log` do motor cresce desde a última
+abertura, mostra o `CrashReportDialog.qml`. O relatório fica em `crashreport-<data>.txt` na pasta de gravação (o
+oficial envia à CipSoft; aqui não há serviço).
+
+**Site e Canary.** Migração `67.lua` do Canary cria `account_trusted_devices` (hash SHA-256 do token, validade de 30
+dias, FK para `accounts`). No site: `ClientLoginController` (chaves novas, `stayloggedin` alonga o sessionkey para
+`OT_SESSION_TTL_STAY_LOGGED`, 7 dias por padrão), `TwoFactor::hasPendingEmailCode`, `TrustedDevices`,
+`Models/TrustedDevice`, `LoginDetector::needsDeviceVerification` (desligado: `OT_DEVICE_VERIFICATION`) e `Returner`
+(desligado até `OT_RETURNER_INACTIVE_DAYS`). Testes novos em `tests/Feature/ClientLoginTest.php` (7).
+
+**Em aberto.** Quando o oficial pede Login Confirmation e Device Verification (só há os textos); prazo do returner;
+formato da data do Character Auction Won; o código do erro do segundo fator. A suíte `fase1_login` confere o 8º
+argumento como `''` e precisa passar a esperar o JSON.
+
+### 4.5 Tela inicial e barra de cima (Fase 4 da auditoria, 2026-12-18)
+
+Achados 01-17, 01-18, 02-10 e o lote de entrada do 15-4/15-18. Testado offline: a suíte `fase4_inicio_e_topo`
+rodou em 2026-12-18 com 14 casos, sem falha, e há capturas depois (tela inicial, barra de cima, lista de servidores). Nada em jogo. Ficha: `docs/catalogo/dados/login/tela-inicial.json`.
+
+- Janela mínima e inicial 1020x650 (`TibiaStyle.qml` `clientMinWidth`/`clientMinHeight`; era 644).
+- O fundo mostra só a imagem (`clientwindow.qml`): saíram as partículas e o laço que trocava o efeito a cada 5 s.
+- Dica padrão oficial: título "Hint" (`hint_area_title`) e "The best way to stay informed about Tibia is to check the
+  latest news on www.tibia.com regularly." (`default_hint`); saiu a dica do painel Boosted com o link da wiki do
+  OTClient e a imagem `randomhint.png`.
+- Latência (`FpsLatencyIndicator.qml`): ícones oficiais `images/latency/latency-low|medium|high.png` (15x15, do rcc)
+  e textos `latency_text` "%1 (%L2 ms)" com "Low lag", "Medium lag", "High lag"; sem resposta, "Measuring lag..." com o
+  ícone alto. A dica do ícone é o mesmo texto. Texto e FPS em `TibiaCachedOutlineText` "Default" (`$font-outline`,
+  `$text-default`). Limites 250/500 ms mantidos (`ASSUMED(15.40)`). Saíram `data/images/ui/{low,medium,high}_ping.png`.
+- Textos de Label antigo trocados por `TibiaText` (barra de cima, Boosted, Server List, New Server, idioma) e cores
+  soltas por tokens; títulos da barra de baixo em `TibiaTextCaption` (Verdana negrito `#909090`).
+- Adiado: a caixa "Please Wait" / "Loading game files" do `clientwindow.qml` (o cliente carrega os arquivos de uma vez,
+  sem desenhar a tela no meio) e a marca `optimized-connection-stability` (existe escondida, sem gatilho conhecido).
+
 ## 5. Etapas (marcar [x] ao fazer)
 
 **Site (pré-requisito das janelas novas)**
@@ -231,7 +314,8 @@ Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharact
   World 200; linhas de 66 ou 29). Clicar no cabeçalho do outfit ordena por nome. Os fixados vêm primeiro em todas as
   colunas e nas duas ordens, Level inclusive, e empate vai pelo nome sempre em ordem crescente (comparação do client.exe,
   `TCharacterSelectionController`, conferida em 2026-12-13). Dica em cada estado da
-  recompensa diária; `dailyrewardstate` 2 = desativada é `ASSUMED(15.40)`. "Auto Reconnect" (não oficial) virou
+  recompensa diária; `dailyrewardstate` 2 = desativada foi
+  confirmado em 2026-12-18 (enum `DailyRewardState` do `client.exe`). "Auto Reconnect" (não oficial) virou
   caixa de marcar. A busca por digitação zera em 250 ms (`searchDelay`; eram 1000).
 - **Create a new Character** e **Start Your Journey**: largura 510, linhas em `accountform.otui` (rótulo 144, campo
   180), mesmo `WorldSelectionPanel`. O motivo de um campo recusado sai num balão embaixo dele enquanto tem o foco; o
@@ -331,11 +415,11 @@ Testes: `tests/Feature/ClientLoginRealDataTest.php` (6), 38 de 38 no total. A ta
 3. **Play Tutorial**: no 15.40 o tutorial roda no próprio cliente a partir de gravações (`TSessiondumpPlayer`), não no
    servidor. Proposta: mostrar a opção desativada em "No" até haver tutorial.
 4. Server/Port/Auto login/HTTP login: mantidos na tela de login por enquanto (uso de desenvolvimento, C6); somem com um
-   servidor só no `init.lua`.
+   servidor só no `init.lua`, que é o caso desde 2026-12-17 (`setUniqueServer`, seção 4.3).
 5. Conta por nome x por e-mail: o oficial só usa e-mail; o site aceita os dois. Decidir se o cliente só mostra
    "Email:".
 6. Regras de nome: a de 3 palavras e a de hífen vêm de notícia antiga; confirmar na 15.40 antes de fechar S1.
-7. DDoS Protection e dois fatores: deixar fora até haver suporte no servidor.
+7. DDoS Protection: fica fora (só há o texto no `.qm`, sem tela no QML extraído; seção 2.4). Dois fatores, aparelho novo e Login Confirmation foram escritos em 2026-12-18 (seção 4.4).
 
 ## 7. Textos oficiais (chave → texto), `client.en.qm`
 

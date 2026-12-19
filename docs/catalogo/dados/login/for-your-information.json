@@ -18,6 +18,17 @@
       "papel": "Mostra o aviso com `displayInfoBox`"
     }
   ],
+  "capturas": [
+    {
+      "arquivo": "capturas/login/fyi.png",
+      "legenda": "O aviso do `0x15`; o texto vem do servidor (aqui simulado).",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_fyi.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
   "controles": [
     {
       "id": "Aviso",
@@ -34,7 +45,7 @@
     }
   ],
   "testes": [
-    "Sem caso na suíte `charlist` e sem captura: falta testar com o pacote simulado e em jogo."
+    "Sem caso na suíte `charlist`; a suíte `catalogo` só abre a caixa para a captura. Não testada em jogo."
   ],
   "docs": [
     {

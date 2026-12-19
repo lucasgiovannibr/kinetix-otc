@@ -1,0 +1,221 @@
+{
+  "id": "prey",
+  "nome": "Prey",
+  "tipo": "janela",
+  "ordem": 1,
+  "estado": "pendente",
+  "testado": "offline",
+  "resumo": "Três slots de Prey: escolher a criatura (lista ou Wildcard), reroll grátis ou pago, bônus, Automatic Bonus Reroll e Lock Prey; slot travado leva à Store.",
+  "modulo": "modules/game_prey",
+  "abre": "Botão Prey do painel principal.",
+  "medidas": "QML `PreyDialog.qml`: largura 698.",
+  "oficial": {
+    "qml": [
+      "PreyDialog.qml",
+      "PreyPreyPage.qml",
+      "SinglePreyView.qml"
+    ],
+    "nota": "textos `prey_*` do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_prey/prey.lua",
+      "papel": "Controller: estados dos slots, ações, saldos"
+    },
+    {
+      "caminho": "modules/game_prey/prey.otui",
+      "papel": "Janela e slots"
+    },
+    {
+      "caminho": "modules/game_prey/prey.otmod",
+      "papel": "Módulo"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/recompensas/prey.png",
+      "legenda": "Os três estados de um slot: ativo, escolha da criatura e bloqueado.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_prey.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xE7 / 0xE8 / 0xE9 / 0xEB",
+      "uso": "Tempo, dados do slot, preços e ações."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xE8",
+      "nome": "PREYDATA",
+      "funcao": "0x14066b9f0",
+      "fonte": "pacotes 1540/servidor_para_cliente/prey/0xE8_PREYDATA.txt",
+      "uso": "Estado de um slot.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE8`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "slot",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "estado",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "estado 0: u8; estado 2: criatura (string + visual), u8, u16, u8, u16; estados 4 e 6: u8, u16, u8",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "estados 3 e 4: u8 n × criatura (string + visual); estados 5 e 6: u16 n × u16",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "tempo até o reroll grátis",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "opção (automatic reroll / lock)",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Fonte marcada \"revisar\" (condições dos estados 5 e 6 e parâmetros do visual); bytes conferidos pela auditoria 10.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePreyData"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xE7",
+      "nome": "PREYTIMELEFT",
+      "funcao": "0x14066b9a0",
+      "fonte": "pacotes 1540/servidor_para_cliente/prey/0xE7_PREYTIMELEFT.txt",
+      "uso": "Tempo restante de um slot.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE7`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "slot",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "tempo",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePreyTimeLeft"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xE9",
+      "nome": "PREYPRICES",
+      "funcao": "0x14066bdb0",
+      "fonte": "pacotes 1540/servidor_para_cliente/prey/0xE9_PREYPRICES.txt",
+      "uso": "Preços.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xE9`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "preço do reroll",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "wildcards do bônus",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "wildcards da seleção",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePreyRerollPrice"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xEB",
+      "nome": "PREYACTION",
+      "funcao": "0x140686990",
+      "fonte": "pacotes 1540/cliente_para_servidor/prey/0xEB_PREYACTION.txt",
+      "uso": "Ação num slot.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xEB`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "slot",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "ação",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "ação 4: índice",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "ações 2 e 5: valor",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendPreyAction"
+      }
+    }
+  ],
+  "diferencas": [
+    "A `option` final do `0xE8` só chega ao Lua no estado ativo e o bônus do estado 6 é descartado (auditoria 10-11).",
+    "Prey Tracker criado e atualizado sem aparecer (10-7); sem captura comparada nem teste em jogo (10-14)."
+  ],
+  "testes": [
+    "Suíte offline `fase4_tarefas_recompensas` (2026-12-18): cores do Prey pelos tokens.",
+    "Botões azuis em português: `TibiaStoreText` no lugar da imagem com texto em inglês. Offline (suíte `catalogo`, 2026-12-18), não testada em jogo.",
+    "\"Troca auto. de bônus\" cabe na linha. Offline (2026-12-18), não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/10-prey-tasks-quests-recompensas.md",
+      "assunto": "Auditoria: Prey, Task Board, Quest Log e recompensas"
+    }
+  ]
+}

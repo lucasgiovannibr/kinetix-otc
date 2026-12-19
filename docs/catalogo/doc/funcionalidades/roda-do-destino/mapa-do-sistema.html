@@ -72,7 +72,7 @@ protocolo em <code>docs/projeto/analise-update-1540.md</code> (seções 2.1 e 6)
 </tr>
 <tr>
 <td>Protocolo</td>
-<td><code>src/client/protocolgameparse.cpp</code> (<code>parseOpenWheelWindow</code>, <code>parseOpenWheelWindowVessels</code>, <code>parseGemAtelierResponse</code>), <code>protocolgamesend.cpp</code>, <code>game.cpp</code></td>
+<td><code>src/client/protocolgameparse.cpp</code> (<code>parseOpenWheelWindow</code>, <code>parseGemAtelierResponse</code>), <code>protocolgamesend.cpp</code>, <code>game.cpp</code></td>
 <td><code>protocolgame.cpp</code> (0x61, 0x62, 0xE7, envio 0x5F e 0xC5), <code>protocol_profile.cpp</code> (perfil 1540)</td>
 </tr>
 <tr>
@@ -88,7 +88,7 @@ protocolo em <code>docs/projeto/analise-update-1540.md</code> (seções 2.1 e 6)
 <ol>
 <li>Botão do painel principal (<code>game_mainpanel</code>, <code>wheelButton</code>) chama <code>toggle()</code>. Com cliente <code>&lt; 1540</code> mostra aviso e não abre.</li>
 <li><code>g_game.openWheel(playerId)</code> envia <strong>0x61</strong> (<code>u32 playerId</code>).</li>
-<li>Servidor responde <strong>0x5F</strong>. O C++ do cliente lê (ramo 1540) e dispara <code>g_game.onDestinyWheelVessels</code>; <code>GemVessels.onDestinyWheel</code> monta o estado (<code>WheelOfDestiny.create</code>).</li>
+<li>Servidor responde <strong>0x5F</strong>. O C++ do cliente lê (<code>parseOpenWheelWindow</code>, só o formato 15.40 desde a Fase 5 da auditoria) e dispara <code>g_game.onDestinyWheelVessels</code>; <code>GemVessels.onDestinyWheel</code> monta o estado (<code>WheelOfDestiny.create</code>).</li>
 <li>Gem Atelier e Workshop usam o mesmo estado (<code>atelierGems</code>, <code>basicModsUpgrade</code>, <code>supremeModsUpgrade</code>, <code>equipedGems</code>).</li>
 <li>Ações de gema: <code>g_game.gemAction(ação, ...)</code> envia <strong>0xE7</strong> (0 destruir, 1 revelar, 2 reshape, 3 travar, 4 melhorar grau; 5 confirmar o Reshape, ver Parte 7). Resposta <strong>0xC5</strong> (<code>onGemAtelierGem</code>, <code>onGemAtelierMods</code>) e novo 0x5F.</li>
 <li>Aplicar a Roda: <code>sendApplyWheelVessels(pontos, vessels)</code> envia <strong>0x62</strong> (36 <code>u16</code>, <code>u8 máscara</code>, um <code>u16</code> por bit ligado).</li>

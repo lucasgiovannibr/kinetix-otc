@@ -419,3 +419,17 @@ magia errada na barra. Ela não existe no `spells.json` oficial e saiu da lista.
 
 Testado offline: suítes `options` (43), `actionbar` (35), `hudmap` (27), `console` (22), `sounds` (39), `screenshots` (21),
 `minijanelas` (31) e `cyclopediaui` (17), sem falhas; caixa conferida na captura em português. Nada testado em jogo.
+
+## 17. Fase 4 da auditoria de 2026-12-17: console, Exiva, troca, VIP e Frame Rate Limit (2026-12-18)
+
+Testado **offline**: a suíte `fase4_console_social_opcoes` rodou em 2026-12-18 com 29 casos, sem falha, incluindo a
+migração do Frame Rate Limit salvo (501 ou 0 viram a caixa marcada; acima de 200 vira 200). Nada em jogo.
+
+| Item | O que mudou | Fonte |
+|---|---|---|
+| 05-14 | O chat guarda **1000 linhas** por aba (antes 100): `MAX_LINES` do `game_console` e o padrão de `consoleMaxLines`. Quem tinha o 100 salvo (o antigo padrão, salvo na primeira abertura) passa uma vez para 1000 (`consoleMaxLinesRevision`). A suíte mede e grava no log o tempo de encher 1005 linhas e de abrir a aba. | `client.exe` 15.40, `CHAT/maxChatBacklogLength` = 1000 |
+| 13-N1 | "Frame Rate Limit:" vai de **10 a 200** e só a caixa "No Frame Rate Limit" desliga o limite (a caixa virou a opção `noFrameLimit`, ligada de fábrica como antes). O controle fica desativado com a caixa marcada e guarda o valor. O texto é o oficial (sem "fps" e sem "off") e ganhou a ajuda oficial. Valores salvos do slider antigo: 501 vira a caixa marcada; acima de 200 vira 200. | `OptionsPageGraphics.qml` l.204-216; `client.en.qm` `optionsmenu_framerate_limit`, `_help` |
+| 15-4 | Cores da tabela de atalhos lidas de estilos com tokens (`KeybindColor*` em `styles/controls/keybinds.otui`); a cor azul do atalho de objeto continua do projeto (`ASSUMED(15.40)`). | `OptionsPageHotkeys.qml` l.377-390 |
+
+Os demais itens do grupo (Exiva, troca, VIP e abas do chat) estão na ficha de cada tela e no resultado da Fase 4 da
+auditoria. A suíte `options` passou com a regra nova (2026-12-18).

@@ -66,7 +66,8 @@
   "regras": [
     "Imbuement dura 20 h; o tempo só corre com o item equipado e fora de PZ, exceto backpack (TibiaWiki BR, 07/2025). Até 3 slots por item.",
     "Widget criado na 13.10 (Winter Update 2022, Fandom).",
-    "Limites de 1 h e 3 h do filtro conferidos (1404021f0 passa 1 e 3 aos textos `%1h`/`%2h`). As classes do tracker não têm cronômetro próprio: o oficial provavelmente não conta o tempo sozinho (`ASSUMED(15.40)`)."
+    "Limites de 1 h e 3 h do filtro conferidos (1404021f0 passa 1 e 3 aos textos `%1h`/`%2h`). As classes do tracker não têm cronômetro próprio: o oficial provavelmente não conta o tempo sozinho (`ASSUMED(15.40)`).",
+    "Fechar pelo X com o jogo online manda `0x60` false; fechar pelo botão do painel manda uma vez só (auditoria 09-15, 2026-12-18)."
   ],
   "rede": [
     {
@@ -177,7 +178,8 @@
     "Suíte offline `minijanelas` (2026-12-13): `0x5D` pelo leitor C++ com o slot 0 vazio e o 1 imbuído; o imbuement aparece no slot 1 e o 0 fica vazio. Não testada em jogo. O slot vazio é `TibiaFrame1PixelUp` (`1pixel-up-frame.png`) com \"Empty slot\".",
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
     "Suíte offline `minijanelas` (2026-12-13): `TibiaImbuementInfoCell`: moldura afundada com imbuement, tempo \"2h00\" em `#F8DB38`, `#D33C3C` abaixo de 1 h e `#BFBFBF` acima de 3 h, dica \"<nome>\\n\\nTime remaining: 2h00\", sempre 3 células (a que o item não tem fica invisível no lugar). Captura conferida com zoom.",
-    "Suíte offline `minijanelas` (2026-12-13): 3 px entre o item e a 1ª célula e entre as células (`containerSlotsMargin`; antes 2 px depois do item)."
+    "Suíte offline `minijanelas` (2026-12-13): 3 px entre o item e a 1ª célula e entre as células (`containerSlotsMargin`; antes 2 px depois do item).",
+    "Suíte offline `fase2_progresso` (2026-12-18): fechar pelo X manda 0x60 false; com o botão já desligado ou offline não manda."
   ],
   "docs": [
     {
@@ -187,6 +189,10 @@
     {
       "caminho": "docs/funcionalidades/mini-janelas/analise.md",
       "assunto": "resumo das mini janelas, protocolo e etapas"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 e 2"
     }
   ],
   "capturas": [
@@ -203,7 +209,7 @@
           470
         ]
       },
-      "data": "2026-12-14"
+      "data": "2026-12-18"
     }
   ]
 }

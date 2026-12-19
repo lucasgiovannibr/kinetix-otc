@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html" aria-current="page">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-opções-som-capturas-de-tela-e-analisadores-huntinglootimpactkillparty-hunt">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</h1>
+<p>Só análise: nenhum código foi alterado. A conferência foi feita lendo o código do OTClient, os pacotes oficiais (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>), o QML extraído do client.exe 15.40 (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>), os textos de <code>D:\OT SERVER\PARSE-CLIENT\1540\bin\client.en.qm</code> e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x2B C→S: lista de preços com a ação 2 (u16 n + {u16, u64}).</td>
+</tr>
+<tr>
+<td>13-3</td>
+<td>parcial</td>
+<td>O u8 da ação 1 já sai; o Canary ainda não o lê (adiado: depende do Canary, Fase 3).</td>
+</tr>
+<tr>
+<td>13-7</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x2B S→C sem o cooldown de 1 s.</td>
+</tr>
+<tr>
+<td>13-11</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Clear Cache pede confirmação (Yes/No) antes de apagar e reiniciar. As frases novas não têm tradução em <code>data/locales</code>.</td>
+</tr>
+<tr>
+<td>13-12</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>O Reset da página Misc volta as 5 opções; <code>stayLoggedInByDefault</code> volta ao valor do início da sessão.</td>
+</tr>
+<tr>
+<td>13-6</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Feito com o 02-2/02-3 (0x83).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-5</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>0xAF (s64 bruto, s64 final) chega ao Lua por <code>onUpdateExperience(raw, final)</code>; Raw XP Gain e XP Gain somados separados nos analisadores Hunting e XP; a divisão pelo multiplicador saiu.</td>
+</tr>
+<tr>
+<td>13-9</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Página Basic (Gameplay, Interface, Graphics, Sound) como o <code>OptionsPageBasic.qml</code> e caixa "Show Advanced Options" com o menu simples (Options, Hotkeys, Shortcuts, Help). Padrão da caixa ligado, <code>ASSUMED(15.40)</code>. Shortcuts abre o Control Buttons; <code>openOptionsCategory</code> não grava a troca de menu.</td>
+</tr>
+<tr>
+<td>13-10</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Help como o <code>OptionsPageHelp.qml</code>: Client Help (desativado), Compendium, Rule Violations, Manual, FAQ, Info, Export/Import, Reset All. Sem seletor de arquivo, o Export/Import usa pastas fixas em <code>backup/</code> e reinicia o cliente. Clear Cache ficou numa moldura marcada como do projeto.</td>
+</tr>
+<tr>
+<td>13-18</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Cancel (e Escape) desfaz o que mudou desde a abertura ou o último Apply; Ok grava e fecha; Enter não faz nada, como o QML. Ficam fora do Cancel e do Reset All os estados que não são opção (<code>profile</code>, painéis laterais, <code>openMaximized</code>, <code>rightJoystick</code>) e o que os diálogos de hotkey gravam direto.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-1</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>0xCC tipo 1: u32 entre o valor e o elemento, gravado pelo Canary como 0; o cliente o passa como 5º argumento de <code>onImpactTracker</code> (significado <code>ASSUMED(15.40)</code>).</td>
+</tr>
+<tr>
+<td>13-3</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Canary <code>parsePartyAnalyzerAction</code>: a ação 1 (PRICETYPE) lê o u8 e chama o novo <code>Party::setAnalyzerPriceType</code> (1 Leader, senão Market, <code>ASSUMED(15.40)</code>), recarrega os preços e atualiza o analyzer.</td>
+</tr>
+<tr>
+<td>13-4</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>0x2E SETCLIENTOPTIONS: envio novo (<code>sendClientOption</code>: u8 id da opção, bool), <code>g_game.sendClientOption</code> e a constante <code>ClientSetClientOptions</code>. A caixa "Allow All to Inspect Me" funciona nas páginas Gameplay e Basic (padrão desmarcado, <code>ASSUMED(15.40)</code>), manda (0, valor) ao mudar online e é reenviada a cada entrada no jogo (<code>ASSUMED(15.40)</code>: id 0 é esta opção). O Canary só ganhou um comentário (<code>parseSetClientOptions</code> já lia e descartava os 2 bytes). Suítes <code>fase3_protocolo</code> e <code>fase3_opcoes</code> (bytes 2E 00 01 e 2E 00 00).</td>
+</tr>
+<tr>
+<td>13-14</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-14</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>"Quick Loot Nearby Corpses" virou caixa ativa (<code>quickLootAllCorpsesInArea</code>) nas páginas Gameplay e Basic, com a ajuda oficial, padrão desmarcado (<code>ASSUMED(15.40)</code>) e no Reset; saíram Dash Walk e Show Spell Preview Tooltips (Smart Walk ficou, opção do projeto). O quick loot pelo mouse num corpo manda a variante 1 com a caixa ligada e 0 com ela desligada; o atalho "Loot: Quick Loot Nearby Corpses" continua com a variante 2 (só o u8, como o <code>.txt</code> permite; <code>ASSUMED(15.40)</code>). Canary: a variante 1, depois de andar até o alvo, agenda <code>playerLootNearby</code> (campo do jogador e os 8 vizinhos, limite <code>QUICK_LOOT_MAX_CORPSES</code> por campo, regra do <code>client.en.qm</code>). O comentário do <code>parseQuickLoot</code> (<code>protocolgame.cpp:2727-2730</code>) ficou desatualizado: diz que a variante 1 pega só o campo clicado.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-19</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Seletor com <code>AnalyticsSelectorButton &lt; TibiaButton</code> (textos <code>cyclopedia_open_*</code>, passo de 22 px), altura 229; sem Premium o botão do Hunt Analyser vira o azul com <code>cyclopedia-hunting-session-premium.png</code> do rcc e a dica <code>premium_only</code>, sem abrir o analisador (clique <code>ASSUMED(15.40)</code>).</td>
+</tr>
+<tr>
+<td>13-20</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Título "Hunt Analyser" (<code>huntinganalyser_caption</code>).</td>
+</tr>
+<tr>
+<td>13-N1</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Slider de 10 a 200 com "Frame Rate Limit:" e a ajuda oficial; "No Frame Rate Limit" virou a opção <code>noFrameLimit</code> (marcada desativa o slider). Migração: 501 ou valor &lt;= 0 salvo vira a caixa marcada; outro valor salvo desmarca e fica entre 10 e 200.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-21</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>ControllerAnalyser:stopEvent</code> e <code>stopAnalyserEvents</code> cancelam os 5 eventos no fim do jogo e no <code>terminate</code>; a função vazia de 5 s saiu. Na revisão: a Party Hunt tenta de novo quando o escudo do jogador chega antes da posição.</td>
+</tr>
+<tr>
+<td>13-22</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>client_debug_info</code> e <code>game_soundDebug</code> não carregam mais para o jogador; carregados à mão, os timers só rodam com a janela aberta.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>As páginas de Opções que já foram refeitas (Console, Game Window, Action Bars, HUD, Screenshots, Sound, Battle Sounds e UI Sounds) estão de acordo com o QML, mas só foram testadas offline. Ainda faltam no menu de Opções:</p>
+<ul>
+<li>o modo básico: a página Basic e a caixa "Show Advanced Options";</li>
+<li>os botões oficiais da página Help;</li>
+<li>várias caixas: Big Mouse Cursor, Quick Loot Nearby Corpses, Allow All to Inspect Me, Optimise Connection, Quick Login e Alternate Font Renderer.</li>
+</ul>
+<p>Há também páginas com controles que não existem na 15.40. O Cancel não desfaz nada, e o Reset da página Misc fica incompleto.</p>
+<p>Nos pacotes, 0x85, 0x75, 0xCE, 0xCF, 0xD1 e 0x2B (servidor→cliente) estão com os bytes certos. Com erro ou diferentes do oficial:</p>
+<ul>
+<li>0xCC tipo 1: falta um u32;</li>
+<li>0x2B cliente→servidor: a action 2 vai sem a lista, e a action 1 vai sem o u8;</li>
+<li>0x83 tipo 2: lido como u8, quando o oficial usa u16;</li>
+<li>0xAF: o pacote é lido e descartado, por isso "Raw XP" sai igual ao XP com bônus.</li>
+</ul>
+<p>Os analisadores funcionam com o Canary, mas o seletor não segue o oficial (botões-imagem, sem a regra Premium), e há eventos que nunca são cancelados.</p>
+<p>Números da verificação:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Confirmados</th>
+<th>Refutados</th>
+<th>Incertos</th>
+<th>Novos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>23</td>
+<td>0</td>
+<td>1 (13-8)</td>
+<td>1 (13-N1)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Os itens de melhoria, teste pendente e verificação (13-25 a 13-30) procedem. Três detalhes do auditor foram corrigidos:</p>
+<ul>
+<li><strong>Help:</strong> não existe "Info" no OTC. Além disso, o primeiro botão oficial é "Client Help", e "Compendium" (<code>news_dialog_caption</code>) só aparece em jogo.</li>
+<li><strong>Graphics:</strong> deixou de ser "verificar". O slider existe, mas com faixa errada; virou o achado novo 13-N1.</li>
+<li><strong>13-21:</strong> o <code>partyMemberCheckEvent</code> é cancelado no <code>terminate()</code>. O problema real são os 4 eventos de <code>ControllerAnalyser</code> e o de <code>PartyHuntAnalyser</code>.</li>
+</ul>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x2E SETCLIENTOPTIONS (cliente→servidor)</td>
+<td>falta</td>
+<td>sem opcode em <code>src/client/protocolcodes.h</code> nem envio</td>
+<td>O Canary lê 2 bytes e descarta (<code>protocolgame.cpp:3346</code>). Ligação com "Allow All to Inspect Me" ainda não confirmada</td>
+</tr>
+<tr>
+<td>0x85 SOUNDTRIGGER</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1874-1887</code></td>
+<td>u8 tipo; 0, 1 e 2 leem u16; outros terminam. Igual ao oficial</td>
+</tr>
+<tr>
+<td>0x83 GRAPHICALEFFECTS (partes de som 6/7)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:1761-1850</code></td>
+<td>Sons 6 e 7 certos. O tipo 2 lê u8 (o oficial lê u16), e há saídas no meio do laço (13-6)</td>
+</tr>
+<tr>
+<td>0x75 GAMEEVENT</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:6498-6590</code></td>
+<td>Conferido pelo auditor tipo a tipo; não reconferido aqui</td>
+</tr>
+<tr>
+<td>0xCC IMPACTTRACKING</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:5051-5067</code></td>
+<td>O tipo 1 não lê o u32 extra (13-1)</td>
+</tr>
+<tr>
+<td>0xCE ITEMWASTED</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:5096-5102</code></td>
+<td>u16, igual</td>
+</tr>
+<tr>
+<td>0xCF ITEMLOOTED</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:5104-5111</code></td>
+<td>objeto + string</td>
+</tr>
+<tr>
+<td>0xD1 KILLTRACKING</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2997-3012</code></td>
+<td>string, visual, u8 n, n objetos</td>
+</tr>
+<tr>
+<td>0x2B PARTYHUNTANALYSER (servidor→cliente)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgameparse.cpp:4743-4785</code></td>
+<td>Bytes iguais, mas o pacote é descartado durante um cooldown de 1 s (13-7)</td>
+</tr>
+<tr>
+<td>0x2B PARTYHUNTANALYSER (cliente→servidor)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgamesend.cpp:709-725</code></td>
+<td>13-2 e 13-3</td>
+</tr>
+<tr>
+<td>0xAF XPCHANGED</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgameparse.cpp:4551-4555</code></td>
+<td>Lido e descartado (13-5)</td>
+</tr>
+<tr>
+<td>OptionsMenuDialog</td>
+<td>parcial</td>
+<td><code>modules/client_options/options.otui:213-338</code>, <code>options.lua:57-125</code></td>
+<td>Sem modo básico; tem "Recordings" e rodapé extra; Cancel não desfaz nada</td>
+</tr>
+<tr>
+<td>OptionsPageBasic</td>
+<td>falta</td>
+<td>sem página</td>
+<td>13-9</td>
+</tr>
+<tr>
+<td>OptionsPageActionBars</td>
+<td>completo</td>
+<td><code>modules/client_options/styles/interface/actionbars.otui</code></td>
+<td>Só offline</td>
+</tr>
+<tr>
+<td>OptionsPageConsole</td>
+<td>completo</td>
+<td><code>styles/interface/console.otui</code></td>
+<td>Só offline</td>
+</tr>
+<tr>
+<td>OptionsPageGameWindow</td>
+<td>completo</td>
+<td><code>styles/interface/gamewindow.otui</code></td>
+<td>Só offline; o 0x93 tipo 3 depende do servidor</td>
+</tr>
+<tr>
+<td>OptionsPageHud</td>
+<td>completo</td>
+<td><code>styles/interface/HUD.otui</code></td>
+<td>Só offline</td>
+</tr>
+<tr>
+<td>OptionsPageButtonBar</td>
+<td>parcial</td>
+<td><code>modules/game_mainpanel/mainpanel.lua:380</code></td>
+<td>Chama-se "Control Buttons"; o oficial é "Shortcuts"</td>
+</tr>
+<tr>
+<td>OptionsPageInterface</td>
+<td>parcial</td>
+<td><code>styles/interface/interface.otui</code></td>
+<td>Falta Big Mouse Cursor; Expiry On Unused indisponível</td>
+</tr>
+<tr>
+<td>OptionsPageGraphics</td>
+<td>parcial</td>
+<td><code>styles/graphics/graphics.otui:70-91</code>, <code>data_options.lua:413-427</code></td>
+<td>Slider de 10 a 501 em vez de 10 a 200 (13-N1)</td>
+</tr>
+<tr>
+<td>OptionsPageEffects</td>
+<td>parcial</td>
+<td><code>styles/graphics/effects.otui</code></td>
+<td>Clouds &amp; Indoor desativado; grupos Aura, Mount Trail e Shader fora do oficial</td>
+</tr>
+<tr>
+<td>OptionsPageControls</td>
+<td>completo</td>
+<td><code>styles/controls/general.otui</code></td>
+<td>Textos conferem (conferido pelo auditor)</td>
+</tr>
+<tr>
+<td>OptionsPageHotkeys</td>
+<td>verificar</td>
+<td><code>styles/controls/keybinds.otui</code></td>
+<td>Não auditado em detalhe</td>
+</tr>
+<tr>
+<td>OptionsPageGameplay</td>
+<td>parcial</td>
+<td><code>styles/misc/gameplay.otui</code></td>
+<td>Allow Inspect e Quick Loot Nearby indisponíveis; Dash Walk e Spell Preview são extras</td>
+</tr>
+<tr>
+<td>OptionsPageMisc</td>
+<td>parcial</td>
+<td><code>styles/misc/misc.otui</code></td>
+<td>3 opções faltam; o Reset cobre só 1 de 5</td>
+</tr>
+<tr>
+<td>OptionsPageScreenshots</td>
+<td>completo</td>
+<td><code>modules/game_notifications/controllers/screenshot.lua</code></td>
+<td>Só offline</td>
+</tr>
+<tr>
+<td>OptionsPageHelp</td>
+<td>falta</td>
+<td><code>styles/misc/help.otui</code></td>
+<td>Nenhum botão oficial (Wiki, Clear Cache e Change language são do projeto)</td>
+</tr>
+<tr>
+<td>OptionsPageSound / BattleSounds / UISounds</td>
+<td>parcial / completo / completo</td>
+<td><code>styles/sound/*.otui</code></td>
+<td>Falta segurar a música em combate</td>
+</tr>
+<tr>
+<td>TibiaOptionsPage (Reset)</td>
+<td>completo</td>
+<td><code>options.otui:116-123</code></td>
+<td>O Reset de Misc está incompleto (13-12)</td>
+</tr>
+<tr>
+<td>AnalyticsSelectorWidget</td>
+<td>parcial</td>
+<td><code>modules/game_analyser/analyser.otui:19-160</code></td>
+<td>Botões-imagem, sem regra Premium</td>
+</tr>
+<tr>
+<td>HuntingSessionWidget</td>
+<td>com erro</td>
+<td><code>modules/game_analyser/styles/hunting.otui</code></td>
+<td>Título "Hunting Analyser" e Raw XP errado</td>
+</tr>
+<tr>
+<td>LootAndWasteWidget</td>
+<td>verificar</td>
+<td><code>styles/loot.otui</code>, <code>supply.otui</code></td>
+<td>Textos e ajuda não conferidos</td>
+</tr>
+<tr>
+<td>LootTrackingWidget</td>
+<td>verificar</td>
+<td><code>styles/droptracker.otui</code></td>
+<td>"tracked since", hora do drop e Track New não conferidos</td>
+</tr>
+<tr>
+<td>ImpactWidget</td>
+<td>parcial</td>
+<td><code>styles/impact.otui</code></td>
+<td>Depende do 0xCC tipo 1</td>
+</tr>
+<tr>
+<td>DamageInputWidget</td>
+<td>completo</td>
+<td><code>styles/input.otui</code></td>
+<td>Sem teste em jogo</td>
+</tr>
+<tr>
+<td>KillTrackerWidget</td>
+<td>completo</td>
+<td><code>modules/game_taskboard/trackers/miniwindows_tracker.lua</code></td>
+<td>A ficha marca "diferenca"</td>
+</tr>
+<tr>
+<td>TibiaGraph</td>
+<td>completo</td>
+<td><code>data/styles/components/graph.otui</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Party Hunt Analyser</td>
+<td>parcial</td>
+<td><code>classes/PartyHuntAnalyser.lua</code></td>
+<td>O preço por item nunca é enviado</td>
+</tr>
+<tr>
+<td>game_lootsplitter (do projeto)</td>
+<td>com erro</td>
+<td><code>modules/game_lootsplitter/lootsplitter.lua</code></td>
+<td>Janela órfã a cada recarga (13-23)</td>
+</tr>
+<tr>
+<td>game_soundDebug / client_debug_info</td>
+<td>existe sem uso</td>
+<td><code>modules/game_interface/interface.otmod:48</code>, <code>modules/client/client.otmod:21</code></td>
+<td>Botões na barra superior e eventos periódicos</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13-1</td>
+<td>divergente</td>
+<td>0xCC tipo 1 sem o u32 extra <strong>[Fase 3: feito]</strong></td>
+<td><code>pacotes 1540\servidor_para_cliente\outros\0xCC_IMPACTTRACKING.txt</code> (tipo 1: u32 +0x2c, u8 +0x30)</td>
+<td><code>src/client/protocolgameparse.cpp:5051-5067</code>; Canary <code>protocolgame.cpp:10761-10782</code></td>
+<td>alta</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>13-2</td>
+<td>erro</td>
+<td>0x2B C→S: lista de preços só vai com action 3; o oficial e o Canary usam 2 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>pacotes 1540\cliente_para_servidor\party_team\0x2B_PARTYHUNTANALYSER.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:715-722</code>; <code>src/client/game.cpp:1178-1186</code>; <code>src/client/const.h:1089</code></td>
+<td>alta</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-5</td>
+<td>existe sem uso</td>
+<td>0xAF descartado: Raw XP igual ao XP <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>...\servidor_para_cliente\outros\0xAF_XPCHANGED.txt</code> (s64, s64); <code>client.en.qm</code> <code>huntinganalyser_base_xpgain</code>="Raw XP Gain"</td>
+<td><code>src/client/protocolgameparse.cpp:4551-4555</code>; <code>modules/game_analyser/analyser.lua:403-430</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-3</td>
+<td>divergente</td>
+<td>0x2B C→S action 1 sem o u8 <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>0x2B_PARTYHUNTANALYSER.txt</code> (se r1 == 1: u8 +0x2c)</td>
+<td><code>src/client/game.cpp:1169-1176</code>; Canary <code>protocolgame.cpp:4144-4148</code></td>
+<td>média</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>13-4</td>
+<td>falta</td>
+<td>0x2E SETCLIENTOPTIONS C→S não existe <strong>[Fase 3: feito]</strong></td>
+<td><code>...\cliente_para_servidor\outros\0x2E_SETCLIENTOPTIONS.txt</code></td>
+<td>sem opcode; <code>modules/client_options/styles/misc/gameplay.otui:5-6</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>13-6</td>
+<td>erro</td>
+<td>0x83: tipo 2 lido como u8; efeito ou míssil inválido desalinha o pacote <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\mapa_criaturas\0x83_GRAPHICALEFFECTS.txt</code> (caso 2: u16)</td>
+<td><code>src/client/protocolgameparse.cpp:1767-1771</code>, <code>1781-1784</code>, <code>1803-1806</code>, <code>1838-1850</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-7</td>
+<td>erro</td>
+<td>0x2B S→C descartado por um cooldown de 1 s <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>0x2B_PARTYHUNTANALYSER.txt</code> (servidor, sem limite)</td>
+<td><code>src/client/protocolgameparse.cpp:4745-4785</code>; <code>src/client/protocolgame.h:496</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-9</td>
+<td>falta</td>
+<td>Página Basic e "Show Advanced Options" <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\OptionsMenuDialog.qml:79-117, 266-276</code>; <code>qml\OptionsPageBasic.qml</code></td>
+<td><code>modules/client_options/options.lua:57-125</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-10</td>
+<td>falta</td>
+<td>Help sem nenhum botão oficial <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\OptionsPageHelp.qml</code> (Client Help, Compendium só em jogo, Rule Violations, Manual, FAQ, Info, Export All, Export Minimap, Import, Reset All)</td>
+<td><code>modules/client_options/styles/misc/help.otui</code></td>
+<td>média</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-11</td>
+<td>erro</td>
+<td>"Clear Cache" apaga tudo e reinicia sem confirmação <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>qml\OptionsPageHelp.qml:308-324</code> (Reset All, com tooltip)</td>
+<td><code>modules/client_options/styles/misc/help.otui:18-28</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-12</td>
+<td>erro</td>
+<td>Reset de Misc restaura só <code>confirmStorePurchases</code> <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>qml\OptionsPageMisc.qml:16-80</code></td>
+<td><code>modules/client_options/styles/misc/misc.otui:50</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-14</td>
+<td>falta</td>
+<td>Gameplay: Quick Loot Nearby Corpses indisponível; extras que não são da 15.40 <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>qml\OptionsPageGameplay.qml:45-46</code></td>
+<td><code>modules/client_options/styles/misc/gameplay.otui:9-20</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>13-18</td>
+<td>divergente</td>
+<td>Cancel não desfaz; tudo vale na hora <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\OptionsMenuDialog.qml:20-36</code></td>
+<td><code>modules/client_options/options.otui:300-322</code>; <code>options.lua:659, 769-783</code></td>
+<td>média</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-19</td>
+<td>divergente</td>
+<td>Seletor com botões-imagem, sem a regra Premium <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\AnalyticsSelectorWidget.qml</code>; <code>client.en.qm</code> <code>cyclopedia_hunting_analyser_premium_only</code></td>
+<td><code>modules/game_analyser/analyser.otui:19-160</code> (TibiaImageButton); nenhum <code>isPremium</code> no módulo</td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-13</td>
+<td>falta</td>
+<td>Misc sem Optimise Connection, Quick Login e Alternate Font Renderer</td>
+<td><code>qml\OptionsPageMisc.qml:83-113</code></td>
+<td><code>modules/client_options/styles/misc/misc.otui:25-30</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-15</td>
+<td>divergente</td>
+<td>Effects: Clouds &amp; Indoor desativado; grupos Aura, Mount Trail e Shader fora do QML</td>
+<td><code>qml\OptionsPageEffects.qml</code> (nenhuma ocorrência de aura, trail ou shader)</td>
+<td><code>modules/client_options/styles/graphics/effects.otui:28, 110-170</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-16</td>
+<td>falta</td>
+<td>Interface sem Big Mouse Cursor; Expiry On Unused indisponível</td>
+<td><code>qml\OptionsPageInterface.qml:60, 190</code></td>
+<td><code>modules/client_options/styles/interface/interface.otui:85</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-17</td>
+<td>divergente</td>
+<td>"Recordings", "Control Buttons" e rodapé diferentes</td>
+<td><code>qml\OptionsMenuDialog.qml:138, 260-298</code>; <code>client.en.qm</code> <code>optionsmenu_button_bar</code>="Shortcuts"</td>
+<td><code>modules/client_options/options.lua:112</code>; <code>options.otui:338</code>; <code>modules/game_mainpanel/mainpanel.lua:380</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-20</td>
+<td>divergente</td>
+<td>Título "Hunting Analyser" no lugar de "Hunt Analyser" <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>client.en.qm</code> <code>huntinganalyser_caption</code>="Hunt Analyser"</td>
+<td><code>modules/game_analyser/styles/hunting.otui:3, 6</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-21</td>
+<td>otimização</td>
+<td>4 eventos de ControllerAnalyser e 1 de PartyHunt nunca cancelados; <code>checkPartyMembersChange</code> vazio a cada 5 s <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>modules/game_analyser/classes/Controller.lua:43-105</code>; <code>classes/PartyHuntAnalyser.lua:424-429</code>; <code>analyser.lua:188-192, 300-318, 573-576</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-22</td>
+<td>otimização</td>
+<td>debug_info a 50 Hz e soundDebug a cada 250 ms, mesmo escondidos; botões na barra superior <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>n/a</td>
+<td><code>modules/client_debug_info/debug_info.lua:25, 120-135</code>; <code>modules/game_soundDebug/sounddebug.lua:487, 1091-1092</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-23</td>
+<td>erro</td>
+<td>game_lootsplitter não destrói <code>advancedOptions</code></td>
+<td>n/a</td>
+<td><code>modules/game_lootsplitter/lootsplitter.lua:5-17</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-24</td>
+<td>falta</td>
+<td>Música não é segurada em combate</td>
+<td>client.exe (<code>musicVolumeWithBattlesign</code>)</td>
+<td><code>docs/funcionalidades/som/analise.md</code> §6</td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>13-N1</td>
+<td>divergente (NOVO)</td>
+<td>Frame Rate Limit vai de 10 a 501 (501 = desligado) e se desativa pelo próprio valor; o oficial vai de 10 a 200 e só é desativado pela caixa "No Frame Rate Limit" <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\OptionsPageGraphics.qml:204-216</code> (min 10, max 200, <code>enabled: !noFpsLimitEnabled.checked</code>)</td>
+<td><code>modules/client_options/styles/graphics/graphics.otui:76-79</code>; <code>modules/client_options/data_options.lua:413-427</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Os caminhos <code>qml\...</code> ficam em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\</code>, e os <code>.txt</code> em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\</code>.</p>
+<p><strong>13-1 (0xCC tipo 1).</strong> O client.exe lê, nesta ordem: u8 tipo, u32 valor, e no tipo 1 mais um u32 (campo +0x2c) e o u8 do elemento. O OTC lê só o u8 depois do valor, e o Canary manda exatamente isso. Por isso funciona hoje com o Canary, mas com um servidor no formato oficial perderia 4 bytes por pacote. Correção sugerida: ler o u32 extra no OTC e escrevê-lo no Canary (<code>sendUpdateImpactTracker</code>) na mesma mudança, com <code>ASSUMED(15.40)</code> no campo, porque o significado ainda não foi identificado.</p>
+<p><strong>13-2 (0x2B cliente→servidor, preço por item).</strong> <code>sendPartyAnalyzerAction</code> só grava <code>u16 n</code> e os pares <code>(u16 item, u64 preço)</code> quando <code>action == 3</code>, mas <code>PARTYANALYZERACTION_PRICEVALUE</code> vale 2 tanto no OTC (<code>const.h:1089</code>) quanto no Canary (<code>utils_definitions.hpp:570</code>). Com isso, <code>sendPartyAnalyzerPriceValue</code> manda só o byte 2, e o Canary (<code>protocolgame.cpp:4149-4158</code>) tenta ler um u16 que não veio. Nenhum código Lua chama o envio de preço com lista: só <code>sendPartyAnalyzerReset</code> e <code>sendPartyAnalyzerPriceType</code> são usados (<code>PartyHuntAnalyser.lua:464-467</code>). Correção sugerida: trocar a condição para <code>action == 2</code>, ligar uma função com lista ao Lua (atualizando <code>meta.lua</code>) e montar a lista na tela de preços do líder.</p>
+<p><strong>13-5 (0xAF e Raw XP).</strong> <code>parseExperienceTracker</code> lê os dois s64 (XP base e XP final) e não chama nada. <code>onUpdateExperience</code> está vazio, e <code>onExperienceChange</code> soma o mesmo ganho em <code>addRawXPGain</code> e em <code>addXpGain</code>. Por isso o Hunt Analyser e o XP Analyser mostram "Raw XP Gain" igual ao XP com bônus. Correção sugerida: chamar <code>g_game.onUpdateExperience(raw, final)</code> no parser e usar o valor raw nesse callback, deixando <code>onExperienceChange</code> só para o total.</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>13-8:</strong> Party Hunt reinicia a sessão quando o pacote vem sem nomes (<code>modules/game_analyser/classes/PartyHuntAnalyser.lua:279-315</code>). O código confirma o comportamento: se a lista de nomes vier vazia, o jogador estiver na party e tiver chegado dado nos últimos 10 s, chama <code>reset()</code>. Com o Canary isso não aparece, porque ele sempre manda os nomes. Para confirmar o defeito, falta saber se o servidor oficial manda os nomes só quando mudam (o bool r11 do pacote sugere que sim). Isso exige uma captura de tráfego do oficial ou mais leitura do decompilado.</li>
+<li><strong>Parte do 13-4:</strong> a ausência do 0x2E está confirmada. Ainda não está confirmado que ele carrega a opção "Allow All to Inspect Me": falta ver no Ghidra o chamador (140680b60) e qual campo vai no bool.</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum achado foi refutado. Correções de detalhe:</p>
+<ul>
+<li><strong>Help (cobertura):</strong> o auditor escreveu "exceto Info", mas o OTC não tem Info. O primeiro botão oficial é "Client Help", e "Compendium" só aparece com o jogo aberto.</li>
+<li><strong>13-21:</strong> o <code>partyMemberCheckEvent</code> é cancelado em <code>terminate()</code> (<code>analyser.lua:239-242</code>). Ele só é inútil, porque a função está vazia. Os que nunca são cancelados são os de <code>ControllerAnalyser</code> e o de <code>PartyHuntAnalyser</code>.</li>
+<li><strong>OptionsPageGraphics:</strong> saiu de "verificar". O slider existe, mas com a faixa errada (13-N1).</li>
+</ul>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>Som (13-26):</strong> 0x83 partes 6 e 7, 0x85 e as 3 páginas. Seguir <code>docs/funcionalidades/som/roteiro-teste.md</code>.</li>
+<li><strong>Capturas de tela (13-27):</strong> 0x75, backlog de 5 s e nome do arquivo. Seguir <code>docs/funcionalidades/capturas-de-tela/roteiro-teste.md</code>.</li>
+<li><strong>Console, Game Window, Action Bars e Reset (13-28):</strong> seguir <code>docs/funcionalidades/opcoes-interface/roteiro-teste.md</code>. O golpe do 0x93 tipo 3 depende do servidor.</li>
+<li><strong>HUD (13-29):</strong> seguir <code>docs/funcionalidades/hud/roteiro-teste.md</code>.</li>
+<li><strong>Analisadores (ainda sem roteiro, 13-25):</strong> hunt curta com o Canary, conferindo:<ul>
+<li>Raw XP comparado com XP (deve diferir com bônus ativo, depois de 13-5);</li>
+<li>Impact (dano e cura);</li>
+<li>Input (dano recebido com nome do atacante);</li>
+<li>Supply/Loot (0xCE e 0xCF);</li>
+<li>Drop Tracker e Kill Tracker (0xD1);</li>
+<li>Party Hunt com dois personagens: reset pelo líder, troca do tipo de preço e atualização logo depois de uma mudança de membros (por causa de 13-7).</li>
+</ul>
+</li>
+<li><strong>Ainda a conferir campo a campo (13-30):</strong> as 3 listas e o reset conjunto em Hotkeys, o gauge e a ajuda em Loot/Supply, e no Drop Tracker "tracked since", a hora do drop e "Track New Item".</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/13-opcoes-som-analisadores.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

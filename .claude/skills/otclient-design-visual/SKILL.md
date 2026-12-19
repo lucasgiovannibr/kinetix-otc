@@ -23,9 +23,10 @@ um print com precisão, usar junto `otclient-ui-reproducao-prints`.
 
 ## Decisões fixas (2026-11-30)
 
-1. Diálogo novo: `TibiaMainDialog` (moldura e recuo oficiais, 29/16). `MainWindow` e `NewMainWindow` herdam o
-   `TibiaDialog`; `NewMainWindow` só para tela cujo conteúdo é posicionado pelas medidas do print (recuo 17/4).
-   Não repetir fonte, cor ou `text-offset` do título na janela.
+1. Diálogo novo: `TibiaDialog`/`TibiaMainDialog` (componente único do oficial, moldura e recuo 29/16, arrasta só
+   pela faixa de 17 px do título). `Window`/`MainWindow` são nomes antigos dele. `NewMainWindow` (recuo 17/4) é o
+   **legado**: não usar em tela nova; sai de uma tela quando ela for refeita. Não repetir fonte, cor ou `text-offset`
+   do título na janela.
 2. Card: `TitledBox` (= `TibiaFrame2PixelUpFilledWithCaption`, montagem oficial). A `t2pixel-up-frame-borderimage` não oficial foi apagada.
 3. Título de card com `text-offset: 0 1`, ainda a conferir em captura ampliada.
 4. `verdana-11px-monochrome` (login, atalhos de Opções): pendente de medição; não alterar.
@@ -43,10 +44,24 @@ um print com precisão, usar junto `otclient-ui-reproducao-prints`.
   sem componente: criar o componente a partir do `Tibia*` oficial, não estilo próprio na tela.
 
 - Mini janela lateral: `MiniWindow` (= `TibiaSidebarWidget`), com `caption`/`!caption: tr(...)` e `caption-icon`; não redeclare `miniwindowIcon` nem `miniwindowTitle`. Conteúdo: tamanho e posições do print, `margin-*` absolutas a partir da borda.
-- Fonte padrão `Verdana Bold-11px`; botão `cipsoftFont`; menu `verdana-11px-rounded`; parágrafo de linhas de
-  13px `Verdana Bold-11-px-lowspace`; tooltip global, sem mexer.
-- Cores: texto `#c0c0c0`, título `#909090`, destaque `#f4f4f4`, desativado `#707070`, botão `#ffffff`,
-  erro `#d33c3c`. Não inventar tons.
+- Fonte padrão `Verdana Bold-11px`; botão `cipsoftFont`; menu de contexto `$font-outline` (entrada e atalho, linhas
+  de 16 px com 3 px entre elas); parágrafo de linhas de 13px `$font-default-lines`; tooltip global (`g_tooltip`, estilo
+  `TibiaTooltip`: 500 ms parado, acima do mouse, some ao mexer ou clicar), sem mexer; ícone de ajuda sem atraso já
+  vem do `TibiaGuiHelp` (`tooltip-delay: 0`).
+- Texto que pode passar da largura: `TibiaTextElide` (ou `text-elide: true`); `TibiaButton` e `TibiaTableCell` já cortam
+  com `...` e mostram o texto inteiro como dica (não use `text-elide` com `text-wrap` nem `text-auto-resize`).
+- Cores pelos tokens: texto `$text-dialog` (`#c0c0c0`), título `$text-caption` (`#909090`), destaque `$text-default`
+  (`#f4f4f4`), desativado `$text-disabled` (`#707070`), erro `$text-negative` (`#d33c3c`); borda afundada de 1 px
+  `$frame-sunken-dark`/`$frame-sunken-light`. Não inventar tons nem escrever hex na tela. Token pelo **papel** do QML,
+  não pelo valor que bate: erro de formulário `$text-error` (`#C04040`), aviso `$text-warning` (`#F75F5F`), fundo
+  vazio de tabela `$tableview-background`, borda de seleção `$color-white4`. Hex só quando o oficial não tem token
+  nem valor no `TibiaStyle`, com comentário da fonte.
+- Cor nunca no Lua: o Lua liga estado (`setOn`, `setChecked`, `setEnabled`) e o `.otui` dá a cor; se o Lua precisa do
+  valor (`[color=...]`), lê `g_ui.getStyle('TibiaTextNegative').color`. Célula de tabela em vermelho é
+  `TibiaTableCellWarning` (com `setColor` o vermelho some ao desmarcar a linha); linha de lista herda `TibiaListRow`
+  (não alternar `setOn(index % 2)` no Lua); botão desativado do QML com `TibiaDisabledOverlay` leva a cobertura por
+  cima, nunca uma imagem `-disabled` própria.
+- `cipsoftFont` vem pintada (`#FFFFFF` vira `#C0C0C0`); `cipsoftFont-wide` não: nela o texto usa `$text-dialog`.
 - Molduras pelo componente: `TibiaFrame2PixelUpFilledWithCaption` (`TitledBox`), `TibiaFrame2PixelUpFilled`
   (`RaisedBox`), `TibiaFrame1PixelDown` (`SunkenBox`), separadores `TibiaHorizontalSeparator`/`TibiaVerticalSeparator`,
   nunca `image-source` de moldura ou separador na tela; mais `DarkField` e `DitherCover` (bloco com título é `TibiaFrame2PixelUpFilledWithCaption`, com `text:`/`setText` indo para o título, e painel com recuo `TibiaPanel2PixelUpFilledWithCaption`; nunca `t2pixel-up-frame-borderimage`; campo de várias linhas é `TibiaTextArea`/`TibiaReadOnlyTextArea`; cobertura de desativado é `TibiaDisabledOverlay`; nunca `image-source: /images/ui/ditherpattern` na tela). Variação de
@@ -188,6 +203,9 @@ o "Estado da migração" do guia.
 - [ ] Ícone de moeda pelo caminho único; preço com `DarkField`
 - [ ] Barras, X e ícones recuados 1px da borda
 - [ ] Estados capturados: normal, hover, pressionado, marcado, desativado, vazio, texto longo ("...")
+- [ ] Migração com captura antes e depois **do mesmo cenário** (mesmos dados simulados, dica de fato aberta, janela
+      não coberta pela tela de login) e teste que falha com o código antigo (conferir o estilo ou o fonte do `.otui`,
+      não só o valor da cor, que muitas vezes era o mesmo)
 - [ ] Itens e criaturas nítidos (fator inteiro)
 - [ ] Nenhum controle antigo ao lado de um novo
 - [ ] Textos por `tr()`, com inglês e português; larguras conferidas nos dois (ver `otclient-modulo-janela`)

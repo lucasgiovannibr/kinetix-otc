@@ -1,0 +1,10 @@
+{
+  "nome": "Store",
+  "ordem": 6,
+  "resumo": "Diálogos da Store que vêm dos pacotes de compra da 15.40 (módulo `modules/game_store`, arquivo `purchasedata.lua`): Transaction Details do histórico, Character World Transfer, Main Character Change, nome do hireling e o texto de confirmação do tipo 6. Ligados na Fase 3, parte 2 da auditoria (2026-12-18).",
+  "fluxo": [
+    "Details de uma linha do histórico manda `0xC9`; o servidor responde `0xCB` (forma 0 ou 1) ou erro `0xE0`.",
+    "Comprar World Transfer, Main Character Change ou um produto do tipo 6 faz o servidor mandar `0xE1`; a resposta do diálogo vai em `0xE9` e só então o servidor cobra.",
+    "Comprar a troca de nome do hireling faz o servidor mandar `0xDB`; o nome vai em `0xEC`."
+  ]
+}

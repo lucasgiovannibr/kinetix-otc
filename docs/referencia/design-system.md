@@ -32,7 +32,7 @@ Regra: valor novo só entra no design system se vier daí. Medida que só uma te
 
 Ordem de carga (`modules/client_styles/styles.lua`): tokens e `0-vars.otui` (`PRELOADED_STYLES`), depois a pasta `components/`, depois os demais estilos de `data/styles`. Os estilos antigos podem então herdar dos componentes.
 
-`data/styles/0-vars.otui` é o arquivo antigo de variáveis (nomes livres, como `$var-text-cip-color`); fica até as telas migrarem, e não recebe token novo.
+`data/styles/0-vars.otui` é o arquivo antigo de variáveis (nomes livres); fica até as telas migrarem, e não recebe token novo. Na Fase 5 da auditoria (2026-12-18, achado 15-11) saíram as 34 variáveis sem uso (as `$var-text-cip-*`, `$var-cip-font*`, `$var-textlist-*` e outras); ficaram 5, todas em uso: `&var-font`, `&var-cip-font-new`, `&var-cip-font-wheel`, `&var-text-color` e `&var-text-color-disabled` (lidas por `10-labels.otui`, `41-treeview.otui`, `game_compendium.css` e `game_wheel/styles/wheelMenu.otui`). O `global_alias_test.otui`, arquivo de teste do resolvedor de aliases que era carregado em todo boot, foi para o backup da fase.
 
 ## 3. Tokens
 
@@ -54,7 +54,25 @@ Nomes: o nome oficial em kebab-case, com o prefixo do grupo.
 | `button-`, `textfield-`, `combobox-`, `tableview-`, `tooltip-`, `scrollbar-`, `progressbar-` | propriedades de cada controle | `$textfield-background` = `#363636` |
 | `font-` | fontes | `$font-default` = `Verdana Bold-11px` (Verdana 11 bold do oficial) |
 
-Prefira o token de papel (`$text-dialog`) ao da paleta (`$color-white5`): se o oficial mudar a cor do papel, muda num lugar só.
+Prefira o token de papel (`$text-dialog`) ao da paleta (`$color-white5`): se o oficial mudar a cor do papel, muda num lugar só. Use o token pelo **papel** que o QML dá ao elemento, não pelo valor que bate: o fundo vazio de uma tabela é `$tableview-background` (`#404040`), não `$tableview-alternate-background` (`#414141`); um erro de formulário é `$text-error` (`#C04040`), não `$text-negative`; borda de seleção é cor da paleta (`$color-white4`), não de texto.
+
+Tokens que entraram na Fase 4 (2026-12-18): `&tooltip-delay` 500 e `&tooltip-font`; `&dialog-max-width` 1000 e `&dialog-max-height` 630; `&scrollbar-step` 20; `&combobox-popup-max-height` 400; `&frame-sunken-dark` `#161616` e `&frame-sunken-light` `#747474` (chanfro do `DarkField` e dos poços do Task Board); `&list-selection-overlay` `#FFFFFF22` (seleção translúcida de lista sem QML, como o Hotkeys manager, sobre fundo mais claro que `$tableview-selection`). Token lido pelo Lua (atraso, margem, largura do tooltip; passo da barra) mora num estilo só de dados (`TibiaTooltip`, `TibiaScrollBarStep`, `TibiaDialogLimits`) e é lido com `g_ui.getStyle`, porque um campo `&` de widget não resolve `$token`.
+
+Tokens da Fase 5 da auditoria (2026-12-18, achado 15-11). Entraram os que a Fase 4 deixou em hex com comentário:
+`&margin-cooldown-bar` 3, `&cooldown-bar-height` 24 e `&cooldown-bar-icon-overlay-opacity` 0.7 (`CooldownBar.qml`,
+`TibiaStyle.qml` l.328-333); `&lenshelp-background` `#00000080`, `&lenshelp-border` `#808080` e `&tutorial-background`
+`#00A000AA` (`TibiaRadiusedSemiTranspartentRectangle.qml`, `TibiaStyle.qml` l.386-395; o QML dá `#AARRGGBB`, o token
+fica `#RRGGBBAA`); `&dawnport-caption-line` `#646464` e `&dawnport-caption-line-right` `#767676` (literais do
+`DawnportTutorialPopup.qml`); `&progress-widget-bar` `#008000` (`ProgressWidget.qml`, "green" do Qt). Saiu a segunda
+definição, com o mesmo valor, de `&sidebar-width`, `&widget-border-width`, `&dialog-frame-width`,
+`&dialog-header-line-height` e `&dialog-margin-border`. Estilos sem uso apagados na mesma fase (15-9, 15-10): em
+`10-buttons.otui` (`TextButton`, `ImageButton`, os `*QtButton`, `MiniPremiumButton`), `10-labels.otui` (`MenuLabel`),
+`10-progressbars.otui` (`ThickProgressBar`, `LifeProgressBar`, `HealthBar`, `ManaBar`), `10-windows.otui`
+(`HeadlessWindow`, `MainWindowHigh`, `UpdaterMainWindow`, `NewStaticWindow`, `NewStaticMainWindow`, `WindowCyclopedia`,
+`WindowPodium`, `WindowPanel`, `TransparentWindow`, `RulesWindow`), `20-tabbars.otui` (`TabBarVertical*`),
+`20-popupmenus.otui` (`PopupMenuSeparator`, `PopupScrollMenu`, `PopupScrollMenuButton`, `PopupScrollMenuSeparator`), a cópia repetida de cinco estilos de
+`30-statsbar.otui`, e o arquivo `20-tables.otui` inteiro (a tabela oficial é `TibiaTableView`). Arquivo inteiro foi para
+`D:\OT SERVER\backup\fase5-2026-12-18\` (`LISTA-estilos_imagens.md`, com a prova de que nada o usa).
 
 Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entra token de fonte que tenha uma equivalente conferida. Hoje existe só `$font-default`. Fonte sem equivalente (ex.: título do info banner, Verdana 17 bold) fica registrada como diferença na tela.
 
@@ -68,7 +86,7 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaCheckBox`, `TibiaTextCheckBox` (com texto, 14 px) | `components/checkbox.otui` | `TibiaCheckBox` | desmarcado, marcado, desativado, marcado desativado, clique |
 | `TibiaRadioButton`, `TibiaTextRadioButton` (com texto, 14 px) | `components/radiobutton.otui` | `TibiaRadioButton` | desmarcado, marcado, desativado, marcado desativado, grupo |
 | `TibiaButton` e cores `TibiaButtonBlue`, `Green`, `Gold`, `DarkGrey`, `VeryDarkGrey` | `components/button.otui` | `TibiaButton` (`color` "grey", "blue"...) | normal, pressionado, marcado (`$on`/`$checked`), desativado, largo |
-| `TibiaComboBox` (lista: `TibiaComboBoxPopupMenu`, `PopupScrollMenu` e seus `Button`) | `components/combobox.otui` | `TibiaComboBox` | normal, aberta (`$on`), desativada, lista aberta, estilo derivado sem lista própria |
+| `TibiaComboBox` (lista: `TibiaComboBoxPopupMenu`, `TibiaComboBoxPopupScrollMenu` e seus `Button`) | `components/combobox.otui` | `TibiaComboBox` | normal, aberta (`$on`), desativada, lista aberta, estilo derivado sem lista própria |
 | `TibiaSunkenRectangle` | `components/frame.otui` | `TibiaSunkenRectangle` | estático: `TibiaFrame1PixelDown` com fundo `$tableview-background` (`#404040`) |
 | `TibiaFrame1PixelUp` (slot vazio do Imbuement Tracker) | `components/frame.otui` | `ImbuementInfoLayout` (`1pixel-up-frame.png`) | estático |
 | `TibiaFrame1PixelDown`, `TibiaFrame2PixelUpFilled` (e `Dark`, `UpsideDown`, `DarkUpsideDown`), `TibiaFrame2PixelUpFilledWithCaption`, `TibiaFrame3PixelFilled`, `TibiaFrame4Pixel` | `components/frame.otui` | mesmos nomes | todas no mostruário; título |
@@ -90,6 +108,7 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaCurrencyView` | `components/currencyview.otui` + `corelib/ui/uicurrencyview.lua` | `TibiaCurrencyView` (`iconId`, `price`, `tooLowBalance`, `rightAligned`) | valor + moeda numa moldura escura |
 | `TibiaCurrentBalanceView` | `components/currencyview.otui` + `corelib/ui/uicurrencyview.lua` | `TibiaCurrentBalanceView` (`balanceType`) | saldo atual do jogador numa moeda; atualiza sozinho |
 | `TibiaCoinBalanceLongView` | `components/currencyview.otui` + `corelib/ui/uicurrencyview.lua` | `TibiaCurrentBalanceView` com `balanceType: TibiaCoinLong` | coins da Store: "total (Including: transferíveis)" |
+| `TibiaStoreText` | `components/storetext.otui` | (nosso) | ícone da Store + texto traduzido, no lugar das imagens oficiais com texto em inglês (Prey, Task Board); a largura segue o texto |
 | `TibiaDialogTabBar`, `TibiaDialogTab` | `components/tabbar.otui` + `corelib/ui/uidialogtabbar.lua` | `TibiaDialogTabBar` (botões `TibiaButton` checkable dentro de `TibiaFrame1PixelDown`) | normal (largura dividida), compacta (só ícone; a escolhida com texto em `activeTabWidth`), escolhida, desativada (`TibiaDisabledOverlay` + tooltip) |
 | `TibiaContextMenuEntry`, `TibiaContextMenuCheckEntry` | `components/contextmenu.otui` | entradas do menu de contexto (QML `0x1798ea0`) | normal, mouse em cima (`#808080`), desativada, marcável marcada/desmarcada/marcada desativada |
 | `TibiaMenuSlider` | `components/menuslider.otui` + `corelib/ui/uimenuslider.lua` | `TibiaMenuSlider` (QML `0x1c4b840`) | linha com texto, `TibiaSlider` (`valueBar`) e "i" opcional; desativada; com moldura (`with-frame`) |
@@ -207,6 +226,10 @@ do campo de texto, item sob o mouse com fundo `comboBoxSelectionColor` e texto d
 - A lista de um estilo derivado: `<Estilo>PopupMenu` se existir, senão a do `TibiaComboBox`. Estilo derivado
   não precisa mais repetir os quatro estilos de lista.
 - `ComboBox` e `QtComboBox` são o `TibiaComboBox`; `ComboBox` mantém a largura antiga de 91.
+- Desde 2026-12-18 (`TibiaComboBox.qml` l.11-16): `combo:setOptionEnabled(índice, false)` mostra a opção cinza e sem
+  clique (a roda do mouse pula as desativadas), `combo:setOptionTooltip(índice, texto)` dá a dica da opção na lista, e
+  a lista com mais de `popupMaxHeight` (`popup-max-height: $combobox-popup-max-height`, 400) abre com barra. O índice é
+  o que `addOption` devolve; o 3º parâmetro de `addOption` não é usado (o Market já passa `true` nele).
 
 Molduras (QML `TibiaFrame*`): imagem com borda (`borderWidth`) e conteúdo a `marginsToContent` da borda de
 fora: 1 px + 4 (`1PixelDown`, 4 imagens `grid/1pixel-down-frame-*`, iguais às bordas de `1pixel-down-frame`),
@@ -237,6 +260,10 @@ vertical fica sempre à mostra (`AlwaysOn`): sem o que rolar, a alça ocupa o tr
 
 - `slider-minimum` (novo no `UIScrollBar`) dá o tamanho mínimo da alça; sem ele, o antigo (12 na vertical, 40 na
   horizontal).
+- Passo (`TibiaScrollBar.qml` l.12-16, `stepSize = 20 / contentHeight`): a barra ligada a uma área de rolagem
+  (`UIScrollArea:setVerticalScrollBar`/`setHorizontalScrollBar`) anda 20 px (`$scrollbar-step`) por clique de seta e
+  por giro da roda quando a tela não deu o seu (`step`, `scroll-bar-step`, `increment` ou `setStep`). Sliders e barras
+  que não movem uma área não mudam.
 - `VerticalScrollBar` e `VerticalQtScrollBar` são o `TibiaVerticalScrollBar`; o `Qt` mantém o recuo de 1 px para a
   borda da moldura aparecer. A tira `scrollbar` e a `scrollbar_new_vertical` (não oficiais) saíram das barras verticais.
 - `scroll-bar-as-needed: true` na `TibiaScrollView` (`ScrollBar.AsNeeded`, 14 telas do oficial): a barra, e o espaço dela,
@@ -286,13 +313,24 @@ vertical fica sempre à mostra (`AlwaysOn`): sem o que rolar, a alça ocupa o tr
     padding no texto) e `tooltip = '...'` na célula;
   - célula própria herda `TibiaTableCell` (separador e cor do texto escolhido já vêm); a linha escolhida passa o
     estado `checked` às células (`UITableRow:onCheckChange`), o que mostra botões como o de editar dos atalhos.
+  - célula de aviso em vermelho (`TibiaStyle.red1`) que continua vermelha com a linha escolhida: `TibiaTableCellWarning`,
+    passada no spec da linha (`{ text = ..., style = 'TibiaTableCellWarning' }`; histórico de Blessings). Não pintar
+    a célula com `setColor` no Lua: ao desmarcar a linha o estilo devolve a cor base. As células são `phantom`: a
+    dica de uma mensagem cortada vai na linha (`row:setTooltip`).
 - Linha de lista simples (`TibiaListRow`, em `components/tableview.otui`): mesmas cores e altura da linha da tabela, para
   listas que são um texto só ou têm conteúdo próprio (categorias e itens da Cyclopedia, criaturas dos Charms). As cores
   alternam sozinhas pela posição (`$alternate`); `setChecked(true)` é a linha escolhida e `setEnabled(false)` apaga o texto.
+  Linha de lista de uma tela herda daqui e muda só a altura (`QuickLootRow` de 38 px, `DepotSearchCategory`), sem
+  repetir as cores nem alternar no Lua (`setOn(index % 2)` saiu na Fase 4). Lista reaproveitada (`VirtualList` do
+  Social) não pode usar a alternância pela posição: `SocialRow < TibiaListRow` anula o `$alternate` e põe a cor da
+  linha par no `$on`.
 - Cobertura de desativado (QML `TibiaDisabledOverlay`, 23 telas): `BorderImage` de `/images/ditherpattern.png`
   (40x40, xadrez de 1 px `#363636` e `#727272` a 60%) repetida nas duas direções, sem âncora própria: a tela põe
   `anchors.fill: parent` (ou a posição) e liga `visible` ao estado desativado. Aqui: `TibiaDisabledOverlay`, que
   não segura o mouse (`phantom`); para barrar cliques no que está embaixo, `phantom: false` (Task Board).
+  Botão desativado que no QML leva o `TibiaDisabledOverlay` (X do Manage Containers, busca do Social) usa a imagem
+  normal do botão com a cobertura por cima (margem 1, visível só desativado), nunca uma imagem `-disabled` desenhada
+  pelo projeto.
 - Campo de várias linhas (QML `TibiaTextArea`, 18 telas): `TibiaScrollView` com `TibiaFrame1PixelDown` de fundo
   (`#363636`), barra vertical sempre visível dentro da moldura (margens = `borderWidth`), horizontal desligada;
   `TextArea` com quebra de linha, fonte e cores do campo, espaço `marginNarrow + 2` em cima e embaixo,
@@ -542,6 +580,18 @@ atalho. Com o mouse em cima, a linha fica `contextMenuSelectedBackgroundColor` (
   `SkillsSubMenuOption`, `ContainersSubMenuOption` herdam `TibiaContextMenuCheckEntry`.
 - Recuo: texto a 3 px da linha (medido no print do menu do mapa); o QML não dá o espaço da linha
   (`ASSUMED(15.40)`: 2 px), então o check fica a 4 px e o texto marcável a 18 px.
+- Alturas (desde 2026-12-18, `ContextMenuTemplate.qml` l.18-44): toda entrada tem 16 px e o realce cobre só esses 16;
+  o espaço de 3 px entre as linhas vem do layout do menu (`entry-spacing: $context-menu-entry-spacing-vertical` no
+  `PopupMenu`, lido por `UIPopupMenu:onStyleApply`). `GameMenuButton` e `StatusBarMenuButton` não têm mais altura
+  própria (eram 20 e 19); um print antigo do menu do mapa mediu passo de 20, e o QML (16 + 3) prevaleceu.
+- Moldura com o conteúdo a `contentStartMargin` (borda 3 + 1): `padding: 4` em todo `PopupMenu`.
+- Atalho: `TibiaContextMenuShortcut` (`20-popupmenus.otui`: herda `TibiaText`, contorno `$font-outline`, cor
+  `$text-context-menu`, `$text-disabled` desativado); `PopupMenuShortcutLabel` e
+  `GameMenuShortcutLabel` são ele. `PopupScrollMenuShortcutLabel` é outro: a linha de texto solto de
+  `UIPopupMenu:addText`, um `TibiaText` sem `anchors.fill`, porque o menu empilha as linhas (Fase 5).
+- Separador (`addSeparator`): `TibiaContextMenuSeparator`, o `TibiaHorizontalSeparator` com `margin-bottom` 3.
+- Largura (`UIPopupMenu:getEntryWidth`, sem o mínimo antigo de 190): a maior entrada = recuo do texto + texto +
+  `minAfterEntrySpace` (40) + atalho + `entryPartMargin` (2) + padding da moldura.
 - A marca é a imagem oficial do `TibiaCheckBox` (`/images/ui/checkbox`, quadros 0/12/24).
 - Abertura (`UIPopupMenu:display`, desde 2026-12-13): antes de abrir, `fitEntries` mede também as entradas declaradas
   no `.otui` (texto + recuo + 40 do `minAfterEntrySpace`), então um menu de estilo não precisa de `width` fixo. O menu
@@ -558,12 +608,20 @@ repetida, bordas 4 e 17 em cima (o centro já traz a textura de `background.png`
 - O X só aparece com `personalMouseShield` (padrão desligado): diálogo comum não tem X, e nenhuma tela oficial
   muda isso. Arrasta pelo título (`movable`, padrão ligado; desligado = `TibiaStaticDialog`). Não há
   transparência ao arrastar (o `opacity: 0.8` do `Window` antigo saiu).
+- Arrastar só pela faixa do título (desde 2026-12-18, `TibiaDialog.qml` l.266-285, `mouseAreaDrag` de
+  `dialogHeaderLineHeight`): o `TibiaDialog` marca `&dragByHeader: true` e `UIWindow:onDragEnter` recusa o arrasto que
+  começa abaixo dos 17 px (`UIWindow:canDragFrom`). Vale para toda a família (`Window`, `MainWindow`, `NewWindow`...);
+  `WindowHigh` desliga (`&dragByHeader: false`); mini janelas e janelas sem o `TibiaDialog` não mudam.
+- Tamanho máximo (`dialogMaxWidth`/`Height` = 1020/650 - 2 x 10 = 1000 x 630, tokens `$dialog-max-width` e
+  `$dialog-max-height`, lidos pelo estilo de dados `TibiaDialogLimits`): `UIWindow:onGeometryChange` corta a janela que
+  marcar `&limitToDialogMax: true`. Ainda não ligado no `TibiaDialog`: o Market tem 1000 x 645.
 - `Window`, `MainWindow`, `StaticWindow` e `StaticMainWindow` herdam os quatro componentes. `NewWindow` herda a
   moldura e o título, com o recuo de 17/4 (as telas posicionam o conteúdo pelas medidas dos prints).
 - O título vem só do componente: cerca de 30 janelas que repetiam fonte, cor e `text-offset` (0 0, 0 1, 0 2, -2 0) tiveram
   as linhas apagadas; a Select Character não força mais o título branco pelo Lua.
-- Ficam de fora: `HeadlessWindow`/`NewHeadlessWindow` (no oficial, sem título = `TibiaFrame4Pixel` + `background.png`,
-  ainda sem componente), `WindowHigh` (`window-high`, sem uso), `UpdaterMainWindow` e as janelas com imagem própria
+- Ficam de fora: `NewHeadlessWindow` (no oficial, sem título = `TibiaFrame4Pixel` + `background.png`,
+  ainda sem componente; `HeadlessWindow` e `UpdaterMainWindow`, sem uso, saíram na Fase 5 da auditoria), `WindowHigh`
+  (`window-high`) e as janelas com imagem própria
   (Store, calendário). Variante sem título, X, redimensionar (`windowresizer`) e faixa de bandeira
   (`blue-golden-flag-banner`) não foram feitos.
 
@@ -647,9 +705,23 @@ Horário do servidor: `ServerTime` (`corelib/servertime.lua`). O server save é 
 (confirmado no `client.exe` 15.40). `saveOf(ano, mês, dia)`, `lastSave(agora)`, `format` ("2026-12-13, 10:00 CET") e
 `formatShort` ("Dec 13, 10:00 CET"). Usar em vez de somar horas à mão.
 
+Rótulo traduzido não pode terminar em "...": só dado (nome de magia, criatura, jogador) é cortado, como no oficial. Em
+ordem de preferência: botão com espaço livre ao lado usa `@onSetup: self:growToText()` (mantém a largura oficial quando o
+texto cabe); título de mini janela usa `window:setTranslatedCaption('Bestiary Tracker', 'Bestiary')` (a segunda chave é a
+forma curta, só usada em cliente traduzido; nome livre usa `setCaption(nome)`); no resto, encurtar a tradução em
+`data/locales/pt.lua`. Não cortar por número de letras. A suíte `catalogo` falha se um rótulo nosso sair cortado.
+
 Corte de texto: `widget:setElidedText(texto, largura)` (`corelib/ui/uiwidget.lua`) é o `elide ElideRight` do oficial e devolve
 `true` quando cortou. Usar em vez de escrever outro laço. Num bloco com título o mesmo método corta o título; sem largura, usa
 a do bloco menos 6.
+
+Corte pelo motor (desde 2026-12-18; `TibiaTextBase.qml` l.14, `TibiaText.qml` l.23): `text-elide: true` no estilo (ou
+`widget:setTextElide(true)`) corta o texto que passa da largura em pixels, com `...` no fim, e refaz o corte quando a
+largura muda. Não vale com `text-wrap` nem com `text-auto-resize`. `widget:isTextElided()` diz se cortou;
+`getTextSize()` continua medindo o texto inteiro. Um widget cortado e sem tooltip próprio mostra o texto inteiro como
+dica (só se não for `phantom`). Ligado em `TibiaButton` e `TibiaTableCell`, e na variante `TibiaTextElide`; o
+`TibiaText` base fica sem ele (centenas de rótulos têm a largura do primeiro texto e crescem desenhando por cima).
+Precisa do executável compilado com `uiwidgettext.cpp` novo.
 
 `TibiaFrame1PixelDownBackdrop` (`frame.otui`): caixa afundada com fundo escuro (`1pixel-down-frame` sobre
 `backdrop-dark-grey` repetido), a moldura de item 66x66 da Exaltation Forge; o conteúdo da tela fica entre o fundo e a
@@ -797,7 +869,17 @@ padrão; `orange` e `red` para aviso) com um `Tooltip` sobre ele, sem atraso (`g
   `data/images/icons/`. Os 41 ícones montados à mão (`UIWidget` com `size: 12 12` e `image-source`) herdam o
   componente; `skin/show-gui-help-orange`/`-red` foram para `icons/` e `skin/show-gui-help-blue` (não oficial,
   sem uso) saiu.
-- A largura máxima do tooltip (450) ainda não é aplicada: o tooltip do OTClient não tem limite de largura.
+- O ícone não tem atraso: `tooltip-delay: 0` no componente (o `g_tooltip` lê essa chave de qualquer widget). A
+  largura máxima (450) vale para todo tooltip desde 2026-12-18 (ver "Tooltip" abaixo).
+
+Tooltip (QML `Tooltip`/`TooltipBase`, desde 2026-12-18): `modules/corelib/ui/tooltip.lua` cria a caixa pelo estilo
+`TibiaTooltip` (`components/tooltiptemplate.otui`: `$tooltip-background`, borda preta de 1, `$tooltip-font`,
+`$tooltip-text`, margem `$tooltip-border-margin`) e a caixa de linhas próprias pelo `TibiaTooltipBox`. Comportamento do
+`Tooltip.qml`: abre depois de `$tooltip-delay` (500 ms) com o mouse parado sobre o widget; fica acima do ponto do mouse
+(y menos a altura), puxada para caber na janela, e não segue o mouse; some quando o mouse se mexe (e volta depois de novo
+atraso) ou quando um botão é apertado; o texto quebra em `$tooltip-restricted-width` (450, menos as margens). Widget
+com `tooltip-delay: 0` abre na hora e não some ao mexer (`TibiaGuiHelp`). `g_tooltip.display(texto)` continua mostrando
+na hora, para quem chama direto.
 
 Texto (QML `TibiaText`, componente mais usado do cliente oficial): `Text` com `font` `defaultTextFont` (Verdana
 11 px negrito), `color` = `textColors[styleType]` (padrão `"Dialog"`, `#C0C0C0`) e `textColors.Disabled` (`#707070`)
@@ -846,7 +928,7 @@ esticada) ou `-small` (1x12), 1 px para dentro (`fillOffset`). Alturas `progress
   imagem `-large` acima de 14 de altura, `-small` abaixo; todas verdes quando a última meta é alcançada.
 - `TibiaSlimProgressBar` (QML `SlimProgressbar`): retângulo preto, borda 1, preenchimento de cor sólida 1 px para
   dentro, largura arredondada, altura `progressBarSlimHeight` 5; cor por `fill-color` ou `bar:setFillColor`.
-  Usada no rastreador de mortes do Task Board e no XP Analyser (verde `#008000`, fundo transparente).
+  Usada no rastreador de mortes do Task Board e no XP Analyser (verde `$progress-widget-bar` = `#008000`, fundo transparente).
 - `TibiaSlimProgressBarTransparent`: a mesma barra com `progressbarBackgroundColor: "transparent"` (só a borda preta de
   1 px, o fundo da janela aparece por dentro). É a do Kill Tracker, Skills, Battle List e Party List: não repita
   `background-color: alpha` + borda na tela, herde a variante.
@@ -1035,7 +1117,7 @@ Levantamento de 2026-12-10, nos `.otui` de `modules/`:
 | Barras de progresso montadas à mão: Boss Slots (Cyclopedia) e barra semanal do Task Board | feito em 2026-12-10: usam o `TibiaProgressBar`; testes `taskboard` 53/53 e `cyclopedia` 5/5 |
 | Barras de progresso montadas à mão: Bestiary, Bosstiary e Boss Slots (segmentos), Prey, Imbuing, Reward Wall, Aniversário, rastreador do Task Board | feito em 2026-12-10: usam `TibiaProgressBar`/`TibiaSlimProgressBar`; saíram `BestiarySegment`, as imagens `imbui-progress`/`imbui-timer-bg` e as faixas do aniversário desenhadas linha a linha; testes `cyclopedia` 5/5, `taskboard` 53/53, `rewardwall` 11/11, `anniversary` 8/8 |
 | Estilos de texto das telas com o texto `Dialog` copiado (40) | feito em 2026-12-10: herdam `TibiaText` |
-| `Label` antigo e cores `#C0C0C0` escritas em instâncias (cerca de 570; 405 `Label` de instância em 2026-12-12) | em andamento, módulo por módulo. Analyser feito em 2026-12-12, testado offline, sem print oficial: 105 textos usam `TibiaText` e variantes pelos QMLs; corrigidas cores do saldo, líder, fora da party (byte do 0x2B), títulos e nome do item rastreado. **Market** feito em 2026-12-12, testado offline (suíte `market`), sem print oficial: 27 blocos de texto em `TibiaText`, 11 cores repetidas fora dos botões, categorias em `TibiaTableView` sem cabeçalho, lista de itens em `TibiaSunkenRectangle`, Details e Statistics em `TibiaReadOnlyTextArea`; nenhuma cor sobrou no OTUI nem no Lua do módulo. **Roda do Destino** feita em 2026-12-12, testada offline (suíte `wheel`): textos, custos e botões das três abas pelos QMLs, presets em `TibiaTableView`; ficam no Lua as cores de domínio e as dos trechos das dicas. **Cyclopedia** feita em 2026-12-12, testada offline (suíte `cyclopediaui`): as nove abas usam `TibiaText`, `TibiaListRow`, `TibiaCurrencyView` e `TibiaTextSearchField`; Deaths, PvP Kills, Item Summary e Titles em `TibiaTableView`; corrigidas pelo QML as cores de premium, offline, velocidade e skills abaixo do normal, redução de dano zero, status das mortes em PvP e título atual. Ficam no Lua as cores de domínio: barras de resistência, regiões do mapa, barras de level, stamina e treino. `ASSUMED(15.40)`: o verde de "auctioned" nas casas. **Store** feita em 2026-12-12, testada offline (suíte `storeui`): janela, History em `TibiaTableView` com a regra da coluna Balance do client.exe, e as janelas de presente, hireling, novo nome, detalhes, compra concluída e prova de outfit; ver `docs/funcionalidades/store/implementacao.md`. **Dificuldade de boss** feita em 2026-12-12, testada offline (suíte `bossdifficulty`) e medida contra os dois prints oficiais. **Reward Wall** feita em 2026-12-12, testada offline (suíte `rewardwall`) e medida contra os dois prints oficiais: History em `TibiaTableView`, saldos em `TibiaCurrencyView`, barras em `TibiaProgressBar`, botão Claim e os textos de cada estado do `client.exe`; ver `docs/funcionalidades/daily-reward/analise.md` (seção 5). **Customise Character** (janela de Outfit) feita em 2026-12-12, testada offline (suíte `outfitwindow`) e medida contra o print oficial: prévia em `TibiaOutfitPreviewPanel` (também na "Try" da Store), opções em `TibiaMenuOptionCheckBox`, caixa de nome no formato do `GenericEnterTextDialog`; ver `docs/funcionalidades/customise-character/implementacao.md`. **Login e personagens** (`client_entergame`: login, Start Your Journey, Select Character, Create a new Character, escolha de mundo e token) feitos em 2026-12-12 pelos QMLs, testados offline (suíte `charlist`): listas em `TibiaTableView`, balões em `TibiaTooltipTemplate`, alturas pelo conteúdo; ver `docs/funcionalidades/login-e-conta/analise.md` (seção 5). **Opções** (`client_options`, mais as páginas Screenshots e Control Buttons) feitas em 2026-12-12 pelos QMLs, testadas offline (suíte `options`), sem print oficial: 17 páginas em pilhas de altura automática, textos e ajudas oficiais, Battle Sounds e UI Sounds refeitas; ver "Janela de opções" em `docs/referencia/interface.md`. **Proficiência de armas** (`game_proficiency`, quatro janelas) feita em 2026-12-12 pelos QMLs, testada offline (suíte `proficiencyui`), sem print oficial: nenhuma cor sobrou no OTUI nem no Lua; ver "Janelas pelo QML" em `docs/funcionalidades/proficiencia/reshape.md`. **Barra de ações** (`game_actionbar`) feita em 2026-12-12 pelos QMLs, testada offline (suíte `actionbar`), sem print oficial: as cinco janelas de atribuição saíram do HTML (Assign Spell, Object, Text e Passive em `otui/assign.otui`; Edit Hotkey é a janela das Opções), um estilo só de botão (`otui/actionbutton.otui`) com a imagem do `TibiaButton` e tokens `$action-bar-slot-margin`/`$action-button-*`, painéis de multi-ação pelo QML e dica do cadeado travado; nenhuma cor escrita sobrou no OTUI nem no Lua (a borda branca de arrastar é a do oficial); ver "Janelas de atribuição" em `docs/referencia/catalogo-modulos.md`. Faltam os demais módulos |
+| `Label` antigo e cores `#C0C0C0` escritas em instâncias (cerca de 570; 405 `Label` de instância em 2026-12-12) | em andamento, módulo por módulo. Analyser feito em 2026-12-12, testado offline, sem print oficial: 105 textos usam `TibiaText` e variantes pelos QMLs; corrigidas cores do saldo, líder, fora da party (byte do 0x2B), títulos e nome do item rastreado. **Market** feito em 2026-12-12, testado offline (suíte `market`), sem print oficial: 27 blocos de texto em `TibiaText`, 11 cores repetidas fora dos botões, categorias em `TibiaTableView` sem cabeçalho, lista de itens em `TibiaSunkenRectangle`, Details e Statistics em `TibiaReadOnlyTextArea`; nenhuma cor sobrou no OTUI nem no Lua do módulo. **Roda do Destino** feita em 2026-12-12, testada offline (suíte `wheel`): textos, custos e botões das três abas pelos QMLs, presets em `TibiaTableView`; ficam no Lua as cores de domínio e as dos trechos das dicas. **Cyclopedia** feita em 2026-12-12, testada offline (suíte `cyclopediaui`): as nove abas usam `TibiaText`, `TibiaListRow`, `TibiaCurrencyView` e `TibiaTextSearchField`; Deaths, PvP Kills, Item Summary e Titles em `TibiaTableView`; corrigidas pelo QML as cores de premium, offline, velocidade e skills abaixo do normal, redução de dano zero, status das mortes em PvP e título atual. Ficam no Lua as cores de domínio: barras de resistência, regiões do mapa, barras de level, stamina e treino. `ASSUMED(15.40)`: o verde de "auctioned" nas casas. **Store** feita em 2026-12-12, testada offline (suíte `storeui`): janela, History em `TibiaTableView` com a regra da coluna Balance do client.exe, e as janelas de presente, hireling, novo nome, detalhes, compra concluída e prova de outfit; ver `docs/funcionalidades/store/implementacao.md`. **Dificuldade de boss** feita em 2026-12-12, testada offline (suíte `bossdifficulty`) e medida contra os dois prints oficiais. **Reward Wall** feita em 2026-12-12, testada offline (suíte `rewardwall`) e medida contra os dois prints oficiais: History em `TibiaTableView`, saldos em `TibiaCurrencyView`, barras em `TibiaProgressBar`, botão Claim e os textos de cada estado do `client.exe`; ver `docs/funcionalidades/daily-reward/analise.md` (seção 5). **Customise Character** (janela de Outfit) feita em 2026-12-12, testada offline (suíte `outfitwindow`) e medida contra o print oficial: prévia em `TibiaOutfitPreviewPanel` (também na "Try" da Store), opções em `TibiaMenuOptionCheckBox`, caixa de nome no formato do `GenericEnterTextDialog`; ver `docs/funcionalidades/customise-character/implementacao.md`. **Login e personagens** (`client_entergame`: login, Start Your Journey, Select Character, Create a new Character, escolha de mundo e token) feitos em 2026-12-12 pelos QMLs, testados offline (suíte `charlist`): listas em `TibiaTableView`, balões em `TibiaTooltipTemplate`, alturas pelo conteúdo; ver `docs/funcionalidades/login-e-conta/analise.md` (seção 5). **Opções** (`client_options`, mais as páginas Screenshots e Control Buttons) feitas em 2026-12-12 pelos QMLs, testadas offline (suíte `options`), sem print oficial: 17 páginas em pilhas de altura automática, textos e ajudas oficiais, Battle Sounds e UI Sounds refeitas; ver "Janela de opções" em `docs/referencia/interface.md`. **Proficiência de armas** (`game_proficiency`, quatro janelas) feita em 2026-12-12 pelos QMLs, testada offline (suíte `proficiencyui`), sem print oficial: nenhuma cor sobrou no OTUI nem no Lua; ver "Janelas pelo QML" em `docs/funcionalidades/proficiencia/reshape.md`. **Barra de ações** (`game_actionbar`) feita em 2026-12-12 pelos QMLs, testada offline (suíte `actionbar`), sem print oficial: as cinco janelas de atribuição saíram do HTML (Assign Spell, Object, Text e Passive em `otui/assign.otui`; Edit Hotkey é a janela das Opções), um estilo só de botão (`otui/actionbutton.otui`) com a imagem do `TibiaButton` e tokens `$action-bar-slot-margin`/`$action-button-*`, painéis de multi-ação pelo QML e dica do cadeado travado; nenhuma cor escrita sobrou no OTUI nem no Lua (a borda branca de arrastar é a do oficial); ver "Janelas de atribuição" em `docs/referencia/catalogo-modulos.md`. **Fase 4 da auditoria** (15-4/15-18, 2026-12-18, por grupos de telas, ids mantidos, capturas antes e depois, testada offline nas suítes `fase4_*`): `client_topmenu`, `client_bottommenu`, `client_serverlist`, `client_locales`, `client_background`, `game_blessing`, `game_inspect`, `game_skills`, `game_healthinfo`, `game_playerdeath`, `game_inventory`, `game_containers`, `game_stash`, `game_depotsearch`, `game_quickloot`, `game_interface`, `game_console` (console, canais, Exiva), `game_viplist`, `game_playertrade`, `client_options` (atalhos), `game_battle`, `game_partylist`, `game_social`, `game_market` (oferta duvidosa), `game_notifications`, `game_textwindow`, `game_npctrade`, `game_compendium`, `game_tutorial`, `game_lenshelp`, `game_modaldialog`, `game_cooldown`, `game_analyser`, `game_spelllist`, `game_actionbar` (`actionbutton.otui`), `game_hotkeys`, `game_taskboard`, `game_prey`, `game_imbuing`, `game_anniversary`, `game_rewardwall`, `game_questlog`, `game_charactertrade`, `game_store` (Lua e Try Hireling), `game_bugreport`, `game_highscore`, `game_lootsplitter`; nos estilos globais `ActionAssignWindow`, `RulesWindow`, caixas de mensagem, `ProgressRect` e `DarkField`. Ficam em hex, com comentário, só as cores sem token oficial. **Faltam:** a base `Label`/`FlatLabel`/`GameLabel` de `10-labels.otui` (fazer depois de todos os módulos, com capturas gerais), os módulos de desenvolvimento e `mods/` (`game_bot`, `game_itemselector`, `client_textedit`, `game_soundDebug`, `dev_otui`, `game_htmlsample`, `game_shaders`, `client_debug_info`, `client_terminal`, `updater`, `game_joystick`), Cyclopedia (`character1410`, `house`, `map`), `wheelMenu.otui`, `containers.lua`, `statsbar.lua` e as cores de dados em Lua (`game_wheel`, `game_healthcircle`, `gamelib`, `corelib`). `game_tasks` e `game_shop` (loja de OTServ) saíram da lista: foram movidos para o backup na Fase 5 (`LISTA-modulos_carregados.md`) |
 | Letras com perna ("g", "y", "p") cortadas embaixo no `TibiaCheckBox` e no `TibiaRadioButton`: o widget tem 12 px e o motor corta o texto, de 14, nessa altura | em andamento: `TibiaTextCheckBox` e `TibiaTextRadioButton` (14 px) criados em 2026-12-12 e usados no login, nas Opções, em Screenshots e nos atalhos. Nas outras telas a troca é feita quando o módulo for migrado: presa pelo topo, a caixa sobe 1 px (`margin-top` menos 1) |
 | Campo `<input>` das telas HTML com 4 px a mais de altura (o motor HTML soma o `padding` ao tamanho; o `TextEdit` passou a ter 2 px em cima e embaixo) | feito em 2026-12-10: o motor aceita `box-sizing: border-box` e o `html.css` o usa em `input`; saíram os descontos de 4 px da janela do NPC; `npcdialog` 86/86. janela de magias (action bar): busca 343x21 e Parameter 265x16 escritos como totais, a conferir em jogo |
 | Teste `charactertradewindow` procurava a lista pelo estilo antigo `QtComboBoxPopupScrollMenu` | feito em 2026-12-10: procura pelo id `<combo>PopupMenu`; 24/24 |
@@ -1064,6 +1146,8 @@ Opções conferidas na captura (fechada e com Controls aberta) |
 | Molduras com imagem à mão que sobraram (borda diferente da oficial, `image-clip`, base `Panel`/`QtPanel`/`ScrollablePanel`, janelas e menus de 3 px) | a conferir caso a caso, ao editar cada módulo |
 | Janelas `Window`/`MainWindow` (imagem `popupwindow`, não oficial, título branco antialiased, recuo 36) e `NewMainWindow` | feito em 2026-12-10: herdam o `TibiaDialog`; moldura oficial `dialog-frame-borderimage` também nas caixas de mensagem, `WindowPanel`, `FloatingInputWindow` (VIP), confirmação da Store, inspetor do `dev_otui` e diálogo do NPC (HTML); `popupwindow` saiu; 31 alturas de janela caíram 7 px; conferidas em captura Enter Game, Select Character, caixa de mensagem, caixa de entrada e Opções |
 | `FlatPanel` (`panel_flat`, não oficial) | feito em 2026-12-11: `FlatPanel`/`ScrollableFlatPanel` usam a moldura oficial `TibiaFrame1PixelDown` (`1pixel-down-frame`), assim como `Creature`, `FlatLabel` (janela de atribuir ação), `MessageBoxShopWindow`, o bot e o mod `game_tasks` (a barra verde virou cor de fundo); a mensagem do diálogo de compra concluída da Store é `TibiaReadOnlyTextArea`, como o `storePurchaseSuccessDialog` oficial; `LightFlatPanel`, `OptionContainer` e `StoreFlatLabel` (sem uso) saíram |
+| Comportamento dos componentes base (auditoria 2026-12-17, Fase 4, grupo `componentes_base`) | feito em 2026-12-18, só no código, suíte offline `fase4_componentes_base` rodada em 2026-12-18 com o `otclient.exe` recompilado (26 casos, sem falha): tooltip do `Tooltip.qml` (500 ms, acima do mouse, some ao mexer e ao clicar, quebra em 450, estilo `TibiaTooltip`), diálogo arrasta só pela faixa de 17 px, `text-elide` no motor (`TibiaButton`, `TibiaTableCell`, `TibiaTextElide`), menu de contexto com linhas de 16 + 3 e sem largura mínima de 190, passo de 20 px nas áreas de rolagem, combo com opção desativada, dica por opção e lista de até 400 px, `html.css` pelo design system, `DarkField`, `ActionAssignWindow`, caixa de mensagem e `ProgressRect` pelos tokens, balão de fala quebrando em 288 px. Falta: ligar o limite 1000 x 630 no `TibiaDialog` (Market 1000 x 645) e o `text-elide` no `TibiaText` base |
+| Link em texto HTML (`a` do `html.css`, `TibiaClickableLink`) | o oficial usa `defaultLinkFont` = Verdana Bold 11 **sublinhada** (`TibiaStyle.qml` l.107-108). Não há variante sublinhada da `Verdana Bold-11px` em `data/fonts`: o link fica em `$font-default` (mesma família, tamanho e peso do texto) e o sublinhado está pendente |
 | Imagens dos módulos fora da organização do `rcc` | a fazer |
 
 Efeitos visuais (sombra, opacidade, recorte, rotação) e a regra "código ou imagem": [design-visual.md](../praticas/design-visual.md#efeitos-visuais-código-ou-imagem).

@@ -7,7 +7,7 @@ versao: "15.40"
 
 # Pendências da 15.40 (cliente e servidor Canary)
 
-Estado em **2026-12-08**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
+Estado em **2026-12-18**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
 `docs/projeto/ambiente-local.md` e nas notas `implementacao.md` de cada pasta de `docs/funcionalidades/`. Suposições no código levam o marcador `ASSUMED(15.40)`
 (`grep -rn "ASSUMED(15.40)" src modules`); ver `docs/skills/otclient-verificacoes-obrigatorias.md`.
 
@@ -16,21 +16,132 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 ## Feito
 
+- **Fase 5 da auditoria (otimizações, limpeza e traduções, 2026-12-18)** (só cliente; tabela e "Resultado da Fase 5" em
+  `docs/projeto/auditoria-2026-12-17/README.md`, seção 5). Menos trabalho repetido (Market, containers, Battle e Party
+  List, saldo da Cyclopedia, cooldowns, estatísticas do motor), restos de versão e código morto fora, 126 arquivos sem uso
+  em `D:\OT SERVER\backup\fase5-2026-12-18`, 7 `ASSUMED(15.40)` confirmados e 886 traduções em `pt.lua`. Compilado e
+  testado **offline** (as 99 suítes de `tests/lua` passaram na rodada final) e exe novo instalado na raiz;
+  **não testado em jogo**. Adiados: janela Ctrl+K (12-8), 0xEE do Canary quando o
+  dinheiro muda (08-19), o resto dos `ASSUMED(15.40)` e os textos que não passam por `tr()` literal.
+- **Fase 4 da auditoria (visual e design system, 2026-12-18)** (só cliente; tabela e "Resultado da Fase 4" em
+  `docs/projeto/auditoria-2026-12-17/README.md`, seção 5). Componentes base: tooltip do `Tooltip.qml` (500 ms, acima do
+  mouse), diálogo arrastado só pelo título, `text-elide` no motor, menu de contexto de 16 + 3 px sem largura mínima,
+  passo de 20 px na rolagem, combo com opção desativada e lista de até 400 px, `html.css` pelo design system, balão em
+  288 px; telas: latência com os ícones do rcc, janela de 1020 x 650, dica "Hint", Blessings, Inspect, Skills, Manage
+  Containers, janela de quantidade, Store inbox, sidebar, controles de combate, Exiva de 450 px, troca, console com 1000
+  linhas, VIP, Frame Rate Limit, Battle List, Team Finder, Class/Tier do Market, modal do servidor, dicas da barra de
+  botões, barra de cooldown, seletor de analisadores e ícone Elite do Task Board; migração de `Label` e hex para
+  componentes e tokens em cerca de 45 módulos oficiais. Compilado e testado **offline** (10 suítes `fase4_*` e as
+  anteriores; capturas antes e depois); **não testado em jogo** e o exe novo **não** instalado na raiz. Adiados: base
+  `Label` de `10-labels.otui`, módulos de desenvolvimento e `mods/`, `game_shop`, cores de dados em Lua, limite 1000 x 630
+  do diálogo, elide no `TibiaText` base, traduções dos textos novos.
+- **Fase 3 da auditoria (parte 2: sistemas, 2026-12-18)** (cliente, Canary, banco e site; tabela e "Resultado da Fase 3
+  (parte 2: sistemas)" em `docs/projeto/auditoria-2026-12-17/README.md`, seção 5). **Cliente:** 0xE1 lido inteiro e
+  diálogos Character World Transfer, Main Character Change e texto do tipo 6; Transaction Details pelo 0xC9/0xCB (saiu o
+  extended opcode 225); Hireling Name Change (0xDB/0xEC); 0xE9 conforme o tipo do diálogo e 0xE8; sistema de amigos
+  (0x74/0x81, abas Friend List, Invitations, Search, Badges e Friends Config); mensagem da guild (0x9B/0xAE/0x9C);
+  Cyclopedia Map com exploração (0xDD 1 a 11, 0xDB); login web com as chaves e campos oficiais, 2FA por e-mail, Device
+  Verification, Login Confirmation, Trusted Device, Character Auction Won, Welcome back!, Error Report
+  (`client_crashreport`) e About; Info Banners pelo QML oficial; caixa "Quick Loot Nearby Corpses"; Spellbook; SO
+  oficial no `0x0A` e hello `0x32` "OTCR" no lugar do SO 10 a 12. **Canary:** os mesmos pacotes no formato oficial
+  (`gamestore/*.lua`, `friends.lua`, `cyclopedia_map.lua`, `protocolgame.cpp`, `game.cpp`, `ioguild.cpp` e outros),
+  `client.otcr`, `sendGameEvent` (0x75) com o id de skill do fio oficial, quick loot da variante 1 no campo do jogador e
+  vizinhos, ofertas 65004 e 65005; migrações **66** (amigos: `account_friends`, `account_friend_invites`,
+  `account_friend_blacklist`, `account_friend_settings`, `account_badge_visibility`) e **67** (`account_trusted_devices`).
+  **Site:** `ClientLoginController`, `TwoFactor`, `LoginDetector`, `config/ot.php`, `AccountSecurityController`,
+  `PasswordResetController`, novos `TrustedDevices`, `Returner` e `Models/TrustedDevice`. Originais em
+  `D:\OT SERVER\backup\auditoria-fase3b-2026-12-18` (lista em `docs/projeto/historico-canary.md`). **Como foi testado:**
+  cliente compilado e testado **offline** (suítes `fase3b_par`, `fase3b_store`, `fase3b_amigos`, `fase3b_mapa`,
+  `fase3b_login`, `fase3b_eventos` e as 69 anteriores, sem falha); Canary **compilado** (`D:\canary-build\bin\canary.exe`,
+  protocolo 15.40), sem subir; site com `php -l` e PHPUnit (54 testes); na instalação, bytes 129 e 219 registrados no
+  `modules.xml` do Canary e 0xE8 liberado; dump do banco feito, executáveis instalados com backup e migrações 66 e 67
+  aplicadas (`db_version` 67); **nada testado em jogo**. **Adiado:** 14-23 (Nagging, Survey, Important Balancing,
+  ShowImage: gatilho do servidor não achado), envio do Crash Report (fica gravado no cliente), regra de quando pedir
+  Login Confirmation, Device Verification e Returner (desligados por configuração). **Ficou:** forma 1 do 0xCB não
+  enviada pelo Canary; World Transfer sem mundos (servidor de um mundo); doação, raids, passagens e criaturas do mapa
+  sem dados; título vazio na lista de amigos; banners de líder, área, quest, bounty, weekly, bosstiary e proficiência
+  sem chamada no Canary; `schema.sql` sem as tabelas novas; ramo `GameMinimapRemove` no subtipo 0 do 0xDD; textos
+  novos sem tradução.
+
+- **Fase 3 da auditoria 2026-12-17 (parte 1: protocolo e pendências, 2026-12-18)** (cliente e Canary juntos; tabela e
+  "Resultado da Fase 3 (parte 1: protocolo)" em `docs/projeto/auditoria-2026-12-17/README.md`, seção 5).
+  **Cliente:** leitor do 0xC2 e envio do 0x9F com a janela nova `game_creaturepodium` ("Customise Podium" em todo
+  pódio); 0xC8 só no layout oficial (saiu o ramo do formato do Canary e o `lookTypeEx`; bloco OTCR da feature 118 depois
+  do fim oficial); janela "Customise Hireling" (0xC8 modo 3) e envio 0xD3 tipo 1; ícones de criatura com o bool e a lista
+  extra, 0x8B tipo 15; 0xA3 com 2 u32; 0xA0 com os 3 u16; 0xCC tipo 1 com o u32; 0x2C sem o u8 a mais; 0xD6, 0xD7, 0xD8,
+  0xDA tipo 1, 0xB1 (os dois sentidos) e 0xE4 no layout oficial, com Bestiary, Charms ("Reset all") e Highscores
+  ajustados; 0xCE com o u32 só nas abas 1 a 5; 0xE6 pelo Lua com a categoria escolhida e as strings do Typo (limite
+  1024); 0x2E e a caixa "Allow All to Inspect Me"; 7 magias fora do `spells.json` 15.40 tiradas; limpeza
+  (`m_lastPartyAnalyzerCall`, `ClientExivaRestrictions`). **Canary** (`canary-main`, originais em
+  `D:\OT SERVER\backup\auditoria-fase3-2026-12-18`; lista em `docs/projeto/historico-canary.md`): os mesmos pacotes no
+  formato oficial (0xC2 com a contagem certa, 0xC8 do jogador, pódio e hireling, ícones, 0xA3, 0xA0, 0xCC, 0xD6/0xD7/0xD8,
+  0xDA tipo 1, 0xB1, 0xE4, 0xE6, Team Finder 0x2C/0x2D), u8 da ação 1 do 0x2B lido (`Party::setAnalyzerPriceType`), u16
+  do Hunting Task Shop do 0x5F com os pontos da loja, total de venda do 0xF8 sem corte em uint32, 7 magias sem
+  `register` e NPC Enpa Rudra sem Mentor Other. **Como foi testado:** cliente compilado e testado **offline** (suítes
+  `fase3_protocolo`, `fase3_podio`, `fase3_cyclopedia`, `fase3_hireling`, `fase3_magias`, `fase3_roda`, `fase3_opcoes`
+  e as 64 anteriores, sem falha); Canary **compilado** (`D:\canary-build\bin\canary.exe`, protocolo 15.40), sem
+  subir; **nada testado em jogo** e os dois executáveis novos **ainda não foram instalados**. **Adiado:** 0x86/0x87 da
+  Forge e modo só leitura (09-1, 09-2, 09-7: u8 +0x58 sem significado conhecido), Character Info e "Try Hireling Dress"
+  (03-8), inspecionar outro jogador (03-10), vários registros de estatística do Market e 0xD1 (06-8, 06-10), linhas de
+  origem dos valores de combate (L-3). **Refutado:** 04-1 e a posição do 0x8F (04-7): o oficial já bate com cliente e
+  Canary. **Ficou:** o Canary manda u16 0 no lugar da raça salva do pódio (a janela abre sem a criatura marcada);
+  `modules/gamelib/protocol.lua` com os nomes antigos de 0xCA e 0xCE; textos do pódio e do hireling sem tradução.
+  **Próxima rodada da Fase 3:** 0xE1 e Transaction Details, hireling name, 0xE8/0xE9, World Transfer, pagamento
+  pendente, Amigos, mensagem da guild, Cyclopedia Map, login web e janelas de conta, Returner Reward, diálogos do
+  servidor, Spellbook, mira, Quick Loot Nearby Corpses, Info Banners, ordem do 0xBF e Home do 0xFC.
+- **Fase 2 da auditoria 2026-12-17** (funcionalidades que faltam e não dependem do servidor; tabela e "Resultado da Fase 2"
+  em `docs/projeto/auditoria-2026-12-17/README.md`, seção 5). Feito em 2026-12-18: leitor do 0xB0 e janela Outfit
+  Memorial (`game_outfitmemorial`); envios novos 0x86 (Customise Podium), 0xEE (GREET), 0xFF (Collect all da Reward Chest)
+  e 0xD3 tipo 2 com a janela de outfit no modo pódio; visual do pódio desenhado no mapa; 0xAF no Raw XP; moeda do NPC
+  (0x7A); pontos, quest do Monk e Hunting Task Shop do 0x5F na Roda; caixa genérica do 0xED (`game_resultdialog`);
+  números de dano lado a lado; escala inteira do mapa; Quick Loot (Quivers, Fist, "Loot"), aviso de capacidade e
+  marcador no slot; Exiva no VIP e atalhos; Battle List principal e limite, Party List com Premium, faixa do shared XP,
+  atalhos de combate; Quest Log mantém ocultar/fixar; Roda de outro jogador, hotCopy, 0x60 false; aba Map, Boss Slots,
+  Highscores; nomes de grupo de magia, runas do Monk, botões visíveis da action bar; Opções Basic, Help e Cancel que
+  desfaz; Welcome, Remember Email sem senha, limite de 29 e Escape no login; destaque do botão Store e pulso do
+  Calendário; Stash e Task Board pelo servidor; Player Guide (`game_playerguide`), Lens Help (`game_lenshelp`) e
+  tutorial (dicas 7-10, 13, 14, popup de Dawnport, marcadores). **Compilado e testado offline** (suítes `fase2_protocolo`,
+  `fase2_render`, `fase2_interface`, `fase2_outfit_dialogos`, `fase2_social_combate`, `fase2_progresso`, `fase2_magias`,
+  `fase2_opcoes`, `fase2_login_ajustes` e `fase2_tutorial`, mais as da Fase 1 e as antigas, sem falha); **nada testado
+  em jogo** e o `otclient.exe` novo **ainda não foi instalado** na raiz. **Pódio de monstro (0xC2/0x9F, 02-4 e 16-1)
+  movido para a Fase 3** por decisão do usuário: o Canary conta raças que depois pula; até lá o "Customise Podium" só
+  aparece no Podium of Renown. **Adiado (depende do Canary, Fase 3):** hireling (0xD3 tipo 1) e Character Info; as 7
+  magias fora do `spells.json` 15.40 (o Canary ainda as registra; continuam no cliente); bônus do Monk no u16 do Hunting
+  Task Shop do 0x5F; leitor C++ do 0xB1 dos Highscores. **Adiado:** linhas de origem dos valores de combate (L-3, pacote
+  não confirmado). Textos novos ainda sem tradução em `data/locales`.
+- **Fase 1 da auditoria 2026-12-17** (erros de protocolo e quebras, só cliente; tabela e resultado em
+  `docs/projeto/auditoria-2026-12-17/README.md`, seção 5): corrigidos o login web (`self` na tarefa, `errorCode` sem exceção,
+  sem reenvio em HTTP, certificado verificado, só o login web local), os `case` que faltavam (0x01 a 0x05, 0xAE, 0xBC,
+  0xC9, 0xE3, 0xF7), 0x83, 0xFB/0xF2/0xDF (saldo de coins da Store), 0xEE, 0xC8 no formato oficial, 0x7B, 0xA0, 0x76,
+  0x2B (envio e recebimento), 0xC0, 0x87, 0x8A, 0xEB, 0xBF (bools), 0xED (envio e recebimento), 0x1A, 0xF3, 0x8F, 0xF5,
+  0xCA do Exiva, 0xAB/0xAC, 0xAA, 0xB4, estado das respostas do Market, bundle e banners da Store, Gift em u32, 0xDA
+  (tipos 5, 6, 8, 10, 11), 0xC3, 0x5A, 0x5B, 0xD0, 0xD2, 0x5F, 0x2D, Expert e botões de PvP, Battle List, 0x5E, 0x9F,
+  cooldown com as opções desligadas, Clear Cache, Reset de Misc e SpinBox. **Compilado e testado offline** (suítes
+  `fase1_leitura`, `fase1_envio`, `fase1_login`, `fase1_store_market`, `fase1_interface` e `fase1_actionbar_opcoes`,
+  mais as 48 antigas, sem falha); **nada testado em jogo** e o `otclient.exe` novo **ainda não foi instalado** na raiz.
+  **Adiado (depende do Canary, Fase 3):** leitor do 0xC2 (contagem errada no Canary), 0xC8 com a feature OTCR 118 (o
+  cliente lê o formato do Canary só com ela ligada), ordem dos campos do 0xBF na Convergence e na transferência, u8 da
+  ação 1 do 0x2B no servidor, 3 u16 finais do 0xA0, posição do 0x8F nas variantes 0 e 1, Home do 0xFC.
+- **Entregas de 2026-12-09 a 2026-12-17** (cada uma com guia e roteiro em `docs/funcionalidades/`; testadas **offline**,
+  nenhuma rodada em jogo, ver a seção 6 da auditoria): containers 15.40; design system `Tibia*` e telas refeitas pelo QML
+  (login, Store, Outfit, Forge, Proficiência, barras de ação, Reward Wall, Boss Difficulty); páginas das Opções (Console,
+  Game Window, Action Bars, HUD, som, capturas de tela); Modo HD; mini janelas; Search Locker; Market; deeplink 0xA8 da
+  Store. Os erros de protocolo achados nelas estão na seção 3 da auditoria.
 - Roda 15.40 (protocolo, visual, augments por vocação, planner oficial, Reshape): **jogo**.
 - 17 magias novas (ids oficiais 300 a 319 desde 2026-12-05; antes 298 a 314), ícones, efeitos 318 a 326 e `CONST_ME_*` até 353: **jogo**.
 - Stances (8 novas, exclusividade, recarga compartilhada); Blood Rage, Protector e Sharpshooter como stances:
   as 8 novas em **jogo**; as 3 antigas ainda sem teste em jogo.
-- Mira no `TALK` 15.40 (opção por botão, Target Options, `talkAimed`; Canary `parseSay`): cliente e Canary compilados e instalados (2026-12-02); usuário confirmou em jogo que **funciona**. Falta só capturar o tráfego oficial para tirar o `ASSUMED(15.40)` das opções 3/4.
+- Mira no `TALK` 15.40 (opção por botão, Target Options, `talkAimed`; Canary `parseSay`): cliente e Canary compilados e instalados (2026-12-02); usuário confirmou em jogo que **funciona**. Falta capturar o tráfego oficial para tirar o `ASSUMED(15.40)` das opções 3/4, e o byte de mira no `sendTalk` ainda não tem o marcador no código (auditoria 12-13).
 - Modos de mira do Death Echo (`game_spellaim`, opcode 228, caminho antigo): **jogo**. Divine Grenade usa os modos de mira: sem teste.
 - Canary usa o `proficiencies.json` da 1540 (ids de magia remapeados), 36 itens novos no `items.xml`: falta subir
   o servidor e ver "Weapon proficiencies loaded!".
 - Daily Reward 15.40 (`0xE4`/`0xE2`/`0xA9`) e descanso: **testados em jogo em 2026-12-03** com o roteiro `docs/funcionalidades/daily-reward/roteiro-teste.md`; o usuário relatou que não houve erro (sem resultado por caso). Task Board Elite/Platinum: **offline** (Canary só
-  **sintaxe**). Store com Cosmetic Tokens: testada em jogo em 2026-12-03 (roteiro `docs/funcionalidades/cosmetic-tokens/roteiro-teste.md`).
+  **sintaxe**). Store com Cosmetic Tokens: testada em jogo em 2026-12-03 (roteiro `docs/funcionalidades/cosmetic-tokens/roteiro-teste.md`), mas com o Canary o 0xFB engolia o 0xF2 e o 0xF2 engolia o 0xDF, então o saldo de coins nunca era gravado (auditoria 07-1, 07-2, 07-31); corrigido na Fase 1 da auditoria (offline): **repetir o teste em jogo**.
 - Store, rodada de 2026-12-03 (**offline**, falta teste em jogo; ver `docs/funcionalidades/store/analise.md` e `docs/funcionalidades/store/implementacao.md`): destino dos banners da Home, casks só com coins
   transferíveis e revalidação da compra, promoção (preço antigo e prazo), selos new/sale no botão Store (`0x19`), popularidade, novidade e grupos
-  (campo `group` do catálogo; nenhum definido), compra de coins no Market no History (`canary.exe` instalado). `0xE1` conferido: nada a fazer.
-  **Character Auction fica para depois** (grande). Textos de promoção e de compra no Market são `ASSUMED(15.40)`.
-- Calendário de Aniversário (`game_anniversary`): layout do `0x5A` conferido no client.exe e testado em jogo em 2026-12-03 (roteiro `docs/funcionalidades/calendario/roteiro-teste.md`, nenhum erro). Em 2026-12-05 foi completado (tipos oficiais 0 a 13, os 38 dias, bônus temporários de forja/loot/bestiário/XP, confirmação de troca de bônus, fim do +1% de XP, valor do calendário na Cyclopedia): testado offline (suíte `anniversary`, 8 casos) e **em jogo em 2026-12-05** pelo usuário ("o calendário funcionou", sem resultado por caso; os dias ainda bloqueados não puderam ser exercitados). Pendente: montaria (NPC Desmond Cheers), aviso de teto de Prey Wildcards, estados do dia e a lista dos 38 dias conferida em fonte oficial (hoje só tibia.gg, `ASSUMED(15.40)`).
+  (campo `group` do catálogo; nenhum definido), compra de coins no Market no History (`canary.exe` instalado). O `0xE1` **não** está certo: lê só o cabeçalho, e os tipos 2, 4 e 6 desalinham (auditoria 07-6, próxima rodada da Fase 3).
+  Character Auction: o módulo `game_charactertrade` existe e lê o 0x80 e o 0x76 (offline); faltam o World Transfer e o aviso de pagamento pendente (auditoria 07-14, 07-15, 07-27). Textos de promoção e de compra no Market são `ASSUMED(15.40)`.
+- Calendário de Aniversário (`game_anniversary`): layout do `0x5A` conferido no client.exe e testado em jogo em 2026-12-03 (roteiro `docs/funcionalidades/calendario/roteiro-teste.md`, nenhum erro). Em 2026-12-05 foi completado (tipos oficiais 0 a 13, os 38 dias, bônus temporários de forja/loot/bestiário/XP, confirmação de troca de bônus, fim do +1% de XP, valor do calendário na Cyclopedia): testado offline (suíte `anniversary`, 8 casos) e **em jogo em 2026-12-05** pelo usuário ("o calendário funcionou", sem resultado por caso; os dias ainda bloqueados não puderam ser exercitados). Na Fase 1 da auditoria (2026-12-18, offline) o leitor passou a ler `open` e `hasTimer` com `!= 0` e o valor como s32 (`needsConfirmation` segue `== 1`, como o oficial; auditoria 10-10). Pendente: montaria (NPC Desmond Cheers), aviso de teto de Prey Wildcards, estados do dia e a lista dos 38 dias conferida em fonte oficial (hoje só tibia.gg, `ASSUMED(15.40)`).
   O `0x5A` foi conferido no `client.exe` em 2026-12-03 (ver `docs/referencia/protocolo-rede.md`): a data não vai no pacote, os dois
   bytes "dia/mês" do fork são `bool`, e na recompensa o `u8` após a quantidade é a unidade e o último é o tipo. O fork
   ainda usa o desenho antigo (funciona entre o Canary e o OTClient, mas não é o oficial).
@@ -78,8 +189,10 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   - Site (A11 do B6): o `pvptype` do login sai 3 (Retro Open), lido do `worldType` do `config.lua` em uso; o
     `OT_EVENTS_JSON` do `.env` também apontava para a pasta antiga e foi corrigido (o calendário de eventos do login
     voltava vazio). Conferido chamando o controlador do login, sem o site no ar.
-  - B3 modos: Join Aggression (0x8E) no menu e no Canary; Expert Mode lido do 0xA0 e enviado no 0xA7.
-  - B4 party: Shared XP 20/35/70/100% e só com criatura de 20+ XP; textos oficiais do menu de party.
+  - B3 modos: Join Aggression (0x8E) no menu e no Canary; Expert Mode lido do 0xA0 e enviado no 0xA7. Os botões de PvP não seguiam o
+    0xA7 nem o login e desligar o Expert não voltava ao pombo (auditoria 11-6): corrigido na Fase 1 da auditoria (offline).
+  - B4 party: Shared XP 20/35/70/100% e só com criatura de 20+ XP; textos oficiais do menu de party. A faixa do shared XP
+    na janela usa outra fórmula (auditoria 11-23, Fase 2).
   - B5 visual: moldura de PvP separada do hover, opção "Show PvP Frames" ligada, moldura no próprio personagem e nos
     summons (`ASSUMED(15.40)`); emblemas de guild e marcas de summon recortados das folhas oficiais.
   - B6 tipos de mundo (`tipos-de-mundo.md`): `worldType` aceita os 5 tipos oficiais; 0x17 com os dois bools; Expert Mode
@@ -121,13 +234,16 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   C++ do cliente, e leitor oficial do `0xE2` no cliente; `otclient.exe` recompilado e instalado. Servidor
   reiniciado e executável novo entram juntos. **Fase 3, parte offline, feita em 2026-12-05:** os leitores C++ do
   `0xE2` e do `0x59` têm teste com bytes simulados (`ProtocolGame:parseTestBuffer`, suíte `rewardwall` com 12).
-  **Testado em jogo em 2026-12-05** pelo usuário (roteiro 22): funcionou tudo, sem detalhe por caso. Restam só as
-  suposições `ASSUMED(15.40)` listadas no a análise do Daily Reward.
+  **Testado em jogo em 2026-12-05** pelo usuário (roteiro 22): funcionou tudo, sem detalhe por caso. Não restavam só as
+  suposições: faltavam o leitor do `0xE3` e o `u8` do `0xED` (auditoria 10-1, 10-2), feitos na Fase 1 da auditoria (offline; falta
+  conferir em jogo que o `0xE3` fecha a janela), e o leitor C++ antigo do `0xE4` saiu na Fase 5 (10-4).
+  As suposições `ASSUMED(15.40)` estão na análise do Daily Reward.
   O calendário (`0x5A`/`0x5E`) tem item próprio em "Feito".
-- Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `docs/funcionalidades/task-board/mapa.md` §6b); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
+- Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `docs/funcionalidades/task-board/mapa.md` §6b); um subtipo desconhecido do 0x5B lançava exceção (auditoria 10-17; corrigido na Fase 1, offline); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
 - Dificuldade de boss: os 4 bosses (Mimar Haffar, Maior Domus, Phosphorus, Banner's Nemesis), os itens novos, os itens por nível e o pity das peças Moonsilver foram feitos em 2026-12-05 só com dados (**jogo** em 2026-12-05, casos 29 a 34 do roteiro 25; o usuário relatou que os testes passaram (sem resultado por caso); Fase 7 de `docs/funcionalidades/boss-difficulty/sistema.md`, muitos valores `ASSUMED`). Falta: as salas (Thalassara, Moonstone Crater, Radiant Ascendancy não estão no mapa), as mecânicas dos níveis 10 e 25, a janela do Banner's Nemesis (P11) e os achievements das lutas (P10).
 - Cyclopedia, `0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc): alinhados ao oficial 15.40 em 2026-12-05 no Canary
-  (C++) e no cliente (C++), ver `docs/referencia/protocolo-rede.md`. Testado offline (suíte `cyclopedia`, 5 casos) e **em jogo em 2026-12-05** pelo usuário (as três abas
+  (C++) e no cliente (C++), ver `docs/referencia/protocolo-rede.md`. Os outros tipos não estavam todos certos: 6, 8, 10 e os leitores
+  de reserva 5 e 11 foram corrigidos na Fase 1 da auditoria (offline); o tipo 1 passou ao oficial na Fase 3 da auditoria (08-6, 2026-12-18, offline; Canary compilado). Testado offline (suíte `cyclopedia`, 5 casos) e **em jogo em 2026-12-05** pelo usuário (as três abas
   funcionaram com os dois executáveis novos). O Reward of the Month (o `double` novo) passou a ser
   enviado e mostrado em 2026-12-05 (offline, sem jogo). Pendente: confirmar a posição dele em cada grupo e o sétimo valor do critical chance (`ASSUMED(15.40)`).
 - Magias do Vocation Adjustments Update 2026, **feito em 2026-12-08** (servidor compilado, sem teste em jogo; roteiro 13zi a 13zn em

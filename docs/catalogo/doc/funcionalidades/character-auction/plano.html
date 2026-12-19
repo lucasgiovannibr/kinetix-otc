@@ -14,7 +14,12 @@
 </header>
 <div class="migalha">Funcionalidades › character-auction › Character Auction (venda de personagem): análise e plano de implementação</div>
 <div class="duas"><nav class="lateral" aria-label="Navegação"><h2>character-auction</h2><ul><li><a href="plano.html" aria-current="page">Character Auction (venda de personagem): análise e plano de implementação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-funciona-no-oficial">2. Como funciona no oficial</a></li><li><a href="#3-protocolo">3. Protocolo</a></li><li><a href="#4-textos-oficiais-clientenqm">4. Textos oficiais (client.en.qm)</a></li><li><a href="#5-regras">5. Regras</a></li><li><a href="#6-situação-atual">6. Situação atual</a></li><li><a href="#7-cronograma">7. Cronograma</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: store</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="character-auction-venda-de-personagem-análise-e-plano-de-implementação">Character Auction (venda de personagem): análise e plano de implementação</h1>
-<p>Feito em 2026-12-06. <strong>Só análise e plano: nada foi implementado nem testado.</strong>
+<p>Análise e plano feitos em 2026-12-06. <strong>Situação em 2026-12-18:</strong> cliente pronto e testado só offline (fases 3 e 4:
+<code>0x76</code>, <code>0x80</code> tipos 0 a 4, janela <code>modules/game_charactertrade</code> aberta pelo botão <code>btnAuction</code> da Store; suítes
+<code>charactertrade</code> e <code>charactertradewindow</code>); Canary com as fases 1, 2 e 5 (regras, protocolo e ciclo do leilão);
+"Character Auction Won" escrito na Fase 3, parte 2 da auditoria (07-15, suíte <code>fase3b_login</code>) e o saldo reservado do
+<code>0xDF</code> gravado desde a Fase 1 (07-31). Faltam o site Char Bazaar (fase 6), o teste em jogo de ponta a ponta (fases 7
+e 8, achado 07-27) e conferir os 2 parâmetros do Visual do <code>0x80</code> (07-25). Ver a seção 6.
 Marcações usadas: <strong>[exe]</strong> = lido do <code>client.exe</code> 15.40 (código decompilado, nomes de propriedade ou
 <code>client.en.qm</code>); <strong>[site]</strong> = tibia.com; <strong>[ASSUMED]</strong> = dedução, vira <code>ASSUMED(15.40)</code> no código até ser
 confirmada.</p>
@@ -247,6 +252,11 @@ se action == 2 ou action == 3:
 <li>Título <code>Character Auction Won</code>; botão <code>Remind Me Later</code></li>
 <li><code>Congratulations! You won an auction for a Tibia character! Unfortunately, you &lt;font color='#FFFFFF'&gt;do not have enough transferable Tibia Coins&lt;/font&gt; on your account to pay for the auction.&lt;br/&gt;&lt;br/&gt;To complete the trade, you need to have at least the amount of transferable Tibia Coins shown below.</code></li>
 <li>Linha: <code>&lt;font color='#FFFFFF'&gt;%1&lt;/font&gt;: %2</code> + ícone + <code>due before %3</code></li>
+<li>Feito em 2026-12-18 (Fase 3, parte 2 da auditoria, achado 07-15), só escrito, sem compilar nem rodar: o site manda
+  <code>session.charactertradepayments</code> com os leilões de status 2 (aguardando pagamento) em que a conta é a vencedora
+  (<code>name</code> do personagem, <code>dueamount</code> = <code>current_bid</code>, <code>duetimestamp</code> = <code>payment_due_at</code>); o cliente abre a janela depois
+  da lista de personagens (<code>modules/client_entergame/logindialogs.lua</code>, ficha <code>character-auction-won</code>). Formatos da
+  data e do número e o alcance de "Remind Me Later" são <code>ASSUMED(15.40)</code>. Suíte offline <code>fase3b_login</code>.</li>
 </ul>
 <h2 id="5-regras">5. Regras</h2>
 <h3 id="51-para-colocar-à-venda-site-faq-220">5.1 Para colocar à venda <strong>[site, FAQ 220]</strong></h3>
@@ -344,7 +354,7 @@ na fase 0 (seção 7).</p>
 <tbody>
 <tr>
 <td>OTClient</td>
-<td>Protocolo pronto (fase 3): lê o <code>0x80</code>, envia o <code>0x76</code>, eventos <code>g_game.onCharacterTrade*</code> e funções <code>g_game.*CharacterTrade*</code>. Janela pronta (fase 4): módulo <code>modules/game_charactertrade</code>, aberto pelo botão <code>btnAuction</code> da Store; a Store mostra as coins reservadas no tooltip do saldo. Falta o pagamento pendente de quem ganhou (fase 7)</td>
+<td>Protocolo pronto (fase 3): lê o <code>0x80</code>, envia o <code>0x76</code>, eventos <code>g_game.onCharacterTrade*</code> e funções <code>g_game.*CharacterTrade*</code>. Janela pronta (fase 4): módulo <code>modules/game_charactertrade</code>, aberto pelo botão <code>btnAuction</code> da Store; a Store mostra as coins reservadas no tooltip do saldo (o <code>0xDF</code> só passou a ser gravado com o Canary depois da correção do <code>0xFB</code>/<code>0xF2</code> em 2026-12-17, 07-1, 07-2 e 07-31). Pagamento pendente de quem ganhou ("Character Auction Won") escrito em 2026-12-18 (07-15). Tudo testado só offline</td>
 </tr>
 <tr>
 <td>Canary</td>
@@ -865,7 +875,7 @@ continua <code>ASSUMED(15.40)</code> que eles não mudaram na 15.40. Originais e
 </ul>
 <h3 id="fase-7-pagamento-pendente-no-cliente-e-acabamento-2-dias">Fase 7: pagamento pendente no cliente e acabamento (2 dias)</h3>
 <ul>
-<li>Tela "Character Auction Won" no login (seção 4.4), alimentada pelo login.</li>
+<li>Tela "Character Auction Won" no login (seção 4.4), alimentada pelo login: escrita em 2026-12-18, falta testar.</li>
 <li>Atualizar <code>docs/funcionalidades/store/analise.md</code>, o guia de protocolo, 07, 11 e 14, e escrever o roteiro de teste em jogo.</li>
 </ul>
 <h3 id="fase-8-teste-em-jogo-de-ponta-a-ponta-2-dias">Fase 8: teste em jogo de ponta a ponta (2 dias)</h3>

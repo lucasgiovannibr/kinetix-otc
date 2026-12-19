@@ -110,6 +110,24 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | [analise-update-1540](projeto/analise-update-1540.md) | Levantamento do update 15.40 | ponto-no-tempo |
 | [auditoria-1540](projeto/auditoria-1540.md) | Auditoria de 2026-12-01 e 2026-12-02 | ponto-no-tempo |
 | [auditoria-design-system-2026-12-12](projeto/auditoria-design-system-2026-12-12.md) | Migrações para o design system: o que mudou, diferenças do oficial, o que conferir em jogo | ponto-no-tempo |
+| [auditoria-2026-12-17](projeto/auditoria-2026-12-17/README.md) | Auditoria completa contra o oficial 15.40: 16 áreas + lacunas, achados verificados e roteiro em fases | ponto-no-tempo |
+| [auditoria 01-login-conta](projeto/auditoria-2026-12-17/01-login-conta.md) | Login, conta, mundo e seleção de personagem | ponto-no-tempo |
+| [auditoria 02-mapa-criaturas-render](projeto/auditoria-2026-12-17/02-mapa-criaturas-render.md) | Mapa, criaturas, efeitos e renderização no mundo | ponto-no-tempo |
+| [auditoria 03-jogador-status-outfit](projeto/auditoria-2026-12-17/03-jogador-status-outfit.md) | Jogador: status, skills, inventário, outfit, bênçãos, inspeção | ponto-no-tempo |
+| [auditoria 04-containers-depot](projeto/auditoria-2026-12-17/04-containers-depot.md) | Containers, inventário, Stash, Locker, Depot Search e Quick Loot | ponto-no-tempo |
+| [auditoria 05-chat-npc-social](projeto/auditoria-2026-12-17/05-chat-npc-social.md) | Chat, console, NPC, troca entre jogadores, VIP e amigos | ponto-no-tempo |
+| [auditoria 06-market](projeto/auditoria-2026-12-17/06-market.md) | Market | ponto-no-tempo |
+| [auditoria 07-store-auction](projeto/auditoria-2026-12-17/07-store-auction.md) | Store, Character Auction, transferência de coins, Hireling | ponto-no-tempo |
+| [auditoria 08-cyclopedia-bestiary](projeto/auditoria-2026-12-17/08-cyclopedia-bestiary.md) | Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa | ponto-no-tempo |
+| [auditoria 09-forge-imbue-roda-proficiencia](projeto/auditoria-2026-12-17/09-forge-imbue-roda-proficiencia.md) | Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency | ponto-no-tempo |
+| [auditoria 10-prey-tasks-quests-recompensas](projeto/auditoria-2026-12-17/10-prey-tasks-quests-recompensas.md) | Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário | ponto-no-tempo |
+| [auditoria 11-party-combate-pvp](projeto/auditoria-2026-12-17/11-party-combate-pvp.md) | Party, Team Finder, Battle List, controles de combate e PvP | ponto-no-tempo |
+| [auditoria 12-actionbar-magias-hotkeys](projeto/auditoria-2026-12-17/12-actionbar-magias-hotkeys.md) | Barras de ação, atalhos, magias, cooldowns e mira | ponto-no-tempo |
+| [auditoria 13-opcoes-som-analisadores](projeto/auditoria-2026-12-17/13-opcoes-som-analisadores.md) | Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt) | ponto-no-tempo |
+| [auditoria 14-outros-dialogos-tutorial](projeto/auditoria-2026-12-17/14-outros-dialogos-tutorial.md) | Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral | ponto-no-tempo |
+| [auditoria 15-design-system-componentes](projeto/auditoria-2026-12-17/15-design-system-componentes.md) | Design system: componentes base Tibia*, cores, fontes, molduras e janelas | ponto-no-tempo |
+| [auditoria 16-motor-codigo-otimizacao](projeto/auditoria-2026-12-17/16-motor-codigo-otimizacao.md) | Motor C++, código Lua geral, restos de versão, suposições e otimizações | ponto-no-tempo |
+| [auditoria 17-lacunas](projeto/auditoria-2026-12-17/17-lacunas.md) | lacunas entre áreas | ponto-no-tempo |
 
 ## Herdado do upstream (não mover)
 

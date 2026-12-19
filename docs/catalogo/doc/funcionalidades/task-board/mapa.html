@@ -301,7 +301,12 @@ Não confirmado: se a janela oficial esconde as raras (a fonte não diz).</li>
 <li>Todo texto novo passa por <code>tr()</code> e ganha chave em <code>data/locales/pt.lua</code> (cp1252).</li>
 <li>Mudou formato de pacote: atualizar <code>wire.lua</code> do Canary, o C++ do cliente, <code>docs/referencia/protocolo-rede.md</code> e este arquivo juntos;
   campo suposto leva <code>ASSUMED(15.40)</code>.</li>
-<li>Imagens só do <code>graphics_resources.rcc</code> oficial (a figura <code>icon-promotionpoint-elite</code> é recorte de print: pendente trocar).</li>
+<li>Imagens só do <code>graphics_resources.rcc</code> oficial. A oferta "Bonus Promotion Point (Elite Tasks)" é montada como no
+  <code>TaskboardShopOffer.qml</code> (<code>elitePromotionPointComponent</code>): <code>icon_tasksystem_promotionpoint</code> (32x32) com
+  <code>icon-difficulty</code> (28x30) no canto superior direito (filho <code>eliteMark</code> do <code>TaskBoardPreview</code>); o recorte de print
+  <code>icon-promotionpoint-elite</code> foi apagado (Fase 4, item 10-8).</li>
+<li>Cores só por token ou estado no <code>.otui</code>: linhas das listas (Preferred List, Soulseals) usam <code>setOn</code> (linha par) e
+  <code>setChecked</code> (escolhida) com as cores da tabela (<code>$tableview-*</code>); a contagem da Weekly fica verde por <code>setOn</code>.</li>
 </ul></article><p class="origem">Fonte: <code>docs/funcionalidades/task-board/mapa.md</code></p></main></div>
 <script>
 // Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.

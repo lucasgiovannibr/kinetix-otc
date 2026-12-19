@@ -1,0 +1,55 @@
+{
+  "id": "login-confirmation",
+  "nome": "Login Confirmation",
+  "tipo": "dialogo",
+  "ordem": 12,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Confirmação de login por inatividade: escolhe Primary Email, Secondary Email ou SMS, pede o código e o envia.",
+  "modulo": "modules/client_entergame",
+  "abre": "`EnterGame.loginFailed` quando a resposta traz `primaryemail` ou `loginconfirmationtoken`.",
+  "medidas": "Largura 360; três linhas `TibiaFrame1PixelDown` com o método e Send.",
+  "oficial": {
+    "qml": [
+      "LoginConfirmationCodeEnterDialog.qml"
+    ],
+    "nota": "textos request_login_confirmation_* do client.en.qm"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/logindialogs.lua",
+      "papel": "`showLoginConfirmation`, `requestConfirmationCode`, `submitConfirmation`"
+    },
+    {
+      "caminho": "modules/client_entergame/logindialogs.otui",
+      "papel": "`LoginConfirmationDialog`, `LoginConfirmationMethodRow`"
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP POST",
+      "nome": "Services.status (type login)",
+      "uso": "`loginconfirmationtoken`, `loginconfirmationcoderequest`, `loginconfirmationmethod` (emailPrimary, emailSecondary, sms), `loginconfirmationcode`; resposta `haspendingcode`, `loginconfirmationcoderequestsuccessful`."
+    }
+  ],
+  "diferencas": [
+    "O site não pede a confirmação: a regra de inatividade do oficial não foi achada em fonte oficial.",
+    "A chave `sms` da resposta é ASSUMED(15.40)."
+  ],
+  "testes": [
+    "Suíte offline `fase3b_login` (caso Login Confirmation), rodada em 2026-12-18 (18 casos, 0 falhas). Não testada em jogo; o site ainda não pede Login Confirmation (regra sem fonte oficial)."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "seção 4.4"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/login/login-confirmation.png",
+      "legenda": "Login Confirmation com Primary Email; Secondary Email e SMS sem método configurado. Captura da rodada de 2026-12-18 (módulo temporário de captura com os pacotes simulados), sem origem automática no `capturas_catalogo.py`.",
+      "data": "2026-12-18"
+    }
+  ]
+}

@@ -29,7 +29,7 @@
           682
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/login/create-character-nome-recusado.png",
@@ -44,7 +44,7 @@
           682
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     }
   ],
   "arquivos": [
@@ -112,7 +112,8 @@
   "regras": [
     "Nome, conferido no cliente antes de ir ao serviço: de 2 a 29 letras; só letras e espaços; sem espaço no começo, no fim ou dobrado; cada palavra começa com maiúscula; no máximo 3 palavras.",
     "O motivo da recusa aparece num balão embaixo do campo enquanto ele tem o foco (`nameTooltip`).",
-    "Depois de criar, a lista de personagens é recarregada e o personagem novo fica escolhido (`reloadCharacterList`)."
+    "Depois de criar, a lista de personagens é recarregada e o personagem novo fica escolhido (`reloadCharacterList`).",
+    "Depois de criar, a lista é recarregada por `EnterGame.reloadCharacterList()`, com a conta e a senha do login (o campo de senha pode estar vazio desde a auditoria 01-11)."
   ],
   "estados": [
     {
@@ -164,7 +165,8 @@
   ],
   "testes": [
     "Suíte offline `charlist`: regras de nome, nome sugerido, filtro de região, sem mundo e captura em português.",
-    "Não testada em jogo."
+    "Não testada em jogo.",
+    "Suíte offline `fase2_login_ajustes` (2026-12-18): recarregar a lista depois de criar com Remember Email ligado e Auto login desligado manda a senha do login, não ''."
   ],
   "docs": [
     {

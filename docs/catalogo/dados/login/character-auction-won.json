@@ -1,0 +1,61 @@
+{
+  "id": "character-auction-won",
+  "nome": "Character Auction Won",
+  "tipo": "dialogo",
+  "ordem": 14,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Lista os leilões de personagem ganhos que esperam pagamento em Tibia Coins transferíveis.",
+  "modulo": "modules/client_entergame",
+  "abre": "`LoginDialogs.showAfterLogin` com `session.charactertradepayments` cheia e a mesma lista não silenciada.",
+  "medidas": "Largura 450; linhas a 2 px (marginNarrow).",
+  "oficial": {
+    "qml": [
+      "CharacterTradeDuePaymentDialog.qml"
+    ],
+    "nota": "chartrade_duepayment_*"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/logindialogs.lua",
+      "papel": "`parseDuePayments`, `showDuePayments`, `closeDuePayments`"
+    },
+    {
+      "caminho": "modules/client_entergame/logindialogs.otui",
+      "papel": "`CharacterTradeDuePaymentDialog`, `DuePaymentEntry`"
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP POST",
+      "nome": "Services.status (type login)",
+      "uso": "`session.charactertradepayments`: lista de {`name`, `dueamount`, `duetimestamp`} (FUN_140605810)."
+    }
+  ],
+  "config": [
+    {
+      "chave": "charactertradeDuePaymentsSilenced",
+      "onde": "config.otml",
+      "guarda": "a lista silenciada por \"Remind Me Later\""
+    }
+  ],
+  "diferencas": [
+    "Formato da data e do número e o alcance do \"Remind Me Later\" (a chave diz donotremindagain) são ASSUMED(15.40)."
+  ],
+  "testes": [
+    "Suíte offline `fase3b_login` (casos 07-15), rodada em 2026-12-18 (18 casos, 0 falhas). Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/character-auction/plano.md",
+      "assunto": "seção 4.4"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/login/character-auction-won.png",
+      "legenda": "Character Auction Won com um leilão pendente e a caixa Remind Me Later. Captura da rodada de 2026-12-18 (módulo temporário de captura com os pacotes simulados), sem origem automática no `capturas_catalogo.py`.",
+      "data": "2026-12-18"
+    }
+  ]
+}

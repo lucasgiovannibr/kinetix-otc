@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html" aria-current="page">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-chat-console-npc-troca-entre-jogadores-vip-e-amigos">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</h1>
+<p>Só análise: nenhum código foi alterado. A conferência foi feita lendo o código do OTClient, os pacotes oficiais (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>), o decompilado do client.exe, o QML oficial extraído (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml</code>) e o Canary local (só para saber o que o servidor manda). Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>O 0xCA junta as listas (atual + acrescentados - removidos, sem diferença de maiúsculas); o Apply manda só as diferenças (<code>ASSUMED(15.40)</code> na forma do diff).</td>
+</tr>
+<tr>
+<td>05-12</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xAB e 0xAC com u16 0 depois do nome (<code>ASSUMED(15.40)</code>); o Canary só lê o u16 quando ele vem.</td>
+</tr>
+<tr>
+<td>05-8</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xAA decide pelo byte bruto: posição em 1, 2, 3, 9, 10, 0x24, 0x25, 0x34 e 0x35; canal em 7, 8 e 0x0E; nos outros valores não lê nada.</td>
+</tr>
+<tr>
+<td>05-17</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xB4 com modo inválido lê a string, avisa no log e não lança exceção; <code>buildMessageModesMap</code> ficou só com a tabela da 15.40.</td>
+</tr>
+<tr>
+<td>05-7</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Contador do 0x7B em <code>uint16_t</code> (mesmo item do 03-4).</td>
+</tr>
+<tr>
+<td>05-2</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Feito junto com o 02-6: 0xAE e 0xC9 consumidos. A tela da mensagem da guild (0xAE) fica para a Fase 3 (05-5).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-3</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>GREET 0xEE (<code>ProtocolGame::sendGreet</code>, u32 da criatura; <code>g_game.npcGreet</code>). As 8 chamadas <code>talk("hi")</code> do menu Talk e do clique em NPC passam por <code>greetNpc</code>. O Canary lê o u32 em <code>parseGreet</code>.</td>
+</tr>
+<tr>
+<td>05-6</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>0x7A passa moeda (u16) e nome (string16) ao Lua (<code>onOpenNpcTrade(items, currency, currencyName)</code>). Com nome vazio (o Canary manda ""), usa Gold Coin ou o nome do item; moeda especial mostra "Stock:" com o saldo do recurso 2 (<code>ASSUMED(15.40)</code>) ou dos goods do 0x7B. Sem ícone em cada preço, como o <code>NpcTrade.qml</code>.</td>
+</tr>
+<tr>
+<td>05-9</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Menu do VIP com Add/Remove ... Exiva whitelist (só em Optional PvP), atalhos "Dialogs: Open Exiva Options" e "Misc.: Allow/disallow all characters to Exiva me", caixa "Exiva Options Not Available" e tooltips oficiais do botão. Os envios usam o 0xCA da janela.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-1</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+<tr>
+<td>05-5</td>
+<td>feito em 2026-12-18 (offline; Canary compilado) (parte 2)</td>
+<td>Ver "Situação depois da Fase 3, parte 2".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-2-2026-12-18">Situação depois da Fase 3, parte 2 (2026-12-18)</h2>
+<p>A segunda parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, "sistemas grandes", 2026-12-18) mudou juntos o cliente, o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>) e, quando preciso, o site (<code>D:\OT SERVER\WEBSITE</code>) e o banco (migrações 66 e 67 do Canary, <strong>ainda não rodadas</strong>). O cliente foi compilado e testado <strong>offline</strong> (suítes <code>fase3b_par</code>, <code>fase3b_store</code>, <code>fase3b_amigos</code>, <code>fase3b_mapa</code>, <code>fase3b_login</code> e <code>fase3b_eventos</code>, com os bytes que o Canary novo grava, mais as 69 suítes anteriores, todas sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; o site passou no <code>php -l</code> e no PHPUnit. Originais em <code>D:\OT SERVER\backup\auditoria-fase3b-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e os executáveis novos ainda não foram instalados. Roteiro de teste em jogo: "Resultado da Fase 3 (parte 2: sistemas)" no <a href="README.html">README</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-1</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Sistema de amigos no protocolo oficial, cliente e Canary. Números oficiais pelas tabelas de enum protobuf do <code>client.exe</code> (<code>FRIENDSYSTEM_DATATYPE_*</code> 0 a 8, <code>FRIENDSYSTEM_ACTION_*</code> 0 a 16, <code>FRIENDSYSTEM_ERROR_*</code>, <code>FRIENDSYSTEM_GROUP_*</code>) e decompilado (<code>140670500</code>, <code>140685d20</code>). Cliente (<code>game_social</code>): leitor do 0x74 de todos os tipos e envio do 0x81 de cada ação; Friend List, Invitations (recebidos, enviados, Blacklist), Search, Badges (tipo 6, ação 13; o 0xDA não é mais usado) e Friends Config (tipo 8, ação 16), com os textos do <code>client.en.qm</code>. Canary: <code>data/libs/systems/friends.lua</code> (FriendSystem) e o módulo <code>data/modules/scripts/friends/friends.lua</code> (recvbyte 129); banco: migração 66 (<code>account_friends</code>, <code>account_friend_invites</code>, <code>account_friend_blacklist</code>, <code>account_friend_settings</code>, <code>account_badge_visibility</code>). <strong>Falta para funcionar em jogo:</strong> registrar o byte 129 em <code>data/modules/modules.xml</code> do Canary (sem a linha o 0x81 vai ao C++, que lê e descarta). <strong>Ficou:</strong> título do personagem vai vazio (a API Lua não o dá); ação 14 (SETCHARACTERTITLE) não reenvia o 0xDA; a tela de detalhes (<code>characterInfoDialog</code>) não foi feita. <code>ASSUMED(15.40)</code>: u32 final da entrada, bool do convite, addons e item do visual, padrões de Friends Config, grupo inicial de quem convidou.</td>
+</tr>
+<tr>
+<td>05-5</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Cliente: o 0xAE (string16) chama <code>g_game.onEditGuildMessage(text)</code>; a aba da guild ganhou "Edit guild message", que manda o 0x9B; a janela de edição (<code>game_textwindow</code>) manda o 0x9C com a string16 (limite 255). Canary: <code>case 0x9B</code> → <code>Game::playerRequestEditGuildMessage</code> → <code>sendEditGuildMessage</code> (0xAE com o motd); <code>parseEditGuildMessage</code> → <code>Game::playerEditGuildMessage</code>: líder ou vice-líder (rank ≥ 2, tibiaqa.com, <code>ASSUMED(15.40)</code>), corta em 255, grava <code>guilds.motd</code> (<code>IOGuild::saveGuildMotd</code>) e reenvia o motd a quem está no canal. <code>IOGuild::loadGuild</code> passou a ler <code>motd</code>. Sem migração. <code>ASSUMED(15.40)</code>: a opção aparece para todo membro e o servidor decide.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-10</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Exiva: 2200 caracteres por caixa (<code>setMaxLength</code> e conferência no Apply); o rádio "Allow only" ativa o grupo e cada caixa segue a sua marca.</td>
+</tr>
+<tr>
+<td>05-25</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Exiva com 450 px; linhas <code>&lt;TibiaMenuOptionCheckBox&gt;</code> de 22 px com espaço de 5 (<code>marginRelated</code>) e legendas com recuo 17 (<code>paragraphIndentation</code>); sem hex no HTML.</td>
+</tr>
+<tr>
+<td>05-11</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>Depois do Accept o botão some e aparece "Please wait for your partner to accept."; antes da contraproposta, "Please wait for a counteroffer"; dicas Accept/Reject/Cancel offer; nomes e status em <code>TradeText &lt; TibiaText</code>. <strong>Adiado:</strong> casas de 37 px (<code>containerSlotOuterSize</code> do <code>playertrade.qml</code>) até haver print oficial da troca.</td>
+</tr>
+<tr>
+<td>05-14</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>1000 linhas por aba (<code>MAX_LINES</code> e padrão de <code>consoleMaxLines</code>), com migração única do 100 salvo antes.</td>
+</tr>
+<tr>
+<td>05-15</td>
+<td>feito em 2026-12-18 (offline); refutado em parte</td>
+<td>"Add new group" já é o texto oficial do menu (<code>context_add_vip_group</code>); o "Add VIP group (User-Created groups left: %1)" é o título do diálogo (<code>add_new_vip_group_caption</code>), que passou a usá-lo com o número do 0xD4; edição em "Edit VIP group".</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-17</td>
+<td>refutado na Fase 5: já feito na Fase 1</td>
+<td><code>buildMessageModesMap</code> já tinha só a tabela da 15.40; a Fase 5 tirou o parâmetro de versão que sobrava.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>O básico da área funciona e lê os bytes como o oficial: lista e abertura de canais, mensagens 0xB4, VIP (0xD2 a 0xD4 e 0xDC a 0xDF), janela do NPC (0x1C), troca com NPC e troca entre jogadores. O que falta ou está errado:</p>
+<ul>
+<li><strong>Sistema de amigos sem protocolo</strong> (0x74 e 0x81). As abas da janela Social existem, mas não recebem dados.</li>
+<li><strong>Opções de Exiva</strong>: depois de um Apply, a lista da tela vira só os nomes acrescentados. Os nomes antigos ficam salvos no servidor, mas somem da tela e o jogador não consegue mais tirá-los.</li>
+<li><strong>0x7B</strong> guarda a quantidade (u16) num u8. <strong>0x7A</strong> descarta a moeda do NPC, então o "Stock:" e o ícone de outra moeda nunca aparecem.</li>
+<li><strong>0xAA</strong> lê a posição no modo 12 e o canal no modo 6, o que o oficial não faz, e lança exceção em modos que o oficial aceita.</li>
+<li><strong>GREET 0xEE</strong> nunca é enviado: "Talk" manda "hi" pelo chat.</li>
+<li><strong>Mensagem da guild</strong> (0x9B, 0xAE, 0x9C) e <strong>0xC9</strong> não existem. O 0xAE e o 0xC9 caem no "opcode desconhecido", que joga fora o resto da mensagem.</li>
+<li><strong>0xAB/0xAC (convidar e excluir do canal)</strong>: o oficial grava um u16 depois do nome, e o OTC não grava.</li>
+</ul>
+<p>Números da verificação: <strong>21 confirmados</strong> (20 do auditor e 1 novo), <strong>0 refutados</strong>, <strong>1 incerto</strong>, <strong>3 testes pendentes</strong>. Correções em relação ao relatório do auditor:</p>
+<ul>
+<li>05-3 caiu de alta para média: no Canary, o GREET também fala "hi" em público.</li>
+<li>05-4: o efeito descrito foi corrigido. Os nomes antigos ficam salvos no servidor, mas somem da tela; não é uma remoção sem querer.</li>
+<li>05-11: o botão Cancel/Reject já troca de texto.</li>
+<li>05-12 passou de "verificar" a confirmado, pelo decompilado 140685250.</li>
+</ul>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xAA TALK (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:2576-2627</code></td>
+<td>Lê posição também no modo 12 e canal no 6; lança exceção nos modos fora da lista (05-8).</td>
+</tr>
+<tr>
+<td>0xAB CHANNELS (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2629-2641</code></td>
+<td>Conferido: u8 n; n×(u16, string).</td>
+</tr>
+<tr>
+<td>0xAC OPENCHANNEL (S→C)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgameparse.cpp:2643-2659</code></td>
+<td>O .txt oficial diz "somente opcode". Bate com o Canary. As listas de nomes são descartadas (05-18).</td>
+</tr>
+<tr>
+<td>0xAD PRIVATECHANNEL (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2661-2665</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0xAE EDITGUILDMESSAGE (S→C)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:176</code></td>
+<td>Cai no default (05-2, 05-5).</td>
+</tr>
+<tr>
+<td>0xB2 OPENOWNCHANNEL (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2667-2682</code></td>
+<td>Conferido. As listas são descartadas (05-18).</td>
+</tr>
+<tr>
+<td>0xB3 CLOSECHANNEL (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2684-2688</code></td>
+<td>Igual.</td>
+</tr>
+<tr>
+<td>0xB4 MESSAGE (S→C)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgameparse.cpp:2690-2765</code></td>
+<td>Ramos conferidos (6/0x21-0x23 u16; 0x17/0x18/0x1B; 0x19/0x1C/0x2B; 0x1A/0x1D). Modos sem mapa lançam exceção (05-17).</td>
+</tr>
+<tr>
+<td>0xC9 EXIVASUPPRESSED (S→C)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:202</code></td>
+<td>Cai no default (05-2).</td>
+</tr>
+<tr>
+<td>0xCA UPDATEEXIVAOPTIONS (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:2922-2962</code>; <code>modules/game_console/exiva_option.lua:168-185</code></td>
+<td>Bytes iguais; o Lua trata errado as listas (05-4).</td>
+</tr>
+<tr>
+<td>0xF3 CHANNELEVENT (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:3273-3280</code></td>
+<td>Conferido: u16, string, u8.</td>
+</tr>
+<tr>
+<td>0x1C NPCTALKPARTERS (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:758-783</code></td>
+<td>Igual (conferido em <code>docs/funcionalidades/janela-npc/plano.md</code>).</td>
+</tr>
+<tr>
+<td>0x96 TALK (C→S)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgamesend.cpp:542-578</code></td>
+<td>O oficial só tem o opcode (05-21).</td>
+</tr>
+<tr>
+<td>0x97, 0x98, 0x99, 0x9A, 0x9E (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:580-616</code></td>
+<td>Iguais.</td>
+</tr>
+<tr>
+<td>0x9B GUILDMESSAGE / 0x9C EDITGUILDMESSAGE (C→S)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:339-340</code></td>
+<td>Não enviados (05-5).</td>
+</tr>
+<tr>
+<td>0xAA OPENCHANNEL (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:727-732</code></td>
+<td>Só opcode.</td>
+</tr>
+<tr>
+<td>0xAB INVITE / 0xAC EXCLUDE (C→S)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgamesend.cpp:734-748</code></td>
+<td>Falta o u16 depois do nome (05-12).</td>
+</tr>
+<tr>
+<td>0xCA SETEXIVAOPTIONS (C→S)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgamesend.cpp:1486-1520</code></td>
+<td>Bytes iguais; as listas saem com conteúdo errado (05-4); o enum tem nome antigo (05-16).</td>
+</tr>
+<tr>
+<td>0x74 FRIENDSYSTEMDATA (S→C)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:118</code></td>
+<td>05-1.</td>
+</tr>
+<tr>
+<td>0x81 FRIENDSYSTEMACTION (C→S)</td>
+<td>falta</td>
+<td>—</td>
+<td>05-1.</td>
+</tr>
+<tr>
+<td>0xD2, 0xD3, 0xD4 VIP (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:3014-3058</code></td>
+<td>Conferidos campo a campo.</td>
+</tr>
+<tr>
+<td>0xDC a 0xDF VIP (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:862-917</code></td>
+<td>Iguais (conferência do auditor).</td>
+</tr>
+<tr>
+<td>0x7A NPCOFFER (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:1662-1692</code>; <code>src/client/game.cpp:421-424</code></td>
+<td>Bytes iguais; a moeda é descartada (05-6). O oficial tem um salto não interpretado (05-21).</td>
+</tr>
+<tr>
+<td>0x7B PLAYERGOODS (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:1694-1711</code></td>
+<td>u16 guardado em u8 (05-7).</td>
+</tr>
+<tr>
+<td>0x7C a 0x7F troca (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1713-1745</code></td>
+<td>Iguais.</td>
+</tr>
+<tr>
+<td>0x80 / 0x76 Character Trade</td>
+<td>verificar</td>
+<td><code>protocolgameparse.cpp:260</code>; <code>protocolgamesend.cpp:1656</code></td>
+<td>Coberto por <code>docs/funcionalidades/character-auction/plano.md</code>; sem teste em jogo.</td>
+</tr>
+<tr>
+<td>0x79 a 0x80 troca (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:347-421</code></td>
+<td>Iguais.</td>
+</tr>
+<tr>
+<td>0xEE GREET (C→S)</td>
+<td>falta</td>
+<td>—</td>
+<td>05-3.</td>
+</tr>
+<tr>
+<td>Chat.qml (abas, setas)</td>
+<td>parcial</td>
+<td><code>modules/game_console/console.otui</code>, <code>console.lua</code></td>
+<td>Faltam os estados flash e update das setas (05-13).</td>
+</tr>
+<tr>
+<td>ChatInput.qml</td>
+<td>completo</td>
+<td><code>modules/game_console/console.otui</code></td>
+<td>255 caracteres.</td>
+</tr>
+<tr>
+<td>ChatOutput.qml (backlog)</td>
+<td>parcial</td>
+<td><code>modules/client_options/data_options.lua:398-399</code></td>
+<td>100 linhas contra 1000 (05-14).</td>
+</tr>
+<tr>
+<td>OpenChatChannelDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_console/channelswindow.otui</code></td>
+<td>Sem tr() e sem limite de 29 caracteres (05-19).</td>
+</tr>
+<tr>
+<td>ExivaOptionsDialog.qml</td>
+<td>com erro</td>
+<td><code>modules/game_console/exiva_option.html</code>, <code>exiva_option.lua</code></td>
+<td>05-4, 05-9, 05-10, 05-25.</td>
+</tr>
+<tr>
+<td>NpcDialog.qml + NpcTrade.qml</td>
+<td>parcial</td>
+<td><code>modules/game_npctrade</code></td>
+<td>Só testado offline; a moeda nunca chega (05-6).</td>
+</tr>
+<tr>
+<td>playertrade.qml</td>
+<td>parcial</td>
+<td><code>modules/game_playertrade</code></td>
+<td>Texto de espera e tooltips diferentes (05-11).</td>
+</tr>
+<tr>
+<td>vipwidget.qml + EditVipDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_viplist</code></td>
+<td>Falta Exiva no menu (05-9) e o texto oficial do novo grupo (05-15).</td>
+</tr>
+<tr>
+<td>WhiteBlacklistDialog.qml</td>
+<td>completo</td>
+<td><code>modules/game_console/communicationwindow.otui</code></td>
+<td>Textos fora do tr().</td>
+</tr>
+<tr>
+<td>EditTextDialog.qml</td>
+<td>completo</td>
+<td><code>modules/game_textwindow/textwindow.lua</code></td>
+<td>O caso da mensagem da guild não existe (05-5).</td>
+</tr>
+<tr>
+<td>SocialDialog.qml</td>
+<td>parcial</td>
+<td><code>modules/game_social/social.lua</code></td>
+<td>Abas de amigos sem dados (05-1).</td>
+</tr>
+<tr>
+<td>FriendsFriendListPage / FriendsInvitesPage</td>
+<td>existe sem uso</td>
+<td><code>modules/game_social/tab_friends.lua:83,142</code></td>
+<td>setFriends/setInvitations nunca chamadas.</td>
+</tr>
+<tr>
+<td>FriendsAccountSearchPage</td>
+<td>falta</td>
+<td><code>modules/game_social/tab_friends.lua:176</code></td>
+<td>Texto fixo.</td>
+</tr>
+<tr>
+<td>FriendsBadgesPage / FriendsConfigurationPage</td>
+<td>parcial</td>
+<td><code>modules/game_social/tab_badges.lua</code>, <code>tab_config.lua</code></td>
+<td>Só local.</td>
+</tr>
+<tr>
+<td>MessageHistoryWidget.qml</td>
+<td>falta</td>
+<td>—</td>
+<td>Ferramenta interna da CipSoft; não precisa.</td>
+</tr>
+<tr>
+<td>Atalhos e aviso de Exiva</td>
+<td>falta</td>
+<td>—</td>
+<td>05-9.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05-1</td>
+<td>falta</td>
+<td>Sistema de amigos sem protocolo: 0x74 sem leitor, 0x81 nunca enviado; abas Social sem dados <strong>[Fase 3, parte 2: parcial: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>pacotes 1540\servidor_para_cliente\amigos_vip\0x74_FRIENDSYSTEMDATA.txt</code>; <code>cliente_para_servidor\amigos_vip\0x81_FRIENDSYSTEMACTION.txt</code>; <code>qml\Friends*Page.qml</code></td>
+<td><code>src/client/protocolcodes.h:118</code>; <code>modules/game_social/tab_friends.lua:83,142,176</code></td>
+<td>alta</td>
+<td>G</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>05-4</td>
+<td>erro</td>
+<td>Exiva: o 0xCA substitui a lista pelo bloco "acrescentados" e ignora os "removidos" <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>servidor_para_cliente\chat\0xCA_UPDATEEXIVAOPTIONS.txt</code>; Canary <code>protocolgame.cpp:12601-12650</code></td>
+<td><code>modules/game_console/exiva_option.lua:168-185, 42-91</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-3</td>
+<td>falta</td>
+<td>GREET 0xEE nunca enviado; "Talk" e Alt+clique mandam "hi" pelo 0x96 <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>cliente_para_servidor\comercio_npc_players\0xEE_GREET.txt</code> (u32)</td>
+<td><code>modules/game_interface/gameinterface.lua:899,1136,1215,1367,1397,1482,1571,1630</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-7</td>
+<td>erro</td>
+<td>0x7B: quantidade u16 guardada em <code>uint8_t</code> <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>servidor_para_cliente\jogador\0x7B_PLAYERGOODS.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:1700</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-8</td>
+<td>divergente</td>
+<td>0xAA: posição no modo 12, canal no 6, exceção nos modos fora da lista <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>decompilado\funcoes\14065ed30.c</code> (switch: posição em 1,2,3,9,10,0x24,0x25,0x34,0x35; u16 em 7,8,0xE)</td>
+<td><code>src/client/protocolgameparse.cpp:2593-2622</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-2</td>
+<td>falta</td>
+<td>0xAE e 0xC9 sem leitor: o default descarta o resto da mensagem <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>servidor_para_cliente\chat\0xAE_EDITGUILDMESSAGE.txt</code>, <code>0xC9_EXIVASUPPRESSED.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:647-666</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-5</td>
+<td>falta</td>
+<td>Mensagem da guild (0x9B, 0xAE, 0x9C, "Edit guild message") <strong>[Fase 3, parte 2: feito em 2026-12-18 (offline; Canary compilado)]</strong></td>
+<td><code>cliente_para_servidor\chat\0x9B_GUILDMESSAGE.txt</code>, <code>0x9C_EDITGUILDMESSAGE.txt</code></td>
+<td><code>src/client/protocolcodes.h:339-340</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>05-6</td>
+<td>existe sem uso</td>
+<td>0x7A: moeda e nome da moeda descartados; "Stock:" e ícone nunca usados <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>servidor_para_cliente\comercio_npc_players\0x7A_NPCOFFER.txt</code> (r2 u16, r3 string16)</td>
+<td><code>src/client/protocolgameparse.cpp:1664-1667</code>; <code>src/client/game.cpp:421-424</code>; <code>modules/game_npctrade/controllers/npc_trader.lua:1-21,586-603</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-12</td>
+<td>com erro</td>
+<td>0xAB/0xAC (C→S): o oficial grava string16 + u16; o OTC só a string <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>decompilado\funcoes\140685250.c</code> (grava sempre o u16 do campo +0x20, sem condição); <code>cliente_para_servidor\chat\0xAB_INVITETOCHANNEL.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:734-748</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-9</td>
+<td>falta</td>
+<td>Exiva: menu do VIP, os dois atalhos e o aviso "Exiva Options Not Available" <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td>client.en.qm (<code>context_add_vip_to_exiva_whitelist</code>, <code>exivaoptions_*</code>)</td>
+<td><code>modules/game_viplist/viplist.lua</code> (sem Exiva); <code>modules/game_console/console.lua:2724-2733</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-10</td>
+<td>divergente</td>
+<td>Janela Exiva: limite de 200 linhas em vez de 2200 caracteres; o rádio ativa tudo junto em vez de cada caixa pela sua marca <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\ExivaOptionsDialog.qml:175-178, 210-213</code></td>
+<td><code>modules/game_console/exiva_option.lua:33-56, 72-77</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-25 NOVO</td>
+<td>divergente</td>
+<td>Janela Exiva com 420 px de largura; o QML tem 450 <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\ExivaOptionsDialog.qml:11</code></td>
+<td><code>modules/game_console/exiva_option.html:2</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-11</td>
+<td>divergente</td>
+<td>Troca: o Accept só se desativa, sem o texto "wait for partner"; faltam tooltips; casas de 35 px contra 37 <strong>[Fase 4: parcial: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml\playertrade.qml:143-209</code> (linha 184 <code>player_trade_wait_for_partner</code>)</td>
+<td><code>modules/game_playertrade/playertrade.lua:65-71</code>; <code>tradewindow.otui:99-122</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-13</td>
+<td>falta</td>
+<td>Setas das abas sem os estados flash e update</td>
+<td><code>qml\Chat.qml:69-101</code> (<code>console-buttonleft-flash-up.png</code>, <code>-update-up.png</code>)</td>
+<td><code>modules/corelib/ui/uimovabletabbar.lua:21-56</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-14</td>
+<td>divergente</td>
+<td>Console guarda 100 linhas por aba; o oficial, 1000 <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td>citado em <code>modules/game_console/console.lua:165</code></td>
+<td><code>modules/client_options/data_options.lua:398-399</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-15</td>
+<td>divergente</td>
+<td>Menu VIP: "Add new group" em vez de "Add VIP group (User-Created groups left: %1)" <strong>[Fase 4: feito em 2026-12-18 (offline); refutado em parte]</strong></td>
+<td>client.en.qm</td>
+<td><code>modules/game_viplist/viplist.lua:599-609</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-16</td>
+<td>existe sem uso</td>
+<td><code>g_game.refreshContainer</code> envia 0xCA (Exiva na 15.40) + u8; nenhum módulo chama</td>
+<td><code>cliente_para_servidor\chat\0xCA_SETEXIVAOPTIONS.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:768-774</code>; <code>src/client/game.cpp:941-947</code>; <code>src/client/luafunctions.cpp:283</code>; <code>src/client/protocolcodes.h:368</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-17</td>
+<td>melhoria</td>
+<td><code>buildMessageModesMap(version)</code> com ramos por versão; modos 45 a 47 e acima de 54 viram MessageInvalid e lançam exceção <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong> <strong>[Fase 5: refutado: já feito na Fase 1]</strong></td>
+<td><code>servidor_para_cliente\chat\0xB4_MESSAGE.txt</code> (qualquer modo lê a string)</td>
+<td><code>src/client/protocolcodes.cpp:29-110</code>; <code>src/client/protocolgameparse.cpp:2756-2757</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-18</td>
+<td>existe sem uso</td>
+<td>Participantes e convidados do 0xAC/0xB2 lidos e descartados</td>
+<td><code>servidor_para_cliente\chat\0xB2_OPENOWNCHANNEL.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:2647-2656, 2671-2679</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-19</td>
+<td>melhoria</td>
+<td>Abrir canal manda 0x99 e depois 0x98; Open Channel sem tr() e sem limite de 29 caracteres</td>
+<td><code>qml\OpenChatChannelDialog.qml</code>; <code>qml\TibiaStyle.qml:5</code></td>
+<td><code>modules/game_console/console.lua:2334-2336</code>; <code>modules/game_console/channelswindow.otui:14,33,53,62</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>05-20</td>
+<td>suposição</td>
+<td>Canal Help fixo como 7 (id do Canary)</td>
+<td><code>servidor_para_cliente\chat\0xAB_CHANNELS.txt</code> (ids vêm do servidor)</td>
+<td><code>modules/game_console/console.lua:824-826</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>05-1 (amigos).</strong> O 0x74 (subtipos 0, 2, 3, 4, 5, 6 e 8) não tem leitor. Se o servidor mandar, o default descarta o resto da mensagem. Nenhuma ação 0x81 é enviada. <code>setFriends</code> e <code>setInvitations</code> existem em <code>modules/game_social/tab_friends.lua</code>, mas ninguém as chama. A busca mostra um texto fixo, a configuração fica só na memória e Badges usa a Cyclopedia (0xE5). Correção: leitor C++ do 0x74 por subtipo, com a estrutura visual do outfit no caso 2; envio do 0x81; ligação com as abas. O decompilado 140670500 ainda tem condições não interpretadas nos casos 0 e 5: abrir antes de escrever o leitor. O Canary lê o 0x81, mas só age na ação 0x0E. Para testar de verdade, é preciso mudar o servidor.</p>
+<p><strong>05-4 (Exiva).</strong> No login, o Canary manda as listas inteiras. Depois de cada Apply, manda só os nomes que entraram de fato e os que saíram (<code>protocolgame.cpp:12601-12650</code>). O <code>onReceiveExivaOptions</code> grava <code>characterWhiteList = acrescentados</code> e ignora os removidos. Exemplo: o servidor tem {A, B} e o jogador acrescenta C. O cliente manda {A, B, C} como acrescentados (o <code>collectData</code> sempre manda a lista inteira), e o servidor responde só {C}. A tela passa a mostrar {C}. A e B continuam valendo no servidor, mas somem da janela, e o jogador não consegue mais tirá-los. Correção no Lua: lista = (antiga ∪ acrescentados) − removidos, e mandar como "acrescentados" só a diferença. O QML oficial passa o texto inteiro ao controller (<code>applyButtonClicked(characterWhitelist.text, …)</code>). Como o oficial calcula a diferença é ASSUMED(15.40).</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<ul>
+<li><strong>05-21: 0x96 TALK e 0x7A NPCOFFER.</strong><ul>
+<li>O .txt do 0x96 só tem o opcode. Para conferir o byte da mira e saber quais modos levam o u16 de canal, é preciso achar a função de envio da fala no exe. O OTC manda o u16 nos modos 6, 7, 8 e 14; o Canary lê só nos modos 7 e 14 (<code>parseSay</code>). Se o console mandar um modo 6 ou 8 algum dia, o Canary lê errado.</li>
+<li>O 0x7A tem um salto não interpretado no laço de itens (<code>LAB_140662901</code> no 140662590). Abrir para saber se algum item leva um campo a mais.</li>
+</ul>
+</li>
+<li><strong>0xAC OPENCHANNEL (S→C)</strong>: a função não foi achada no exe. A leitura do OTC bate com o Canary, mas não com o oficial.</li>
+<li><strong>05-11 (casas de 37 px)</strong>: conferir num print oficial antes de mudar.</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum achado foi refutado. Detalhes corrigidos:</p>
+<ul>
+<li><strong>05-3</strong>: no Canary, o GREET (<code>Game::playerNpcGreet</code>) também fala "hi" em público (TALKTYPE_SAY para os jogadores em volta). A diferença real está em outras quatro coisas: só o NPC clicado recebe, "trade" ou "sail" vai direto, há a exaustão de UI e a checagem de hireling. Por isso a severidade caiu de alta para média.</li>
+<li><strong>05-4</strong>: o efeito não é "tirar nomes do servidor sem querer". Os nomes ficam salvos, mas invisíveis e impossíveis de remover pela janela.</li>
+<li><strong>05-11</strong>: o botão da direita já alterna entre Cancel e Reject (<code>modules/game_playertrade/playertrade.lua:99</code>). O que falta é o texto de espera depois do Accept e os tooltips. Existe um rótulo "Please wait for a counteroffer", mas ele não é o texto oficial <code>player_trade_wait_for_partner</code>.</li>
+<li><strong>05-12</strong>: confirmado. A função 140685250 grava o u16 sem nenhuma condição. O Canary aceita os dois formatos porque lê o u16 só quando ele vem.</li>
+</ul>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ul>
+<li><strong>05-22</strong>: janela do NPC (etapas 1 a 20 de <code>docs/funcionalidades/janela-npc/plano.md</code>). Só a suíte offline passou.</li>
+<li><strong>05-23</strong>: console e mensagens (modos 53 e 54, canais de guild e party, server log, cores, Ctrl+M). Só offline (<code>docs/funcionalidades/opcoes-interface/analise.md</code>).</li>
+<li><strong>05-24</strong>: Exiva (0xCA), VIP (0xD2 a 0xDF) e troca entre jogadores (0x7D a 0x80) não têm roteiro nem registro de teste. O Exiva só funciona com <code>worldType</code> no-pvp no Canary.</li>
+<li>Depois das correções:<ul>
+<li>05-4: aplicar duas vezes seguidas e conferir se a lista se mantém.</li>
+<li>05-7: NPC que compra mais de 255 tipos de item.</li>
+<li>05-6: NPC com moeda que não é ouro.</li>
+<li>05-3: "Talk" num NPC de troca e num barqueiro.</li>
+</ul>
+</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/05-chat-npc-social.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

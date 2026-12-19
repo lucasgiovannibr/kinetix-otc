@@ -76,7 +76,8 @@
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
     "Suíte offline `minijanelas` (2026-12-13): `TibiaTrackerRow`: dica oficial da Bounty e da Weekly (\"Creature/Amount\"), barra orange2 em andamento e green1 concluída, raça 0 com \"Any Creature\" e a imagem de criatura qualquer, Weekly expirada mantém as linhas com \"Expired\" e barra red2, nome longo cortado. Captura conferida com zoom. Não testada em jogo.",
-    "Suíte offline `minijanelas` (2026-12-13): barra fina com fundo transparente e borda preta de 1 px (`progressbarBackgroundColor: \"transparent\"`), indo até 11 px antes da borda da linha (ícone final de 6 px + 5 px). Captura conferida com zoom."
+    "Suíte offline `minijanelas` (2026-12-13): barra fina com fundo transparente e borda preta de 1 px (`progressbarBackgroundColor: \"transparent\"`), indo até 11 px antes da borda da linha (ícone final de 6 px + 5 px). Captura conferida com zoom.",
+    "Suíte offline `fase4_tarefas_recompensas` (Fase 4, 2026-12-18): título de cada seção virou `TibiaText` (styleType Dialog, `KillTrackerWidget.qml:45`), no lugar do `Label` com fonte e cor escritas à mão; mesma fonte e cor. Não testada em jogo; captura nova pendente da rodada do cliente."
   ],
   "docs": [
     {
@@ -106,7 +107,7 @@
           230
         ]
       },
-      "data": "2026-12-14"
+      "data": "2026-12-18"
     }
   ]
 }

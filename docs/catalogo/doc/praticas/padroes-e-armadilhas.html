@@ -118,7 +118,12 @@ qualquer módulo. Passo a passo: skill <a href="../skills/otclient-modulo-janela
 <tr>
 <td>Tooltip global</td>
 <td><code>corelib/ui/tooltip.lua</code></td>
-<td>não criar tooltip próprio</td>
+<td>não criar tooltip próprio; abre depois de 500 ms parado, acima do mouse, e some ao mexer ou clicar (<code>Tooltip.qml</code>); ajuda sem atraso: <code>tooltip-delay: 0</code>; texto cortado por <code>text-elide</code> vira dica sozinho</td>
+</tr>
+<tr>
+<td>Arrasto do diálogo</td>
+<td><code>corelib/ui/uiwindow.lua</code></td>
+<td><code>TibiaDialog</code> (e <code>Window</code>, <code>MainWindow</code>, <code>NewWindow</code>) só arrasta pela faixa de 17 px do título; conteúdo que precisa arrastar a janela não deve depender de clicar no meio dela</td>
 </tr>
 <tr>
 <td><code>TitledBox</code>, <code>RaisedBox</code>, <code>SunkenBox</code>, <code>DarkField</code>, <code>DitherCover</code></td>
@@ -198,6 +203,10 @@ qualquer módulo. Passo a passo: skill <a href="../skills/otclient-modulo-janela
 <li><code>next</code>, <code>prev</code>, <code>previous</code> e <code>parent</code> são palavras das âncoras: um widget com um desses ids faz o OTUI ancorar
   nele mesmo ("recursively anchored to itself", milhares de linhas no log e o cliente trava). Usar <code>nextButton</code>,
   <code>previousButton</code>.</li>
+<li><code>MiniWindowContents</code> com <code>layout</code> que tem <code>fit-children: true</code> trava o cliente sem mensagem: a altura já vem
+  presa pelas âncoras da mini janela, as duas regras brigam num relayout sem fim e o primeiro <code>poll()</code> nunca
+  termina (a janela do cliente nem aparece). Usar <code>layout: verticalBox</code> sem <code>fit-children</code>, como <code>game_skills</code>
+  e <code>game_viplist</code> (caso do <code>game_playerguide</code>, Fase 2 da auditoria 2026-12-17).</li>
 <li>Label com <code>text-wrap</code> e <code>text-auto-resize</code> na fonte <code>Verdana Bold-11-px-lowspace</code> fica 3px baixo e corta os
   descendentes (p, g, vírgula) da última linha. Ajustar a altura no Lua não basta, porque o motor refaz o
   auto-resize ao desenhar: desligar antes (<code>label:setTextAutoResize(false)</code>) e então
@@ -205,10 +214,24 @@ qualquer módulo. Passo a passo: skill <a href="../skills/otclient-modulo-janela
 <li>A borda direita (e a de baixo) de um widget é inclusiva: <code>anchors.right: outro.left</code> com <code>margin-right: 0</code>
   sobrepõe 1 px. Para encostar use <code>margin-right: 1</code>; um espaço de N px do QML oficial vira <code>margin-right: N+1</code>
   (botões do cabeçalho das mini windows, <code>layoutTitleButtons</code> em <code>game_containers</code>). Vale igual para
-  <code>anchors.left: outro.right</code>: encostar é <code>margin-left: 1</code> (abas do <code>TibiaDialogTabBar</code>, <code>layoutTabs</code>).</li>
+  <code>anchors.left: outro.right</code>: encostar é <code>margin-left: 1</code> (abas do <code>TibiaDialogTabBar</code>, <code>layoutTabs</code>).
+  Exemplos da Fase 4: ícones da barra de cooldown com <code>margin-left: 4</code> para os 3 px do <code>CooldownBar.qml</code> (passo de
+  25 em ícones de 22) e botões do seletor de analisadores com <code>margin-top: 3</code> para os 2 px de <code>marginNarrow</code>. Teste
+  de espaçamento mede a posição (<code>b:getX() - a:getX()</code>), não a margem, que passa com o vão errado.</li>
+<li>Um estilo novo de nível zero colado <strong>no meio</strong> do bloco de outro estilo no <code>.otui</code> leva para si as linhas que
+  vinham depois (estados, filhos): o <code>TibiaTableCellWarning</code> inserido dentro do <code>TibiaTableCell</code> tirou de todas as
+  tabelas o separador de coluna e o estado apagado (Fase 4, pego pela suíte <code>market</code>). Pôr o estilo novo depois do
+  fim do bloco anterior.</li>
+<li><code>overflow: scroll</code> no HTML com moldura por imagem (<code>--image-source: 1pixel-down-frame</code>) põe a barra de rolagem por
+  cima da borda: manter uma borda transparente de 1 px (<code>--border-width: 1</code>) junto com a imagem, ou a moldura num
+  contêiner por fora com <code>padding: 1</code> (modal do servidor, NPC trade, Compendium). Ampliar os 4 cantos na captura.</li>
+<li>No HTML, <code>&lt;button&gt;Texto&lt;/button&gt;</code> desenha o texto como nó filho sempre no alto do botão: o <code>html.css</code> usa
+  <code>padding: 5 5</code> para centrá-lo nos 20 px; botão com texto próprio (<code>*text</code>) é centrado por <code>--text-align</code>.</li>
 <li>O texto de um widget é desenhado no retângulo inteiro: <code>padding</code> não o desloca (só desloca filhos e âncoras).
   Para recuar o texto use <code>text-offset</code>; se os estados do estilo também definem <code>text-offset</code>, reaplique a parte
   horizontal no <code>onStyleApply</code> (<code>UIDialogTab:applyTextShift</code>).</li>
+<li><code>text-align: left</code> e <code>right</code> centralizam na vertical (<code>AlignLeftCenter</code>). Com margem em cima dada por <code>text-offset</code>,
+  use <code>topleft</code>: senão o recuo soma ao centro e o texto encosta na borda de baixo (foi o erro do tooltip na Fase 4).</li>
 <li>A <code>&lt;window&gt;</code> do HTML começa o conteúdo a 36 px do topo (<code>data/styles/custom.css</code>); o oficial e o <code>TibiaDialog</code> do
   design system começam a 29. Janela HTML refeita pelo QML leva <code>padding-top: 29px</code> no CSS dela (Forge). Não
   compense com margem negativa nem com <code>&lt;div&gt;</code> em volta do componente: quando um componente não encaixa, o ajuste
@@ -250,7 +273,31 @@ qualquer módulo. Passo a passo: skill <a href="../skills/otclient-modulo-janela
   widget só (<code>ForgeValue</code> e derivados em <code>forge_values.otui</code>).</li>
 <li>Botão marcável no HTML: <code>&lt;button *checked="..."&gt;</code> usa as imagens padrão (afundado quando marcado); não troque
   <code>image-clip</code> por código.</li>
+<li><code>text:</code>, <code>tooltip:</code> e <code>placeholder:</code> sem <code>!</code> no <code>.otui</code> <strong>não são traduzidos</strong> pelo motor: escrever
+  <code>!text: tr('...')</code>. O mesmo vale para <code>setText('...')</code> no Lua. <code>python tests/lua/fase5_traducoes/inventario.py</code>
+  lista as chaves literais de <code>tr()</code> sem entrada em <code>pt.lua</code> (não vê <code>tr(variavel)</code> nem texto sem <code>tr()</code>).</li>
+<li>Timer (<code>cycleEvent</code>, <code>scheduleEvent</code> que se reagenda) só roda enquanto serve: nasce ao abrir a janela ou o
+  container, para ao esconder, no fim do jogo e no <code>terminate</code>; muitos eventos seguidos viram <strong>um</strong> pedido ou
+  redesenho agendado (modelos: <code>containers.lua</code> <code>startDropMarker</code>, <code>battle.lua</code> <code>scheduleDistanceResort</code>,
+  <code>game_cyclopedia.lua</code> <code>scheduleBalanceRefresh</code>). Dado do servidor aplicado na tela não pode disparar o envio do
+  clique do usuário (modelo: <code>QuickLoot.applyFilterUi</code>).</li>
 <li><code>tr()</code> sempre passa o texto por <code>string.format</code>: <code>%</code> literal vira <code>%%</code> na chave e na tradução.</li>
+<li><strong>Todo tooltip sai traduzido</strong>, mesmo onde o texto do painel fica em inglês como no oficial (nomes próprios de
+  magias, perks, charms e moedas continuam em inglês). Frase com número é <strong>uma chave só</strong>
+  (<code>tr('%s XP for next level', n)</code>), nunca pedaços somados com <code>..</code>.</li>
+<li>Na Roda, o tooltip passa por <code>setPerkTooltip</code> (<code>game_wheel/classes/perks.lua</code>), que traduz o texto ou cada pedaço
+  colorido e já escapa o <code>%</code>; a chave no <code>pt.lua</code> leva <code>%%</code> e mantém os espaços e quebras das pontas do pedaço.</li>
+<li>Os textos dos <strong>painéis</strong> da Roda (perks, encaixes, resumo, Gem Atelier, Fragment Workshop) também saem traduzidos, por
+  <code>wheelText</code> (mesmo arquivo), <strong>só na hora de desenhar</strong>: as tabelas continuam em inglês porque a lógica agrupa e compara
+  por esse texto. Opção de combo traduzida é comparada por <code>data</code>, e a busca aceita o texto em português e em inglês.</li>
+<li>Nome de atalho novo (<code>Keybind.new(categoria, ação, ...)</code>) é escrito em <strong>inglês</strong>, porque é a chave gravada no arquivo do
+  usuário; a lista das Opções (<code>keybins.lua</code>) traduz só ao mostrar e busca nos dois idiomas. Criou um atalho: acrescente a
+  categoria e a ação ao <code>pt.lua</code> (a suíte <code>options</code> acusa as que faltam).</li>
+<li>Na aba Character da Cyclopedia (<code>character1410.lua</code>) os textos fixos também passam por <code>tr</code> ao desenhar. Continuam como
+  vêm do servidor ou dos dados do jogo: nomes e descrições de títulos e conquistas, mortes, itens, magias e vocações.
+  Rótulo ao lado de um campo fica ancorado no campo (<code>anchors.right</code>), para uma tradução mais longa não ser coberta.</li>
+<li>Texto guardado em tabela e traduzido com <code>tr(variavel)</code> não aparece no inventário: incluir a tabela no teste
+  <code>tooltip tables have a pt entry</code> da suíte <code>fase5_traducoes</code>.</li>
 </ul>
 <p>Ver <a href="../referencia/interface.html">06-interface</a>, <a href="design-visual.html">13-design-visual</a> e a skill
 <a href="../skills/otclient-otui-html-limitacoes.html">otclient-otui-html-limitacoes</a>.</p>

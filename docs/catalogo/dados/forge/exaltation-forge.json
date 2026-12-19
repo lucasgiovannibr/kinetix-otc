@@ -35,7 +35,7 @@
           729
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/forge/fusao-pronta.png",
@@ -50,7 +50,7 @@
           729
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/forge/convergencia.png",
@@ -65,7 +65,7 @@
           729
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/forge/transferir.png",
@@ -80,7 +80,7 @@
           729
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/forge/conversao.png",
@@ -95,7 +95,7 @@
           729
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/forge/historico.png",
@@ -110,7 +110,7 @@
           729
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/forge/resultado.png",
@@ -125,7 +125,7 @@
           625
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     }
   ],
   "arquivos": [
@@ -350,7 +350,7 @@
           "origem": "provavel"
         }
       ],
-      "nota": "Item com tier usa a estrutura `item_e_tier` (0x1406753f0).",
+      "nota": "Item com tier usa a estrutura `item_e_tier` (0x1406753f0). Fase 1 da auditoria (2026-12-17, offline): o cliente lê cada entrada de fusão como `u8 n × {u16 id, tier só se o item é classificado, u16 count}` (`readTierIfClassified`); antes supunha 1 item. O fim oficial é `u8`; o cliente e o Canary usam `u16` de dust (Fase 3).",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseOpenForge"
@@ -478,7 +478,7 @@
           "origem": "codigo"
         }
       ],
-      "nota": "O leitor oficial tem queda entre casos no switch do bônus (marcado \"revisar\" na fonte).",
+      "nota": "O leitor oficial tem queda entre casos no switch do bônus (marcado \"revisar\" na fonte). Fase 1 da auditoria (2026-12-17, offline): o cliente lê o tier do item esquerdo, do direito e do bônus 4 a 8 só quando o item é classificado (antes lia sempre).",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseForgeResult"
@@ -533,7 +533,7 @@
           "origem": "codigo"
         }
       ],
-      "nota": "Na transferência e na fusão por Convergência vão só ação, convergência, tier e item (u8 + u16).",
+      "nota": "Na transferência e na fusão por Convergência vão só ação, convergência, tier e item (u8 + u16). Fase 1 da auditoria (2026-12-17, offline): os bools de core só saem na fusão sem Convergence. A ordem oficial na Convergence e na transferência (bool, u8 tier, u16 item, sem o 1º u16) ainda não é a do cliente, porque o Canary (`parseForgeEnter`) lê u16, u8, u16: adiado, depende do Canary.",
       "nosso": {
         "arquivo": "src/client/protocolgamesend.cpp",
         "funcao": "sendForgeRequest"
@@ -554,24 +554,26 @@
         },
         {
           "tipo": "u16",
-          "nome": "página",
-          "origem": "codigo"
+          "nome": "campo +0x18 (o cliente manda 0)",
+          "origem": "assumido"
         },
         {
           "tipo": "u8",
-          "nome": "campo +0x1c",
+          "nome": "página (campo +0x1c, 0 a 255)",
           "origem": "provavel"
         }
       ],
       "nosso": {
         "arquivo": "src/client/protocolgamesend.cpp",
         "funcao": "sendForgeBrowseHistoryRequest"
-      }
+      },
+      "nota": "Fonte: `pacotes 1540/cliente_para_servidor/forja_imbuement/0xC0_OPENEXALTATIONHISTORY.txt` (u16 +0x18, u8 +0x1c). Fase 1 da auditoria (2026-12-17, offline): antes o cliente mandava só o u8; agora manda u16 0 (`ASSUMED(15.40)`) e o u8 da página, que é o que o Canary lê."
     }
   ],
   "diferencas": [
     "A página é HTML/CSS (herdada do upstream); as janelas já padronizadas são OTUI.",
-    "Entrega do baú antes do fim da animação vem do Canary; o momento oficial não está documentado."
+    "Entrega do baú antes do fim da animação vem do Canary; o momento oficial não está documentado.",
+    "Fase 1 da auditoria (2026-12-17): 0x87, 0x8A, 0xBF (bools) e 0xC0 corrigidos no cliente, só offline; ordem do 0xBF na Convergence/transferência e fim do 0x87 dependem do Canary."
   ],
   "testes": [
     "Suíte offline `forge` (38 casos): layout pt/en, abas, hovers, fusão, convergência, transferência, conversão, histórico, resultado, componentes, medidas dos painéis, tokens e o tamanho imediato do texto no motor, botão de forja (faixa, \"?\", quadriculado) e ícones de ajuda, montes e linha do limite de dust, dragão e Close do resultado.",

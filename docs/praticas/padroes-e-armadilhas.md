@@ -49,7 +49,8 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 | `StatusBarMenu` | `data/styles/20-popupmenus.otui` | menus da barra de status e da action bar |
 | `displayGeneralBox` / `displayErrorBox` | `corelib` | confirmações e erros (ajustar fonte só na caixa criada, como `styleConfirmation` da Prey) |
 | `openOverStore`, `showStoreMessage`, `openShortcut` | `game_store/game_store.lua` | janelas e atalhos da Store |
-| Tooltip global | `corelib/ui/tooltip.lua` | não criar tooltip próprio |
+| Tooltip global | `corelib/ui/tooltip.lua` | não criar tooltip próprio; abre depois de 500 ms parado, acima do mouse, e some ao mexer ou clicar (`Tooltip.qml`); ajuda sem atraso: `tooltip-delay: 0`; texto cortado por `text-elide` vira dica sozinho |
+| Arrasto do diálogo | `corelib/ui/uiwindow.lua` | `TibiaDialog` (e `Window`, `MainWindow`, `NewWindow`) só arrasta pela faixa de 17 px do título; conteúdo que precisa arrastar a janela não deve depender de clicar no meio dela |
 | `TitledBox`, `RaisedBox`, `SunkenBox`, `DarkField`, `DitherCover` | `data/styles/15-boxes.otui` | cards e caixas (ver [13-design-visual](design-visual.md)) |
 | `ItemsDatabase.setRarityItem` / `setTier` | `gamelib/items.lua` | moldura de raridade e tier de qualquer slot |
 | `ItemsDatabase.getLootValue(id)` | `gamelib/items.lua` | valor de loot que decide a cor (ver "Colourised Loot Value" em `docs/praticas/design-visual.md`) |
@@ -116,6 +117,10 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 - `next`, `prev`, `previous` e `parent` são palavras das âncoras: um widget com um desses ids faz o OTUI ancorar
   nele mesmo ("recursively anchored to itself", milhares de linhas no log e o cliente trava). Usar `nextButton`,
   `previousButton`.
+- `MiniWindowContents` com `layout` que tem `fit-children: true` trava o cliente sem mensagem: a altura já vem
+  presa pelas âncoras da mini janela, as duas regras brigam num relayout sem fim e o primeiro `poll()` nunca
+  termina (a janela do cliente nem aparece). Usar `layout: verticalBox` sem `fit-children`, como `game_skills`
+  e `game_viplist` (caso do `game_playerguide`, Fase 2 da auditoria 2026-12-17).
 - Label com `text-wrap` e `text-auto-resize` na fonte `Verdana Bold-11-px-lowspace` fica 3px baixo e corta os
   descendentes (p, g, vírgula) da última linha. Ajustar a altura no Lua não basta, porque o motor refaz o
   auto-resize ao desenhar: desligar antes (`label:setTextAutoResize(false)`) e então
@@ -124,9 +129,23 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
   sobrepõe 1 px. Para encostar use `margin-right: 1`; um espaço de N px do QML oficial vira `margin-right: N+1`
   (botões do cabeçalho das mini windows, `layoutTitleButtons` em `game_containers`). Vale igual para
   `anchors.left: outro.right`: encostar é `margin-left: 1` (abas do `TibiaDialogTabBar`, `layoutTabs`).
+  Exemplos da Fase 4: ícones da barra de cooldown com `margin-left: 4` para os 3 px do `CooldownBar.qml` (passo de
+  25 em ícones de 22) e botões do seletor de analisadores com `margin-top: 3` para os 2 px de `marginNarrow`. Teste
+  de espaçamento mede a posição (`b:getX() - a:getX()`), não a margem, que passa com o vão errado.
+- Um estilo novo de nível zero colado **no meio** do bloco de outro estilo no `.otui` leva para si as linhas que
+  vinham depois (estados, filhos): o `TibiaTableCellWarning` inserido dentro do `TibiaTableCell` tirou de todas as
+  tabelas o separador de coluna e o estado apagado (Fase 4, pego pela suíte `market`). Pôr o estilo novo depois do
+  fim do bloco anterior.
+- `overflow: scroll` no HTML com moldura por imagem (`--image-source: 1pixel-down-frame`) põe a barra de rolagem por
+  cima da borda: manter uma borda transparente de 1 px (`--border-width: 1`) junto com a imagem, ou a moldura num
+  contêiner por fora com `padding: 1` (modal do servidor, NPC trade, Compendium). Ampliar os 4 cantos na captura.
+- No HTML, `<button>Texto</button>` desenha o texto como nó filho sempre no alto do botão: o `html.css` usa
+  `padding: 5 5` para centrá-lo nos 20 px; botão com texto próprio (`*text`) é centrado por `--text-align`.
 - O texto de um widget é desenhado no retângulo inteiro: `padding` não o desloca (só desloca filhos e âncoras).
   Para recuar o texto use `text-offset`; se os estados do estilo também definem `text-offset`, reaplique a parte
   horizontal no `onStyleApply` (`UIDialogTab:applyTextShift`).
+- `text-align: left` e `right` centralizam na vertical (`AlignLeftCenter`). Com margem em cima dada por `text-offset`,
+  use `topleft`: senão o recuo soma ao centro e o texto encosta na borda de baixo (foi o erro do tooltip na Fase 4).
 - A `<window>` do HTML começa o conteúdo a 36 px do topo (`data/styles/custom.css`); o oficial e o `TibiaDialog` do
   design system começam a 29. Janela HTML refeita pelo QML leva `padding-top: 29px` no CSS dela (Forge). Não
   compense com margem negativa nem com `<div>` em volta do componente: quando um componente não encaixa, o ajuste
@@ -168,7 +187,31 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
   widget só (`ForgeValue` e derivados em `forge_values.otui`).
 - Botão marcável no HTML: `<button *checked="...">` usa as imagens padrão (afundado quando marcado); não troque
   `image-clip` por código.
+- `text:`, `tooltip:` e `placeholder:` sem `!` no `.otui` **não são traduzidos** pelo motor: escrever
+  `!text: tr('...')`. O mesmo vale para `setText('...')` no Lua. `python tests/lua/fase5_traducoes/inventario.py`
+  lista as chaves literais de `tr()` sem entrada em `pt.lua` (não vê `tr(variavel)` nem texto sem `tr()`).
+- Timer (`cycleEvent`, `scheduleEvent` que se reagenda) só roda enquanto serve: nasce ao abrir a janela ou o
+  container, para ao esconder, no fim do jogo e no `terminate`; muitos eventos seguidos viram **um** pedido ou
+  redesenho agendado (modelos: `containers.lua` `startDropMarker`, `battle.lua` `scheduleDistanceResort`,
+  `game_cyclopedia.lua` `scheduleBalanceRefresh`). Dado do servidor aplicado na tela não pode disparar o envio do
+  clique do usuário (modelo: `QuickLoot.applyFilterUi`).
 - `tr()` sempre passa o texto por `string.format`: `%` literal vira `%%` na chave e na tradução.
+- **Todo tooltip sai traduzido**, mesmo onde o texto do painel fica em inglês como no oficial (nomes próprios de
+  magias, perks, charms e moedas continuam em inglês). Frase com número é **uma chave só**
+  (`tr('%s XP for next level', n)`), nunca pedaços somados com `..`.
+- Na Roda, o tooltip passa por `setPerkTooltip` (`game_wheel/classes/perks.lua`), que traduz o texto ou cada pedaço
+  colorido e já escapa o `%`; a chave no `pt.lua` leva `%%` e mantém os espaços e quebras das pontas do pedaço.
+- Os textos dos **painéis** da Roda (perks, encaixes, resumo, Gem Atelier, Fragment Workshop) também saem traduzidos, por
+  `wheelText` (mesmo arquivo), **só na hora de desenhar**: as tabelas continuam em inglês porque a lógica agrupa e compara
+  por esse texto. Opção de combo traduzida é comparada por `data`, e a busca aceita o texto em português e em inglês.
+- Nome de atalho novo (`Keybind.new(categoria, ação, ...)`) é escrito em **inglês**, porque é a chave gravada no arquivo do
+  usuário; a lista das Opções (`keybins.lua`) traduz só ao mostrar e busca nos dois idiomas. Criou um atalho: acrescente a
+  categoria e a ação ao `pt.lua` (a suíte `options` acusa as que faltam).
+- Na aba Character da Cyclopedia (`character1410.lua`) os textos fixos também passam por `tr` ao desenhar. Continuam como
+  vêm do servidor ou dos dados do jogo: nomes e descrições de títulos e conquistas, mortes, itens, magias e vocações.
+  Rótulo ao lado de um campo fica ancorado no campo (`anchors.right`), para uma tradução mais longa não ser coberta.
+- Texto guardado em tabela e traduzido com `tr(variavel)` não aparece no inventário: incluir a tabela no teste
+  `tooltip tables have a pt entry` da suíte `fase5_traducoes`.
 
 Ver [06-interface](../referencia/interface.md), [13-design-visual](design-visual.md) e a skill
 [otclient-otui-html-limitacoes](../skills/otclient-otui-html-limitacoes.md).

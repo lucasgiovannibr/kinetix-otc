@@ -9,7 +9,8 @@ versao: "15.40"
 
 Criado em 2026-12-05. Junta o que já foi feito, o que foi conferido de novo no `client.exe` oficial 15.40 e o que
 ainda falta para o Daily Reward ficar igual ao oficial. A Fase 1 do roteiro (seção 3) foi feita no mesmo dia; as
-seções 1 e 2 descrevem o estado **antes** dela.
+seções 1 e 2 descrevem o estado **antes** dela, menos a tabela da seção 1, atualizada em 2026-12-18 (auditoria
+10-20: `0xE4` lido no Lua, `0xE3` com leitor, `0xDE` em uso).
 
 Fontes: `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\...\recompensa_diaria\`, Ghidra sem interface
 (`ghidra-scripts\consultar.ps1`, saída em `dados-protocolo\decompilado\class_TDailyReward*.c` e
@@ -22,12 +23,12 @@ existe desde a 11.x; os formatos anteriores à 15.40 não mudam.
 |---|---|---|---|---|
 | `0xD8`, `0xD9` (pedidos) | só o opcode | lê | envia | igual |
 | `0xDA` (resgate) | `bool`, `u8 n {u16, u8}` | ignora o `bool`, decide pela posição | envia `0` no shrine, `1` no painel | igual (ver 2.2) |
-| `0xE4` dias | `u8 n`; por dia 2 conjuntos: `u8 n {u8 tipo ...}`; tipos 1 a 4 | envia | lê (`readOfficialRewardDay`) | igual |
-| `0xE4` final | `u8 n {u32}`, `u16` | 6 valores (2 a 7) e `1` | lê e descarta | **formato igual, conteúdo errado (2.1)** |
+| `0xE4` dias | `u8 n`; por dia 2 conjuntos: `u8 n {u8 tipo ...}`; tipos 1 a 4 | envia | lê no Lua: `game_rewardwall.lua` registra o opcode (`ProtocolGame.registerOpcode`, linha 861) e `onDailyRewardPacket` lê o pacote, com `readRewardDay` para cada dia; o leitor C++ antigo (`parseDailyReward`, formato anterior à 15.40) sai na Fase 5 da auditoria (10-4) | igual |
+| `0xE4` final | `u8 n {u32}`, `u16` | 7 valores (1 a 7) e o streak (Fase 1, 2026-12-05) | lê no Lua a tabela do Reward Streak Bonus e o streak | igual (2.1) |
 | `0xE2` | ver 2.3 | envia estados 1 e 2 | lê os dois casos que o Canary manda | funciona; leitor não é o oficial completo |
-| `0xE3` | só o opcode | não envia | fecha a janela | igual |
+| `0xE3` | só o opcode | não envia | leitor C++ desde 2026-12-17 (auditoria 10-1; antes caía no `default` e pulava o resto da mensagem): `onCloseRewardWall` esconde a janela | igual (só offline: suíte `fase2_outfit_dialogos`) |
 | `0xE5` | `u8 n {u32, u8, string, u16}` | envia | lê | igual |
-| `0xDE` | `bool` | envia 0 (coletado) ou 1 | lê, **ninguém usa** | falta o destaque do botão (2.5) |
+| `0xDE` | `bool` | envia 0 (coletado) ou 1 | lê; `game_rewardwall.lua` (`onDailyRewardCollectionState`) destaca o botão | igual; o valor que significa "esperando" é `ASSUMED(15.40)` (2.5) |
 | `0xA9` | `bool` | envia só o `bool` | lê só o `bool` | igual (ajustado em 2026-12-03, **jogo**) |
 
 Regras no servidor já feitas: sete recompensas (tokens 2/4 e 3/6, wildcards 1/2, scroll, XP Boost 30 min
@@ -98,8 +99,9 @@ deles. O fork usa o recurso 22 (`u64`), enviado só ao OTClient. Além disso, o 
 
 ### 2.5 `0xDE`: destaque do botão
 
-Texto oficial do botão: "Whenever a reward is waiting for you, this button will be highlighted." O C++ do cliente
-dispara `g_game.onDailyRewardCollectionState`, mas nenhum módulo Lua escuta: o botão da Reward Wall nunca destaca.
+Texto oficial do botão: "Whenever a reward is waiting for you, this button will be highlighted." Em 2026-12-05 o C++
+disparava `g_game.onDailyRewardCollectionState` sem nenhum módulo Lua escutando; desde a Fase 1 da seção 3,
+`game_rewardwall.lua` escuta o evento e destaca o botão (auditoria 10-20 conferiu em 2026-12-17).
 Qual valor do `bool` significa "esperando" é `ASSUMED(15.40)` (o Canary manda 1 = não coletado).
 
 ### 2.6 Textos oficiais (`client.en.qm`)

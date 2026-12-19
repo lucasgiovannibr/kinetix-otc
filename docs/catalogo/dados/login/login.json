@@ -30,7 +30,7 @@
           676
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/login/login-servidor-unico-pt.png",
@@ -45,7 +45,7 @@
           605
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
     }
   ],
   "arquivos": [
@@ -77,13 +77,13 @@
       "id": "accountPasswordTextEdit",
       "componente": "TibiaPasswordField",
       "texto": "Password:",
-      "regra": "Ao entrar no campo com Caps Lock ligado, o balão `capsLockTooltip` aparece embaixo dele."
+      "regra": "Até 29 caracteres (`passwordLength` do `TibiaStyle.qml`, auditoria 01-21). Ao entrar no campo com Caps Lock ligado, o balão `capsLockTooltip` aparece embaixo dele."
     },
     {
       "id": "rememberEmailBox",
       "componente": "TibiaTextCheckBox",
       "texto": "Remember Email",
-      "regra": "Marcado, grava e-mail e senha em `config.otml`. O `i` ao lado (`rememberEmailTip`) avisa onde o dado fica."
+      "regra": "Marcado, grava só o e-mail (`ServerList` e `g_settings` `account`), como o oficial. A senha só é gravada com Auto login (extra do projeto); sem ele o campo de senha é limpo depois do login e senhas antigas guardadas são apagadas (auditoria 01-11, 2026-12-18). Desmarcado, zera conta, senha e autologin. O `i` ao lado (`rememberEmailTip`) avisa onde o dado fica."
     },
     {
       "id": "Forgot_password_email",
@@ -96,7 +96,7 @@
       "componente": "TibiaTextCheckBox",
       "texto": "Auto login",
       "nosso": true,
-      "regra": "Abre a lista de personagens sozinho ao iniciar. Começa desativado no layout."
+      "regra": "Abre a lista de personagens sozinho ao iniciar e é o único caso em que a senha fica gravada. Desmarcar apaga na hora a senha guardada. Começa desativado no layout."
     },
     {
       "id": "stayLoggedBox",
@@ -143,7 +143,10 @@
     "Os dois campos começam depois do maior rótulo e têm a mesma largura (`alignFields`), para a tradução não desalinhar.",
     "Com um servidor só no `init.lua` (`EnterGame.setUniqueServer`), o grupo `serverOptions` (Stay Logged In, Server, Port, HTTP) some inteiro.",
     "Tab passa pelos campos na ordem da tela (`bindTabOrder`). Para saber qual campo tem o foco use `isActive()`, não `isFocused()`: com um campo por linha, `isFocused()` é sempre verdadeiro.",
-    "Erro do serviço web vira o diálogo Sorry com o texto oficial; o motivo técnico vai só para o log."
+    "Erro do serviço web vira o diálogo Sorry com o texto oficial; o motivo técnico vai só para o log.",
+    "Escape na janela limpa a máscara de login (`EnterGame.clearLoginMask`, como o `gamewindow.qml:93-99`): apaga sempre a senha, e o e-mail só com Remember Email desmarcado (auditoria L-4).",
+    "Na primeira abertura, com `Services.createAccount` configurado e sem e-mail lembrado, aparece antes o painel **Welcome** (ficha própria); o botão Login dele mostra esta janela.",
+    "Para recarregar a lista (depois de criar personagem), `EnterGame.reloadCharacterList()` usa a conta e a senha do último login, não o campo, que pode estar vazio."
   ],
   "estados": [
     {
@@ -206,7 +209,8 @@
   ],
   "testes": [
     "Suíte offline `charlist` (`powershell -File tools\\run_lua_tests.ps1 -Suite charlist`): alinhamento, Tab, servidor único e textos em inglês e português.",
-    "Não testada em jogo."
+    "Não testada em jogo.",
+    "Suíte offline `fase2_login_ajustes` (2026-12-18, 20 casos): Remember Email com e sem Auto login, limite de 29, `safeDecrypt` única, Escape com Remember ligado e desligado, painel Welcome e recarga da lista com a senha do login."
   ],
   "docs": [
     {
@@ -220,6 +224,10 @@
     {
       "caminho": "docs/referencia/protocolo-rede.md",
       "assunto": "login web e binário"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 e 2"
     }
   ]
 }

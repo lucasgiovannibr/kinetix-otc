@@ -5,15 +5,15 @@
   "ordem": 2,
   "estado": "diferenca",
   "testado": "offline",
-  "resumo": "Pede o token do autenticador quando o login responde que a conta usa dois fatores. É uma caixa de texto genérica (`displayInputBox`), não uma janela própria.",
+  "resumo": "Pede o token do autenticador, o código enviado por e-mail (com Resend) ou o código de aparelho novo, conforme a resposta de erro do login web. Janela própria pelo `TwoFactorTextEnterDialog.qml`, com a caixa Trusted Device.",
   "modulo": "modules/client_entergame",
-  "abre": "`EnterGame.showAuthenticatorInput()`, depois de um login recusado por falta de token em servidor com `useAuthenticator`.",
-  "medidas": "Largura 360 (padrão do `displayInputBox`); campo de até 8 caracteres.",
+  "abre": "`EnterGame.loginFailed` com a resposta de erro inteira (JSON): `LoginDialogs.classifyError` escolhe autenticador, e-mail ou aparelho novo (`LoginDialogs.showCode`).",
+  "medidas": "Largura 360 (`max(360, título)` do QML); blocos a 10 px, linhas a 5 px; campo do autenticador só com dígitos, até 9 (validador `/[0-9]{0,9}/`).",
   "oficial": {
     "qml": [
       "TwoFactorTextEnterDialog.qml"
     ],
-    "nota": "o oficial tem também a variante por e-mail (Two-Factor Email Code Authentication, com Resend)"
+    "nota": "títulos request_two_factor_token_caption, request_two_factor_email_code_caption e request_device_verification_code_caption do client.en.qm"
   },
   "capturas": [
     {
@@ -29,55 +29,100 @@
           567
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-18"
+    },
+    {
+      "arquivo": "capturas/login/dois-fatores-email.png",
+      "legenda": "Two-Factor Email Code Authentication, com Resend e a caixa Trusted Device. Captura da rodada de 2026-12-18 (módulo temporário de captura com os pacotes simulados), sem origem automática no `capturas_catalogo.py`.",
+      "data": "2026-12-18"
     }
   ],
   "arquivos": [
     {
+      "caminho": "modules/client_entergame/logindialogs.lua",
+      "papel": "`showCode`, `submitCode`, `resendCode`, `cancelCode`, `classifyError`, `resendReply`"
+    },
+    {
+      "caminho": "modules/client_entergame/logindialogs.otui",
+      "papel": "`TwoFactorCodeDialog`"
+    },
+    {
       "caminho": "modules/client_entergame/entergame.lua",
-      "papel": "`showAuthenticatorInput`, `doLoginWithToken`, `destroyToken`"
+      "papel": "`loginFailed` (lê o JSON do erro), `retryLogin`, `buildLoginFields`, guarda do `trusteddevicetoken`"
+    },
+    {
+      "caminho": "src/framework/net/httplogin.cpp",
+      "papel": "corpo do pedido (`buildLoginBody`) e JSON do erro para o Lua"
     }
   ],
   "controles": [
     {
-      "id": "(campo)",
-      "componente": "displayInputBox",
-      "texto": "Please enter a new, valid token:",
-      "regra": "Vazio: mostra o erro \"Token is required.\" e reabre a caixa."
+      "id": "descriptionText",
+      "componente": "TibiaTextWrap",
+      "texto": "Please enter a new, valid token: / Please enter the most recent code you received by email: / texto do aparelho novo",
+      "regra": "Conforme o tipo."
     },
     {
-      "id": "Ok",
+      "id": "codeField",
+      "componente": "TibiaTextField",
+      "texto": "",
+      "regra": "Autenticador: só dígitos, até 9."
+    },
+    {
+      "id": "additionalInfoText",
+      "componente": "TibiaTextWrap",
+      "texto": "",
+      "regra": "Resposta do Resend ou do código errado (só e-mail e aparelho novo)."
+    },
+    {
+      "id": "trustedDeviceBox",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Trusted Device",
+      "regra": "Marcada, o cliente guarda o `trusteddevicetoken` devolvido (só ele, cifrado em `trustedDevices` do config.otml). Escondida no aparelho novo."
+    },
+    {
+      "id": "trustedDeviceHelp",
+      "componente": "TibiaGuiHelp",
+      "texto": "Skip two-factor authentication for the next 30 days?",
+      "regra": ""
+    },
+    {
+      "id": "resendButton",
+      "componente": "TibiaButton",
+      "texto": "Resend",
+      "regra": "Só no e-mail com `showresendbutton`; refaz o login com `emailcoderequest`."
+    },
+    {
+      "id": "okButton",
       "componente": "TibiaButton",
       "texto": "Ok",
-      "regra": "Refaz o login web com o token (`G.authenticatorToken`)."
+      "regra": "Refaz o login com `token`, `emailcode` ou `deviceverificationcode`."
     },
     {
-      "id": "Cancel",
+      "id": "cancelButton",
       "componente": "TibiaButton",
       "texto": "Cancel",
-      "regra": "Limpa o token e volta para a janela de login."
+      "regra": "Esquece o segundo fator e volta ao login."
     }
   ],
   "rede": [
     {
       "tipo": "HTTP POST",
-      "nome": "Services.status",
-      "uso": "O mesmo pedido de login, agora com `token`."
+      "nome": "Services.status (type login)",
+      "uso": "Pedido: `token`, `emailcode`, `emailcoderequest`, `deviceverificationcode`, `trusteddevicetoken`. Resposta de erro: `errorCode` 6 com `haspendingcode`, `showresendbutton`, `emailcoderequestsuccessful`; `deviceverification` (ASSUMED(15.40)). Sucesso: `session.trusteddevicetoken` (ASSUMED(15.40))."
     }
   ],
   "diferencas": [
-    "Falta a caixa \"Trusted Device\" do oficial.",
-    "Falta a variante do código por e-mail (título Two-Factor Email Code Authentication, botão Resend).",
-    "Faltam Login Confirmation e Device Verification Code Required.",
-    "Motivo: o site local não tem dois fatores; fica fora até haver suporte no servidor."
+    "`errorCode` 6 e a marca `deviceverification` da resposta são suposições (ASSUMED(15.40)): o client.exe só mostra as chaves do pedido e de `haspendingcode`/`showresendbutton`.",
+    "Sem captura nova: a suíte `fase3b_login` ainda não rodou."
   ],
   "testes": [
-    "Suíte offline `charlist`: abertura da caixa e captura. Não testada em jogo."
+    "Suíte offline `fase3b_login` (casos 01-13), rodada em 2026-12-18 no exe novo (18 casos, 0 falhas): e-mail com Resend, autenticador só com dígitos, aparelho novo, Trusted Device. Não testada em jogo."
   ],
   "docs": [
     {
       "caminho": "docs/funcionalidades/login-e-conta/analise.md",
-      "assunto": "tabela 2.6 (títulos e textos oficiais) e ponto 7 da seção 6"
+      "assunto": "seção 4.4 (Fase 3, parte 2)"
     }
   ]
 }

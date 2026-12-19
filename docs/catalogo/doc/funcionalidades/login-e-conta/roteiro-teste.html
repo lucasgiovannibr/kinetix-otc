@@ -213,6 +213,54 @@ inglês e português):</p>
 <td>A coluna do outfit entra e sai; o personagem escolhido continua escolhido</td>
 <td></td>
 </tr>
+<tr>
+<td>30</td>
+<td>Conta com 2FA por e-mail no site; entrar no cliente</td>
+<td>"Two-Factor Email Code Authentication", com Resend e Trusted Device; e-mail com o código chega</td>
+<td></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Clicar Resend logo depois</td>
+<td>Texto oficial de "já pediu há poucos minutos" embaixo do campo</td>
+<td></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Digitar o código certo com Trusted Device marcado; sair e entrar de novo</td>
+<td>Entra; no segundo login a janela do código não aparece (30 dias)</td>
+<td></td>
+</tr>
+<tr>
+<td>33</td>
+<td>Conta com 2FA por app; token errado</td>
+<td>"Authentication Failed" e a janela volta; o campo só aceita dígitos</td>
+<td></td>
+</tr>
+<tr>
+<td>34</td>
+<td><code>OT_DEVICE_VERIFICATION=true</code> no <code>.env</code> do site; entrar de outra rede</td>
+<td>"Device Verification Code Required"; o código do e-mail entra</td>
+<td></td>
+</tr>
+<tr>
+<td>35</td>
+<td>Ganhar um leilão de personagem sem coins transferíveis (status 2); entrar</td>
+<td>"Character Auction Won" com o nome, o valor, a moeda e a data; "Remind Me Later" marcado não mostra de novo a mesma lista</td>
+<td></td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>OT_RETURNER_INACTIVE_DAYS=1</code> e um personagem sem entrar há 2 dias</td>
+<td>"Welcome back!" com a ilustração; Continue abre o próximo aviso</td>
+<td></td>
+</tr>
+<tr>
+<td>37</td>
+<td>Fechar o cliente à força com um crash (build de teste) e abrir de novo</td>
+<td>"Error Report"; Send Full Report grava <code>crashreport-&lt;data&gt;.txt</code> na pasta de gravação</td>
+<td></td>
+</tr>
 </tbody>
 </table></div></article><p class="origem">Fonte: <code>docs/funcionalidades/login-e-conta/roteiro-teste.md</code></p></main></div>
 <script>

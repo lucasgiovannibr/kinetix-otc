@@ -1,0 +1,11 @@
+{
+  "nome": "Outfit e pódio",
+  "ordem": 6,
+  "resumo": "Telas ligadas ao outfit e ao pódio: a janela de outfit nos modos **Customise Podium** (Fase 2) e **Customise Hireling** (Fase 3), a janela do **pódio de monstro** (Fase 3) e o **Outfit Memorial** (Fase 2). A janela de outfit normal (modos 0 e 4) ainda não tem ficha.",
+  "fluxo": [
+    "O menu de qualquer pódio manda 0x86. No Podium of Renown o servidor responde 0xC8 modo 5 (janela de outfit como Customise Podium; o Ok manda 0xD3 tipo 2); nos de Tenacity e Vigour responde 0xC2 (janela do pódio de monstro; o Ok manda 0x9F).",
+    "A roupa do hireling abre com o 0xC8 modo 3 e o Ok manda 0xD3 tipo 1.",
+    "O Outfit Memorial abre com o 0xB0 do servidor (o Canary local não o manda)."
+  ],
+  "sistema": "customise-character"
+}

@@ -22,7 +22,7 @@ já existe muda só pela migração descrita mais abaixo.
 
 | # | Decisão | Situação do que já existe |
 |---|---|---|
-| 1 | Título de diálogo: **`NewMainWindow`** (`Verdana Bold-11px` `#909090`) | `MainWindow` (fonte fina `#dfdfdf`) é **legado**: continua funcionando e sai de uma tela só quando ela for refatorada e recapturada |
+| 1 | Diálogo: **`TibiaDialog`** / `TibiaMainDialog` (`data/styles/components/dialog.otui`), o componente único do oficial (`TibiaDialog.qml`): título `Verdana Bold-11px` `#909090`, conteúdo a 29 em cima e 16 nos lados e embaixo, arrasta só pela faixa do título de 17 px. `Window`/`MainWindow` são só nomes antigos dele (`Window < TibiaDialog` em `data/styles/10-windows.otui`) e valem igual | `NewMainWindow`/`NewWindow` é o **legado**: mesma moldura e título, mas o conteúdo começa na borda de dentro (17/4) e cada tela posiciona os filhos à mão; continua funcionando e sai de uma tela só quando ela for refeita e recapturada. Detalhes em [design-system](../referencia/design-system.md) |
 | 2 | Título de card: `text-offset: 0 1` como padrão **inicial** | conferir o alinhamento vertical contra a borda e o fundo, em captura ampliada, antes de fechar o padrão |
 | 3 | `verdana-11px-monochrome` (login e atalhos de Opções): **pendente de medição** contra o oficial | não alterar até haver medição |
 | 4 | Card = **montagem oficial da Prey**: `2pixel-up-frame-borderimage` + cabeçalho `2pixel-up-header-smoother` | `t2pixel-up-frame-borderimage` (não oficial) foi apagado em 2026-12-11; todos os cards usam a montagem oficial |
@@ -59,8 +59,9 @@ já existe muda só pela migração descrita mais abaixo.
   Telas com posições medidas (inspect, report, Store, Prey) usam `padding: 0` e `margin-*` absolutas a partir
   da borda da janela.
 - Tamanho da janela é o do print (ex.: inspect 700x404, Store 780x537, Prey 698x563, Stash 788x571).
-- A diferença entre `MainWindow` e `NewMainWindow` não é só o título: o padding muda (36/16 contra 17/4).
-  Ao trocar uma janela legada, as margens dos filhos precisam ser revistas (ver migração).
+- `MainWindow` e `NewMainWindow` têm a mesma moldura e o mesmo título; muda o padding (29/16 do oficial contra
+  17/4). A migração vai de `NewMainWindow` para `TibiaDialog`/`MainWindow`, nunca o contrário: ao trocar, as
+  margens dos filhos precisam ser revistas (ver migração).
 
 ## Blocos internos (cards e painéis)
 
@@ -152,8 +153,8 @@ A textura é `data/images/ui/backdrop-dark-grey.png` (a cópia da Prey foi remov
 ### Listas
 
 - `TextList`: fundo `#636363`, borda `#272727` com direita e base `#747474`, `padding: 1`.
-- Linhas alternadas e seleção: `$var-textlist-even #414141`, `odd #484848`, `selected #585858`
-  (`0-vars.otui`).
+- Linhas alternadas e seleção: `#414141`, `#484848` e `#585858`, pelos tokens `$tableview-*` (as variáveis
+  `$var-textlist-*` saíram de `0-vars.otui` na Fase 5 da auditoria).
 - Barra: `VerticalQtScrollBar` (12px, margem 1 em cima, à direita e embaixo, para a borda clara aparecer).
 - Linhas de 16 a 20px conforme o print (Highscores 16, inspect 20, menus 19/20).
 
@@ -201,7 +202,9 @@ O nome é o `name:` de dentro do `.otfont`, não o nome do arquivo (`Verdana Bol
 | Modo manual de container | `#c28400` | | |
 | Tooltip | fundo `#c0c0c0`, texto `#3f3f3f`, borda preta | | constantes de `corelib/ui/tooltip.lua` |
 
-`cipsoftFont` escurece a cor: `#ffffff` aparece como `#c0c0c0` na tela.
+`cipsoftFont` escurece a cor: `#ffffff` aparece como `#c0c0c0` na tela. A `cipsoftFont-wide` **não**: a textura é branca, e o texto do botão nessa fonte usa `$text-dialog` para dar o mesmo `#C0C0C0` (botão Stop do inventário, Fase 4).
+
+A tabela acima é o levantamento de 2026-11-30, com os nomes antigos de `0-vars.otui`; dessas variáveis só `$var-text-color` ainda existe (Fase 5 da auditoria). Hoje toda cor nova vem dos tokens de `data/styles/0-tokens.otui` pelo **papel** que o QML dá ao elemento (`$text-dialog`, `$text-caption`, `$text-disabled`, `$text-error`, `$text-warning`, `$tableview-*`, `$textfield-*`); a lista e as regras estão em [design-system.md](../referencia/design-system.md#3-tokens). Hex escrito só fica quando o oficial não tem token nem valor no `TibiaStyle` (cor medida em print, literal do QML), sempre com um comentário que diga de onde veio. Cor nunca vai no Lua: o Lua liga estados (`setOn`, `setChecked`, `setEnabled`) e o `.otui` dá a cor de cada estado; quando o Lua precisa do valor (texto com `[color=...]`), lê o estilo com `g_ui.getStyle('TibiaTextNegative').color`.
 
 ### Hierarquia
 
@@ -507,8 +510,8 @@ login. As telas do jogo não foram abertas.
 | Arquivo central | Cópias removidas | Referências |
 |---|---|---|
 | `icons/icon-tibiacoin` (movida de `store/`) | `ui/tibiaCoin`, Store `icon-tibiacoin` | 6 |
-| `icons/icon-tibiacointransferable` (movida de `store/`) | `game_shop/images/coin_second`, Store | 15 |
-| `ui/price-box` (era `game/prey/balanceBg`, sem nome oficial) | Forge `balanceBg`, Store `price-box` | 9 |
+| `icons/icon-tibiacointransferable` (movida de `store/`) | `game_shop/images/coin_second` (módulo no backup desde a Fase 5), Store | 15 |
+| `ui/price-box` (no backup desde a Fase 5, sem uso; era `game/prey/balanceBg`, sem nome oficial) | Forge `balanceBg`, Store `price-box` | 9 |
 | `ui/buttons/button-blue-up`, `-down` (movidas de `game/prey/official/`) | Cyclopedia `charms/` (as duas), Store (`up`) | 9 |
 | `ui/buttons/button-grey-up`, `-down` (as cópias em `ui/` saíram em 2026-12-10) | `button-9grid-idle`/`-pressed` em `ui/` e na Cyclopedia `tabs/` (o oficial tem os dois nomes para a mesma figura) | 9 |
 | `ui/getpremium` (ficou) | Quick Loot e Blessing (a Reward Wall e o Team Finder usam o `TibiaPremiumStateButton` com os ícones oficiais de `images/game/premium/`) | 1 |
@@ -625,7 +628,7 @@ Ficaram onde estavam, sem as cópias:
 | Central | Cópias removidas |
 |---|---|
 | `ui/icon-arrow7x7-right`, `-down` | Cyclopedia `icon-arrow7x7-right`, `icon-right-arrow`, `icon-arrow7x7-down` |
-| `ui/checkbox-checked`, `-unchecked` | Store |
+| `ui/checkbox-checked`, `-unchecked` (no backup desde a Fase 5, sem uso) | Store |
 | `ui/miniwindow/button-expand-12x12-up`, `-down` | Cyclopedia `map/` |
 | `ui/window`, `ui/panel_flat` | Store; `ui/panel_lightflat` (mesma figura). Em 2026-12-11 `panel_flat` (não oficial) saiu: os usos passaram à moldura oficial `1pixel-down-frame` |
 | `topbuttons/icon-questtracker-widget` | Quest Log (sem uso) |
@@ -693,10 +696,10 @@ Segura e incremental: **uma janela por vez**, nunca uma troca em massa por busca
 |---|---|---|
 | `PreySunken`, `CharBox`, `ArchiveFrame` → `SunkenBox` | não (mesma imagem e borda) | captura rápida |
 | `PreyRaised`, `CharRaised` → `RaisedBox` | não | captura rápida |
-| `PreyField`, `CharmPriceBox`, `MapValueBox` → `DarkField` | não, mas fonte, cor e alinhamento passam a vir do estilo | texto centralizado |
+| `PreyField`, `CharmPriceBox`, `MapValueBox` → `DarkField` | não, mas fonte, cor e alinhamento passam a vir do estilo (tokens `$font-default`, `$text-dialog`, `$frame-sunken-dark`/`-light` desde 2026-12-18) | texto centralizado |
 | `OutfitDither` e coberturas → `DitherCover` | só se a opacidade era outra | estado desativado |
 | card `t2pixel-up-frame-borderimage` → `TibiaFrame2PixelUpFilledWithCaption` | feito em 2026-12-11 (o texto do bloco vai sozinho para o título) | recaptura em jogo das telas da lista |
-| `MainWindow` → `NewMainWindow` | **sim**: fonte e cor do título, padding 36/16 → 17/4 | rever as margens de todos os filhos; recaptura completa |
+| `NewMainWindow` → `TibiaDialog`/`MainWindow` | **sim**: padding 17/4 → 29/16 (moldura e título iguais) | rever as margens de todos os filhos; recaptura completa |
 | ícone de ouro duplicado → `icon-goldcoin` | feito em 2026-11-30 | |
 
 ### Telas afetadas
@@ -706,16 +709,14 @@ Segura e incremental: **uma janela por vez**, nunca uma troca em massa por busca
 | Card legado (`t2pixel`) | Blessings, Social, Highscores, Imbuing (novo e antigo), Proficiency, Cyclopedia (widgets, Bestiary, Bosstiary, Boss Slots, Character, Charms, Houses, Map) | feito em 2026-12-11 (`TibiaFrame2PixelUpFilledWithCaption`) |
 | Wheel of Destiny (`t2pixel` com `image-border: 30`) | `game_wheel` | feito em 2026-12-11: moldura oficial; conferir em jogo |
 | Campo escuro copiado | Prey, Proficiency, Cyclopedia (janela, Character, Items, Map, widgets) | baixo |
-| `MainWindow` legado | 45 arquivos, inclusive inspect, report, stash, social, chat e count | alto: padding |
+| `NewMainWindow` legado | cerca de 25 telas posicionadas pelo print | alto: padding |
 
 Ordem: primeiro as trocas que não mudam o desenho (afundada, relevo, campo, ícone de ouro); depois os cards,
-uma tela por vez com o print; `MainWindow` por último, só quando a tela for refeita por outro motivo.
+uma tela por vez com o print; `NewMainWindow` → `TibiaDialog` por último, só quando a tela for refeita por outro motivo.
 
 ### Estado da migração
 
-| Janela | Boxes | Card | Janela |
-|---|---|---|---|
-| nenhuma migrada ainda | | | |
+A migração de `Label` e cores hex para componentes e tokens (auditoria 15-4/15-18) está registrada por módulo na tabela "Situação" de [design-system.md](../referencia/design-system.md#5-situação). Na Fase 4 da auditoria (2026-12-18) entraram cerca de 45 módulos oficiais, por grupos de telas, cada um com captura antes e depois; faltam a base `Label` de `10-labels.otui`, os módulos de desenvolvimento e `mods/`, e as cores de dados em Lua.
 
 ## Inconsistências encontradas
 
@@ -727,8 +728,8 @@ uma tela por vez com o print; `MainWindow` por último, só quando a tela for re
 | Caixa afundada copiada | `PreySunken`, `CharBox`, `ItemsFrame`, `ArchiveFrame` | idênticas na imagem |
 | Imagens duplicadas | 115 grupos de cópias idênticas (molduras com hífen e sublinhado, `backdrop-dark-grey`, ícones, botões) | ver "Imagens compartilhadas" |
 | `QuestLogPanel` | `widget-borderimage` (moldura de mini janela) dentro de diálogo | diverge da regra da tabela de molduras do o guia de interface |
-| Variáveis de `0-vars.otui` | só 5 arquivos usam `$var-*`; as telas refeitas escrevem as cores e fontes à mão | trocar uma cor exige busca |
-| Imagens inexistentes | `progressbar_thick`, `progressbarhpmana` (`10-progressbars.otui`), `up` (`client_topmenu`), `minipanel` (`mods/game_tasks`) | aparecem vazias; não são das telas refeitas |
+| Variáveis de `0-vars.otui` | restam 5 variáveis, em 4 arquivos; as outras 34 saíram na Fase 5 da auditoria | usar os tokens de `0-tokens.otui` |
+| Imagens inexistentes | `up` (`client_topmenu`) | aparece vazia; as de `10-progressbars.otui` e de `mods/game_tasks` saíram com os estilos e o módulo na Fase 5 |
 | `Label` padrão | `verdana-11px-antialised` `#dfdfdf`; as telas refeitas trocam para `Verdana Bold-11px` `#c0c0c0` em cada rótulo | 296 declarações de fonte |
 
 Nada disso foi alterado nesta revisão: unificar estilos muda telas já conferidas pixel a pixel e precisa de
@@ -743,10 +744,18 @@ captura de cada uma.
 - Não escurecer botão desativado com `cipsoftFont` e cor escura (as letras somem): o `TibiaButton` já usa
   `$font-small-disabled`, que dá o `#707070` oficial.
 - Não usar opacidade para desativar onde o oficial usa o quadriculado (Conversion da Forge, Outfit, Imbuing).
-- Não criar tooltip próprio nem mudar as constantes por módulo.
+- Não criar tooltip próprio nem mudar as constantes por módulo: o `g_tooltip` (`modules/corelib/ui/tooltip.lua`) segue o
+  `Tooltip.qml` (500 ms parado, acima do ponto do mouse, some ao mexer ou clicar) e lê o estilo `TibiaTooltip`
+  (`$tooltip-*`). Ícone de ajuda sem atraso: `tooltip-delay: 0` (já no `TibiaGuiHelp`).
+- Não pintar no Lua a cor de uma célula ou linha de tabela (`setColor`): ao desmarcar a linha o estilo devolve a cor
+  base e o vermelho some. Usar um estilo de célula (`TibiaTableCellWarning`) e a linha herdando `TibiaListRow`.
+- Não desenhar imagem `-disabled` para botão desativado: o oficial usa a imagem normal com o `TibiaDisabledOverlay`
+  por cima (X do Manage Containers, busca do Social).
+- Não escolher o token pelo valor que bate: `$tableview-background` é o fundo vazio da tabela, `$text-error` o erro de
+  formulário (`#C04040`), `$text-negative` o saldo negativo (`#D33C3C`), `$text-warning` o aviso (`#F75F5F`).
 - Não misturar controle antigo e novo na mesma tela (`CheckBox` + `QtCheckBox`, `ComboBox` + `QtComboBox`).
 - Não criar card, caixa afundada, campo escuro ou quadriculado no módulo: usar os estilos de `15-boxes.otui`.
-- Não usar `t2pixel-up-frame-borderimage` nem `MainWindow` em tela nova.
+- Não usar `t2pixel-up-frame-borderimage` nem `NewMainWindow` em tela nova: diálogo novo é `TibiaDialog`/`TibiaMainDialog`.
 - Não criar estilo de slot por tela nem pintar moldura de raridade à mão.
 - Não migrar várias telas de uma vez, nem sem captura antes e depois.
 - Não copiar imagem para dentro do módulo quando ela já existe no repositório; não apagar cópia sem mapear os

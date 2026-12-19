@@ -138,7 +138,7 @@
           "origem": "provavel"
         }
       ],
-      "nota": "No oficial o 1º `u16` é a missão e o 2º a linha da quest, nos dois modos (1406af5a0, conferido em 2026-12-14); cliente e Canary corrigidos para essa ordem. O `u8` +0x2c (vagas restantes) define o limite: vagas + rastreadas (o Canary manda 5 free / 20 premium menos as rastreadas). Fonte do export: `pacotes 1540/servidor_para_cliente/tasks_quests/0xD0_TRACK_QUESTFLAGS.txt` (\"revisar\").",
+      "nota": "No oficial o 1º `u16` é a missão e o 2º a linha da quest, nos dois modos (1406af5a0, conferido em 2026-12-14); cliente e Canary corrigidos para essa ordem. O `u8` +0x2c (vagas restantes) define o limite: vagas + rastreadas (o Canary manda 5 free / 20 premium menos as rastreadas). Fonte do export: `pacotes 1540/servidor_para_cliente/tasks_quests/0xD0_TRACK_QUESTFLAGS.txt` (\"revisar\"). Fase 1 da auditoria (2026-12-17, offline): o `bool` é testado com `!= 0` (antes `switch` em 0 e 1, e um valor 2 desalinhava).",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseQuestTracker"
@@ -219,7 +219,7 @@
           390
         ]
       },
-      "data": "2026-12-14"
+      "data": "2026-12-18"
     }
   ]
 }

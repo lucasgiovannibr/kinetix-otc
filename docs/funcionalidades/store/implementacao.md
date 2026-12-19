@@ -9,6 +9,10 @@ versao: "15.40"
 
 Seções extraídas de `projeto/ambiente-local.md` na reorganização de 2026-12-06 (texto original, sem alteração; cada seção mantém a data em que foi escrita).
 
+## Diálogos de compra e Transaction Details oficiais (Fase 3 da auditoria, parte 2, 2026-12-18)
+
+Substitui o Details por extended opcode 225 descrito em "Details do History (2026-11-29)" e "Compras de coins no Market no History": o cliente manda o 0xC9 e lê o 0xCB oficial (`purchasedata.lua`, janela `transactiondetails.otui` pelo `MarketCoinTransactionDetails.qml`), e o Canary responde por `parseGetTransactionDetails` com os mesmos dados de `store_history` e `store_history_market` (só a forma 0). Entraram também o 0xE1 completo (Character World Transfer, Main Character Change, texto do tipo 6), o 0xE9, o 0xE8 e a troca de nome do hireling pelo 0xDB/0xEC. Ofertas novas no Canary: "Character World Transfer" (65004) e "Main Character Change" (65005). Layouts em `docs/referencia/protocolo-rede.md` ("Fase 3 da auditoria, parte 2"); tela na ficha `docs/catalogo/dados/store/dialogos-de-compra.json`; arquivos do Canary em `docs/projeto/historico-canary.md`. Testado **offline** (suíte `fase3b_store`, 21 casos); Canary compilado, sem subir; **não testado em jogo**. Falta no Canary liberar o 0xE8 em `shouldDispatchRecvbyteModuleForProfile` para a descrição (0xEA) chegar.
+
 ## Design system (2026-12-12)
 
 Textos, cores, molduras e botões da Store usam os componentes `Tibia*` e os tokens, conferidos nos QMLs da 15.40. Testado
@@ -24,7 +28,7 @@ offline (suítes `storeui`, `storelist`, `storeconfirm` e capturas); **falta ver
 - O menu continua bloqueado enquanto uma página não chega, mas os textos não mudam mais de cor nesse intervalo.
 - O ícone de presentear coins agora é o oficial (`skin/classic/icon-transfercoins.png`).
 
-A loja antiga `modules/game_shop` é outro módulo e não foi alterada.
+A loja antiga `modules/game_shop` era outro módulo: foi para o backup na Fase 5 da auditoria (2026-12-18).
 
 ## Casks e revalidação da compra (2026-12-03)
 

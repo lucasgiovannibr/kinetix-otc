@@ -68,13 +68,20 @@
       "componente": "Button",
       "texto": "1H / 2H",
       "regra": "Ligados com categoria de arma (menos munição) ou com texto."
+    },
+    {
+      "id": "janela de quantidade",
+      "componente": "CountWindow (SelectObjectAmountDialog.qml), largura 245",
+      "texto": "Retrieve Items / Set or type the number of items you want to retrieve",
+      "regra": "Setas mudam 1 (Shift x10, Ctrl x100), PageUp/PageDown 10; dígitos digitados com menos de 500 ms entre eles formam um número."
     }
   ],
   "regras": [
     "A lupa, o Stow e o Market dependem de estar em frente a um locker.",
     "O depot é o mesmo em qualquer cidade; Free 2.000 objetos, Premium 15.000.",
     "No resultado só se tira item; nada entra.",
-    "Categoria e texto de busca se excluem; mudar um filtro tira o item escolhido."
+    "Categoria e texto de busca se excluem; mudar um filtro tira o item escolhido.",
+    "Cores pelos tokens do design system (fase 4, 2026-12-18): categorias e linhas da tabela ($tableview-*), nome sem estoque em Disabled, botões 1H/2H no texto de botão ($font-small-*), borda branca ativa ($color-white4)."
   ],
   "pacotes": [
     {
@@ -375,6 +382,7 @@
   "testes": [
     "Suíte offline `locker`, 15 testes: lupa, alturas, tooltips, filtros, teclado, 0x2A, 0x94, 0x99, Retrieve e Show in Market (2026-12-15).",
     "Canary, `player_depot_retrieve_test.cpp`: retirada move o item real, sem perda, lupa pela posição e limite do depot somando as caixas (2026-12-15).",
+    "Suíte offline `fase4_interface_inventario_depot` (2026-12-18): cores por token das categorias e da linha, nome sem estoque desativado, janela de quantidade (título, texto, passos, dígitos em 500 ms). Ainda não rodada.",
     "Falta o teste em jogo."
   ],
   "docs": [
@@ -405,7 +413,7 @@
           524
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     },
     {
       "arquivo": "capturas/mini-janelas/locker-resultado.png",
@@ -420,7 +428,7 @@
           524
         ]
       },
-      "data": "2026-12-15"
+      "data": "2026-12-18"
     }
   ]
 }

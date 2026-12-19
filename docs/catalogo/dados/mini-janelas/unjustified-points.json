@@ -1,182 +1,193 @@
 {
- "id": "unjustified-points",
- "nome": "Unjustified Points",
- "tipo": "janela",
- "ordem": 2,
- "estado": "diferenca",
- "testado": "offline",
- "resumo": "Situações de Open PvP, caveira atual com os dias restantes e três barras (24 h, 7 dias, 30 dias) com os kills que faltam para a próxima caveira. Já refeita pelo QML em 2026-12-08/12; restam diferenças pequenas.",
- "modulo": "modules/game_unjustifiedpoints",
- "abre": "Botão do painel principal (`buttonbar_unjustwidget_open/close_tooltip` \"Open/Close unjustified points window\"). Não redimensiona.",
- "medidas": "QML `unjustifiedpointswidget.qml`: conteúdo fixo de 55 (mínimo = máximo), margens 3. Coluna esquerda preenche (texto Open, caveira centralizada, dias); coluna direita com 3 linhas de barra + caveira, 2 px entre elas (`skullBarSpacing`). No nosso: altura 74, linhas a 0/17/34, caveira em `margin-left 29`.",
- "oficial": {
-  "qml": [
-   "unjustifiedpointswidget.qml",
-   "TibiaUnjustifiedPointsProgressBar.qml",
-   "TibiaUnjustifiedPointsSkull.qml"
+  "id": "unjustified-points",
+  "nome": "Unjustified Points",
+  "tipo": "janela",
+  "ordem": 2,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Situações de Open PvP, caveira atual com os dias restantes e três barras (24 h, 7 dias, 30 dias) com os kills que faltam para a próxima caveira. Já refeita pelo QML em 2026-12-08/12; restam diferenças pequenas.",
+  "modulo": "modules/game_unjustifiedpoints",
+  "abre": "Botão do painel principal (`buttonbar_unjustwidget_open/close_tooltip` \"Open/Close unjustified points window\"). Não redimensiona.",
+  "medidas": "QML `unjustifiedpointswidget.qml`: conteúdo fixo de 55 (mínimo = máximo), margens 3. Coluna esquerda preenche (texto Open, caveira centralizada, dias); coluna direita com 3 linhas de barra + caveira, 2 px entre elas (`skullBarSpacing`). No nosso: altura 74, linhas a 0/17/34, caveira em `margin-left 29`.",
+  "oficial": {
+    "qml": [
+      "unjustifiedpointswidget.qml",
+      "TibiaUnjustifiedPointsProgressBar.qml",
+      "TibiaUnjustifiedPointsSkull.qml"
+    ],
+    "nota": "textos do `client.en.qm`; imagens idênticas às do rcc (md5)"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_unjustifiedpoints/unjustifiedpoints.lua",
+      "papel": "Controller: `0xB7`/`0xB8`, caveira, botões do cabeçalho"
+    },
+    {
+      "caminho": "modules/game_unjustifiedpoints/unjustifiedpoints.otui",
+      "papel": "Janela"
+    },
+    {
+      "caminho": "data/styles/components/unjustifiedpoints.otui",
+      "papel": "Componentes `TibiaUnjustifiedPointsProgressBar` e `TibiaUnjustifiedPointsSkull`"
+    },
+    {
+      "caminho": "modules/corelib/ui/uitibiaunjustifiedpoints.lua",
+      "papel": "Classes dos componentes"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    }
   ],
-  "nota": "textos do `client.en.qm`; imagens idênticas às do rcc (md5)"
- },
- "arquivos": [
-  {
-   "caminho": "modules/game_unjustifiedpoints/unjustifiedpoints.lua",
-   "papel": "Controller: `0xB7`/`0xB8`, caveira, botões do cabeçalho"
-  },
-  {
-   "caminho": "modules/game_unjustifiedpoints/unjustifiedpoints.otui",
-   "papel": "Janela"
-  },
-  {
-   "caminho": "data/styles/components/unjustifiedpoints.otui",
-   "papel": "Componentes `TibiaUnjustifiedPointsProgressBar` e `TibiaUnjustifiedPointsSkull`"
-  },
-  {
-   "caminho": "modules/corelib/ui/uitibiaunjustifiedpoints.lua",
-   "papel": "Classes dos componentes"
-  },
-  {
-   "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
-   "papel": "Suíte offline `minijanelas`"
-  }
- ],
- "controles": [
-  {
-   "id": "Open",
-   "componente": "TibiaText",
-   "texto": "Open: %1",
-   "regra": "Tooltip \"Open PvP situations.\" (`0xB8`)."
-  },
-  {
-   "id": "caveira atual",
-   "componente": "TibiaUnjustifiedPointsSkull",
-   "texto": "",
-   "regra": "Centralizada na coluna esquerda. Tooltip \"This is your current skull.\" ou \"You currently have no red or black skull.\""
-  },
-  {
-   "id": "dias",
-   "componente": "TibiaText",
-   "texto": "%1 day(s)",
-   "regra": "Opacidade 0 com 0 dias (ocupa o lugar). Tooltip \"Remaining skull time.\""
-  },
-  {
-   "id": "barras 24h / 7 dias / 30 dias",
-   "componente": "TibiaUnjustifiedPointsProgressBar + TibiaUnjustifiedPointsSkull",
-   "texto": "",
-   "regra": "Largura `floor(fração x largura total)` com margem 1; textura verde (mais de 2 kills restantes), amarela (mais de 1) ou vermelha. Tooltip \"UPs gained in 24h. %1 full kill(s) left.\" (e 7 days, 30 days)."
-  }
- ],
- "regras": [
-  "Limites de 3/5/10 kills em 24 h/7 d/30 d para a caveira vermelha e o dobro para a preta; vermelha 30 dias, preta 45 (ver `docs/funcionalidades/combate-pvp/caveiras.md`).",
-  "A caveira atual vem do byte de caveira da criatura (`0x90` etc.), não do `0xB7`."
- ],
- "rede": [
-  {
-   "tipo": "Binário",
-   "nome": "0xB7 / 0xB8",
-   "uso": "Progresso das barras e dias de caveira; situações de Open PvP."
-  }
- ],
- "pacotes": [
-  {
-   "sentido": "servidor-cliente",
-   "opcode": "0xB7",
-   "nome": "UNJUSTIFIEDPOINTS",
-   "funcao": "0x1406615a0",
-   "fonte": "pacotes 1540/servidor_para_cliente/outros/0xB7_UNJUSTIFIEDPOINTS.txt",
-   "uso": "Três barras e os dias de caveira.",
-   "campos": [
+  "capturas": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xB7`",
-     "origem": "codigo"
-    },
-    {
-     "tipo": "u8",
-     "nome": "24 h: progresso %",
-     "origem": "provavel"
-    },
-    {
-     "tipo": "u8",
-     "nome": "24 h: kills restantes",
-     "origem": "provavel"
-    },
-    {
-     "tipo": "u8",
-     "nome": "7 dias: progresso %",
-     "origem": "provavel"
-    },
-    {
-     "tipo": "u8",
-     "nome": "7 dias: kills restantes",
-     "origem": "provavel"
-    },
-    {
-     "tipo": "u8",
-     "nome": "30 dias: progresso %",
-     "origem": "provavel"
-    },
-    {
-     "tipo": "u8",
-     "nome": "30 dias: kills restantes",
-     "origem": "provavel"
-    },
-    {
-     "tipo": "u8",
-     "nome": "dias de caveira",
-     "origem": "provavel"
+      "arquivo": "capturas/mini-janelas/unjustified.png",
+      "legenda": "Com red skull por 12 dias, duas situações abertas e as três barras (24 h, 7 e 30 dias).",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_unjustified.png"
+      },
+      "data": "2026-12-18"
     }
-   ],
-   "nota": "Três vezes a estrutura `14065d360` (dois `u8`) e um `u8` final. Nosso e Canary conferem.",
-   "nosso": {
-    "arquivo": "src/client/protocolgameparse.cpp",
-    "funcao": "parseUnjustifiedStats"
-   }
-  },
-  {
-   "sentido": "servidor-cliente",
-   "opcode": "0xB8",
-   "nome": "PvpSITUATIONS",
-   "funcao": "0x14065f590",
-   "fonte": "pacotes 1540/servidor_para_cliente/outros/0xB8_PvpSITUATIONS.txt",
-   "uso": "Número de situações de Open PvP.",
-   "campos": [
+  ],
+  "controles": [
     {
-     "tipo": "u8",
-     "nome": "opcode `0xB8`",
-     "origem": "codigo"
+      "id": "Open",
+      "componente": "TibiaText",
+      "texto": "Open: %1",
+      "regra": "Tooltip \"Open PvP situations.\" (`0xB8`)."
     },
     {
-     "tipo": "u8",
-     "nome": "situações abertas",
-     "origem": "provavel"
+      "id": "caveira atual",
+      "componente": "TibiaUnjustifiedPointsSkull",
+      "texto": "",
+      "regra": "Centralizada na coluna esquerda. Tooltip \"This is your current skull.\" ou \"You currently have no red or black skull.\""
+    },
+    {
+      "id": "dias",
+      "componente": "TibiaText",
+      "texto": "%1 day(s)",
+      "regra": "Opacidade 0 com 0 dias (ocupa o lugar). Tooltip \"Remaining skull time.\""
+    },
+    {
+      "id": "barras 24h / 7 dias / 30 dias",
+      "componente": "TibiaUnjustifiedPointsProgressBar + TibiaUnjustifiedPointsSkull",
+      "texto": "",
+      "regra": "Largura `floor(fração x largura total)` com margem 1; textura verde (mais de 2 kills restantes), amarela (mais de 1) ou vermelha. Tooltip \"UPs gained in 24h. %1 full kill(s) left.\" (e 7 days, 30 days)."
     }
-   ],
-   "nosso": {
-    "arquivo": "src/client/protocolgameparse.cpp",
-    "funcao": "parsePvpSituations"
-   }
-  }
- ],
- "diferencas": [
-  "Caveira centralizada por `margin-left: 29` fixo (o oficial usa `AlignHCenter`): sai do centro se a largura da barra mudar.",
-  "Caption fixo em inglês sem `tr` (de propósito) e sem lenshelp."
- ],
- "testes": [
-  "Não testada nesta análise; a refação de 2026-12-08/12 está registrada em `docs/funcionalidades/combate-pvp/caveiras.md`.",
-  "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`."
- ],
- "docs": [
-  {
-   "caminho": "docs/funcionalidades/mini-janelas/skills-unjust.md",
-   "assunto": "Unjustified Points: QML, textos, `0xB7`/`0xB8` e ajustes"
-  },
-  {
-   "caminho": "docs/funcionalidades/mini-janelas/analise.md",
-   "assunto": "resumo das mini janelas, protocolo e etapas"
-  },
-  {
-   "caminho": "docs/funcionalidades/combate-pvp/caveiras.md",
-   "assunto": "regras de caveira e frags"
-  }
- ]
+  ],
+  "regras": [
+    "Limites de 3/5/10 kills em 24 h/7 d/30 d para a caveira vermelha e o dobro para a preta; vermelha 30 dias, preta 45 (ver `docs/funcionalidades/combate-pvp/caveiras.md`).",
+    "A caveira atual vem do byte de caveira da criatura (`0x90` etc.), não do `0xB7`."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xB7 / 0xB8",
+      "uso": "Progresso das barras e dias de caveira; situações de Open PvP."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xB7",
+      "nome": "UNJUSTIFIEDPOINTS",
+      "funcao": "0x1406615a0",
+      "fonte": "pacotes 1540/servidor_para_cliente/outros/0xB7_UNJUSTIFIEDPOINTS.txt",
+      "uso": "Três barras e os dias de caveira.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xB7`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "24 h: progresso %",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "24 h: kills restantes",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "7 dias: progresso %",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "7 dias: kills restantes",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "30 dias: progresso %",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "30 dias: kills restantes",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "dias de caveira",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Três vezes a estrutura `14065d360` (dois `u8`) e um `u8` final. Nosso e Canary conferem.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseUnjustifiedStats"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xB8",
+      "nome": "PvpSITUATIONS",
+      "funcao": "0x14065f590",
+      "fonte": "pacotes 1540/servidor_para_cliente/outros/0xB8_PvpSITUATIONS.txt",
+      "uso": "Número de situações de Open PvP.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xB8`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "situações abertas",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePvpSituations"
+      }
+    }
+  ],
+  "diferencas": [
+    "Caveira centralizada por `margin-left: 29` fixo (o oficial usa `AlignHCenter`): sai do centro se a largura da barra mudar.",
+    "Caption fixo em inglês sem `tr` (de propósito) e sem lenshelp."
+  ],
+  "testes": [
+    "Não testada nesta análise; a refação de 2026-12-08/12 está registrada em `docs/funcionalidades/combate-pvp/caveiras.md`.",
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/skills-unjust.md",
+      "assunto": "Unjustified Points: QML, textos, `0xB7`/`0xB8` e ajustes"
+    },
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    },
+    {
+      "caminho": "docs/funcionalidades/combate-pvp/caveiras.md",
+      "assunto": "regras de caveira e frags"
+    }
+  ]
 }

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto" aria-current="true">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="../ambiente-local.html">Ambiente local</a></li><li><a href="../analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="../auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="01-login-conta.html">Auditoria 2026-12-17: Login, conta, mundo e seleção de personagem</a></li><li><a href="02-mapa-criaturas-render.html">Auditoria 2026-12-17: Mapa, criaturas, efeitos e renderização no mundo</a></li><li><a href="03-jogador-status-outfit.html" aria-current="page">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</a></li><li><a href="04-containers-depot.html">Auditoria 2026-12-17: Containers, inventário, Stash, Locker, Depot Search e Quick Loot</a></li><li><a href="05-chat-npc-social.html">Auditoria 2026-12-17: Chat, console, NPC, troca entre jogadores, VIP e amigos</a></li><li><a href="06-market.html">Auditoria 2026-12-17: Market</a></li><li><a href="07-store-auction.html">Auditoria 2026-12-17: Store, Character Auction, transferência de coins, Hireling</a></li><li><a href="08-cyclopedia-bestiary.html">Auditoria 2026-12-17: Cyclopedia, Bestiary, Bosstiary, Highscores, casas, mapa e minimapa</a></li><li><a href="09-forge-imbue-roda-proficiencia.html">Auditoria 2026-12-17: Exaltation Forge, Imbuement, Roda do Destino, Gem Atelier e Weapon Proficiency</a></li><li><a href="10-prey-tasks-quests-recompensas.html">Auditoria 2026-12-17: Prey, Task Board, Hunting Tasks, Quest Log, Daily Reward e Calendário</a></li><li><a href="11-party-combate-pvp.html">Auditoria 2026-12-17: Party, Team Finder, Battle List, controles de combate e PvP</a></li><li><a href="12-actionbar-magias-hotkeys.html">Auditoria 2026-12-17: Barras de ação, atalhos, magias, cooldowns e mira</a></li><li><a href="13-opcoes-som-analisadores.html">Auditoria 2026-12-17: Opções, som, capturas de tela e analisadores (Hunting/Loot/Impact/Kill/Party Hunt)</a></li><li><a href="14-outros-dialogos-tutorial.html">Auditoria 2026-12-17: Diálogos do servidor, avisos, tutorial, denúncias, painéis e barra lateral</a></li><li><a href="15-design-system-componentes.html">Auditoria 2026-12-17: Design system: componentes base Tibia, cores, fontes, molduras e janelas</a></li><li><a href="16-motor-codigo-otimizacao.html">Auditoria 2026-12-17: Motor C++, código Lua geral, restos de versão, suposições e otimizações</a></li><li><a href="17-lacunas.html">Auditoria 2026-12-17: lacunas entre áreas</a></li><li><a href="README.html">Auditoria completa 2026-12-17: o que falta no OTClient 15.40</a></li><li><a href="../auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="../historico-canary.html">Histórico de alterações do Canary local</a></li><li><a href="../motor-html-melhorias.html">Motor HTML/CSS: o que vale corrigir no C++</a></li><li><a href="../pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</a></li><li><a href="#situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</a></li><li><a href="#1-resumo">1. Resumo</a></li><li><a href="#2-cobertura">2. Cobertura</a></li><li><a href="#3-achados-confirmados">3. Achados confirmados</a></li><li><a href="#4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</a></li><li><a href="#5-refutados">5. Refutados</a></li><li><a href="#6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: auditoria-1540</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="auditoria-2026-12-17-jogador-status-skills-inventário-outfit-bênçãos-inspeção">Auditoria 2026-12-17: Jogador: status, skills, inventário, outfit, bênçãos, inspeção</h1>
+<p>Este documento é só análise: nenhum código foi alterado. A conferência foi feita lendo o código do OTClient, os pacotes exportados do <code>client.exe</code> 15.40 (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>), o decompilado, os textos do <code>client.en.qm</code> e o código do Canary local. Nada foi testado em jogo.</p>
+<h2 id="situação-depois-da-fase-1-2026-12-18">Situação depois da Fase 1 (2026-12-18)</h2>
+<p>A Fase 1 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-17: compilada e testada <strong>offline</strong> (suítes <code>fase1_*</code> com pacotes simulados). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela abaixo, com a marca da Fase 1 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-1</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x3C, 0x50 e 0x58 lidos em 4 bytes; o 0x5A também é lido em 4 bytes, mas descartado, porque o id 0x5A já guarda os Tibia Coins do 0xDF (<code>ASSUMED(15.40)</code> no significado).</td>
+</tr>
+<tr>
+<td>03-2</td>
+<td>parcial</td>
+<td>O modo é lido inteiro (0; 3 u32; 4/5 lista de pares; 5 posição <code>ASSUMED(15.40)</code>, item, stackpos, 2 bools, direção) e vai ao Lua por <code>onOutfitWindowMode</code>. Com a feature OTCR 118 ligada (caso do Canary local) o cliente tenta antes o formato do Canary e só o aceita no modo 0; senão relê no formato oficial. Formato do Canary: adiado (depende do Canary, Fase 3). A janela de pódio é o 03-8.</td>
+</tr>
+<tr>
+<td>03-22</td>
+<td>parcial</td>
+<td>Formato oficial (<code>visual(1,1,0)</code>, looktype 0 sem <code>lookTypeEx</code>) feito; o u16 a mais que o Canary manda continua sendo lido só no formato do Canary (feature OTCR ligada): adiado, depende do Canary.</td>
+</tr>
+<tr>
+<td>03-27</td>
+<td>parcial</td>
+<td>Mesmo arranjo do 03-2 e 03-22: pódio vazio lido no formato oficial; o do Canary, só enquanto o Canary não mudar (Fase 3).</td>
+</tr>
+<tr>
+<td>03-4</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>Contador do 0x7B em <code>uint16_t</code>, também no laço.</td>
+</tr>
+<tr>
+<td>03-5</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xA0 não zera mais a capacidade total; ela vem só do 0xA1.</td>
+</tr>
+<tr>
+<td>03-6</td>
+<td>adiado: depende do Canary</td>
+<td>O Canary não manda os 3 u16 finais; ler no cliente desalinharia o 0xA0 (Fase 3).</td>
+</tr>
+<tr>
+<td>03-7</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0xD2 sai com u8 0 (<code>ASSUMED(15.40)</code>: janela do próprio personagem); o Canary ignora o byte.</td>
+</tr>
+<tr>
+<td>03-9</td>
+<td>corrigido em 2026-12-17 (offline)</td>
+<td>0x76 (item): u8 = quantidade de entradas {string16, item, u8 n × u16, u8 n × {str, str}}; a primeira vai ao <code>processItemDetail</code>.</td>
+</tr>
+<tr>
+<td>03-8</td>
+<td>não feito</td>
+<td>Fase 2. O modo 5 do 0xC8 já é lido, mas a janela não tem o modo pódio.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-2-2026-12-18">Situação depois da Fase 2 (2026-12-18)</h2>
+<p>A Fase 2 do <a href="README.html">roteiro da auditoria</a> (seção 5) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase2_*</code> com pacotes e jogador simulados, mais as suítes que já existiam). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. O achado continua na tabela de achados, com a marca da Fase 2 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-3</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Leitor do 0xB0 (3 u32 do Golden Outfit, 3 listas de donos, 6 u16 do Royal Costume, 3 listas) chama <code>g_game.onOutfitMemorial</code>; módulo novo <code>game_outfitmemorial</code> (janela Memorial com as abas Golden Outfit e Royal Costume). Ordem base/addon/completo dentro de cada grupo <code>ASSUMED(15.40)</code>. O Canary local nunca manda o 0xB0: só testado offline.</td>
+</tr>
+<tr>
+<td>03-8</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>Modo pódio feito: o 0xC8 modo 5 abre a janela como "Customise Podium" (Outfit, Mount, Preset; Show Floor; regras do <code>outfitdialog.js</code>) e o Ok manda o 0xD3 tipo 2 (<code>g_game.changePodiumOutfit(outfit, pos, itemId, stackpos, direção, visível)</code>), que o Canary lê igual. Adiados, dependem do Canary: hireling (0xD3 tipo 1 com u32, que o Canary lê e descarta; o hireling do Canary usa o layout OTCR) e Character Info (sem resposta no Canary).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-3-parte-1-2026-12-18">Situação depois da Fase 3, parte 1 (2026-12-18)</h2>
+<p>A primeira parte da Fase 3 do <a href="README.html">roteiro da auditoria</a> (seção 5, escopo "protocolo + pendências" escolhido pelo usuário) foi aplicada em 2026-12-18, mudando juntos o cliente e o Canary local (<code>D:\OT SERVER\meu-server\canary\canary-main</code>). O cliente foi compilado (<code>tools\build_local.cmd</code>) e testado <strong>offline</strong> (suítes <code>fase3_protocolo</code>, <code>fase3_podio</code>, <code>fase3_cyclopedia</code>, <code>fase3_hireling</code>, <code>fase3_magias</code>, <code>fase3_roda</code> e <code>fase3_opcoes</code>, com os bytes que o Canary novo grava, mais todas as anteriores, sem falha). O Canary foi <strong>compilado</strong> (<code>D:\canary-build\bin\canary.exe</code>, protocolo 15.40), sem subir; os originais estão em <code>D:\OT SERVER\backup\auditoria-fase3-2026-12-18</code>. <strong>Nada foi testado em jogo</strong>, e nenhum dos dois executáveis novos foi instalado ainda. Os sistemas grandes ficaram para a próxima rodada da Fase 3 (a parte 2, também de 2026-12-18; ver o README). O achado continua na tabela de achados, com a marca da Fase 3 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-6</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>0xA0: o cliente lê os 3 u16 depois do mana shield (significado <code>ASSUMED(15.40)</code>); o Canary os grava no perfil 15.40.</td>
+</tr>
+<tr>
+<td>03-2</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>0xC8 no layout oficial dos dois lados: visual(1,1,0) sem <code>lookTypeEx</code>, u16 montaria e 4 cores sempre, u16 familiar, listas, u8 modo, bool montado e dados do modo. Com a feature OTCR 118 o bloco do OTClient (wing, aura, effect, shader atuais e as quatro listas) vem <strong>depois</strong> do fim oficial, em todos os modos. O cliente perdeu o caminho <code>canaryOtcr</code> e a leitura do <code>lookTypeEx</code>. Canary: <code>sendOutfitWindow</code>, <code>sendPodiumWindow</code> (modo 5; montaria e 4 cores mesmo com <code>LookMount</code> 0) e <code>hireling.lua</code> (modo 3).</td>
+</tr>
+<tr>
+<td>03-22</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Junto com o 03-2: o Canary não manda mais o <code>lookTypeEx</code> com looktype 0, e o cliente lê só o oficial.</td>
+</tr>
+<tr>
+<td>03-27</td>
+<td>feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Junto com o 03-2: o pódio (modo 5) vem no layout oficial, com o bloco OTCR no fim quando a feature 118 está ligada.</td>
+</tr>
+<tr>
+<td>03-8</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Hireling feito: o 0xC8 modo 3 traz o u32 do hireling (<code>ASSUMED(15.40)</code>: o <code>.txt</code> só diz u32 +0x78); a janela de outfit abre como "Customise Hireling" (só a linha Outfit, só Show Floor, "Nothing to configure", botão Close), e o Ok manda o 0xD3 tipo 1 (<code>g_game.changeHirelingOutfit</code>, u32 <code>ASSUMED(15.40)</code>). No Canary, <code>hireling.lua</code> manda o modo 3 oficial e <code>parseSetOutfit</code> só passa a 0xD3 ao módulo do hireling quando o tipo é 1. Suíte <code>fase3_hireling</code>. <strong>Adiado:</strong> Character Info (não se sabe qual u8 do 0xD2 abre o modo nem qual modo do 0xC8 o servidor responde; o Canary não tem resposta) e o "Try Hireling Dress" (nenhum modo do 0xC8 conhecido o abre).</td>
+</tr>
+<tr>
+<td>03-10</td>
+<td>parcial: feito em 2026-12-18 (offline; Canary compilado)</td>
+<td>Bytes feitos: o 0xCE manda o u32 só nas abas 1 a 5 (constante renomeada para <code>ClientInspectPlayer</code>). <strong>Adiado:</strong> inspecionar outro jogador é um sistema inteiro sem as regras confirmadas (significado dos tipos 0 a 5, estados do 0x77, quem pode inspecionar quem e a resposta 0x76 com o equipamento de outro jogador no Canary).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-4-2026-12-18">Situação depois da Fase 4 (2026-12-18)</h2>
+<p>A Fase 4 do <a href="README.html">roteiro da auditoria</a> (seção 5, "visual e design system", só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase4_*</code> com jogador e pacotes simulados, mais as anteriores, e capturas antes e depois de cada tela). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Roteiro em jogo: "Resultado da Fase 4" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 4 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-12</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Textos de promoção e penalidade do <code>client.en.qm</code> por <code>tr()</code>, montados a partir dos campos do 0x9B; linhas <code>BlessPenaltyLine</code> com quebra automática, valor em <code>TibiaTextWarning</code>; quadro e janela acompanham a altura. <code>ASSUMED(15.40)</code>: ordem das condições e significado dos dois u8.</td>
+</tr>
+<tr>
+<td>03-13</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>Entradas de 66 x 88 com o quadro de <code>blessings-icons.png</code> do rcc, <code>DitherCover</code> sem carga, carga em <code>TibiaCurrencyView</code> e botão Store (<code>button-store-small-*</code> do rcc); Premium em <code>BlessPremiumButton &lt; TibiaPremiumStateButton</code>; histórico em <code>TibiaTableView</code> (Date 150, Event 395), linha perdida em <code>TibiaTableCellWarning</code> e dica por linha. As imagens próprias <code>1..8*.png</code> saíram. <strong>Ficou:</strong> o botão Store abre a categoria Blessings, não a oferta da bênção (sem função para isso no <code>game_store</code>).</td>
+</tr>
+<tr>
+<td>03-17</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td>Inspect Object com 450 + 2 * 16 (<code>BOX_WIDTH + 2 * DIALOG_MARGIN_BORDER</code>); "You are inspecting: %1" por uma função só; dicas do <code>.qm</code>; botão de copiar com <code>button-copytoclipboard-*</code> do rcc; lista em <code>TibiaScrollView</code>, caixa em <code>TibiaFrame1PixelDown</code>; <code>Label</code> e hex trocados.</td>
+</tr>
+<tr>
+<td>03-21</td>
+<td>parcial: feito em 2026-12-18 (offline)</td>
+<td>Dicas de stamina (<code>stamina_left_*</code>, limites 40 h e 14 h <code>ASSUMED(15.40)</code>) e do XP Gain Rate na ordem do <code>.qm</code> (saiu a linha "Voucher"); valor com as cores Modifier*; botão XP Boost <code>TibiaIconButton</code> 78 x 14 com <code>button-store-storexp-*</code>. <strong>Adiado:</strong> as linhas <code>xp_gain_dailyrewardboost_*</code>, <code>xp_gain_storeboost_paused</code> e <code>xp_gain_reward_month</code>, que dependem dos 3 u16 finais do 0xA0, lidos e descartados no C++.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="situação-depois-da-fase-5-2026-12-18">Situação depois da Fase 5 (2026-12-18)</h2>
+<p>A Fase 5 do <a href="README.html">roteiro da auditoria</a> (seção 5, "otimizações e limpeza", mais as traduções da Fase 4; só cliente) foi aplicada em 2026-12-18: compilada (<code>tools\build_local.cmd</code>) e testada <strong>offline</strong> (suítes <code>fase5_*</code> e as anteriores). <strong>Nada foi testado em jogo</strong>, e o <code>otclient.exe</code> novo ainda não foi instalado na raiz. Arquivo sem uso foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18</code> (listas <code>LISTA-*.md</code>). Roteiro em jogo: "Resultado da Fase 5" no <a href="README.html">README</a>. O achado continua na tabela de achados, com a marca da Fase 5 na coluna "O quê".</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Situação</th>
+<th>O que mudou ou o motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-20</td>
+<td>feito em 2026-12-18 (offline)</td>
+<td><code>game_paperdolls</code> saiu do <code>interface.otmod</code> e foi para o backup. O motor de paperdoll (<code>g_paperdolls</code>, <code>Creature:attachPaperdoll</code>, feature 128) fica.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumo">1. Resumo</h2>
+<p>Os pacotes básicos do jogador estão certos: 0x9F, 0xA1, 0xA2 (com o byte da Bakragore), 0xA4/0xA5/0xA6, 0x2E, 0x60, 0x9B, 0x9C, 0x28, 0x6E, 0xCF, 0xD4 e 0x74. Ainda há erros de leitura que desalinham o protocolo:</p>
+<ul>
+<li><strong>0xEE (saldo de recursos):</strong> lê com o tamanho errado quatro tipos de recurso. Com o Canary local, 0x3C e 0x50 já quebram a leitura.</li>
+<li><strong>0xC8 (janela de outfit):</strong> só entende o modo normal. O pódio quebra a leitura.</li>
+<li><strong>0xB0 (Outfit Memorial):</strong> não tem leitor nem janela.</li>
+<li><strong>0x7B (itens vendáveis):</strong> o contador é truncado.</li>
+<li><strong>0xA0 (status):</strong> zera a capacidade total a cada pacote.</li>
+</ul>
+<p>Do lado das telas:</p>
+<ul>
+<li>A <strong>Customise Character</strong> está completa no modo normal.</li>
+<li><strong>Blessings</strong> tem textos inventados, ícones próprios e não tem o botão da Store.</li>
+<li><strong>Inspect</strong> só funciona para o próprio personagem.</li>
+<li>Não existem o <strong>PremiumPanel</strong> nem o <strong>aviso de capacidade</strong> do inventário.</li>
+</ul>
+<p>Números da verificação:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Confirmados</th>
+<th>Refutados</th>
+<th>Incertos</th>
+<th>Novos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>26</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>O achado 03-12 foi confirmado com uma correção. O auditor achava que a frase "Depending on the fair fight rules..." não estava no <code>.qm</code>, mas ela está (<code>blessings_dialog_pvp_death_range_chance</code>). Esse ponto foi retirado do achado.</p>
+<h2 id="2-cobertura">2. Cobertura</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item oficial</th>
+<th>Estado</th>
+<th>OTClient</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x9F PLAYERDATABASIC (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2324-2346</code></td>
+<td>Ordem e tipos conferem. Descarta a expiração do premium, "prey enabled" e "magic shield ativo".</td>
+</tr>
+<tr>
+<td>0xA0 PLAYERDATACURRENT (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:2348-2400</code></td>
+<td>Zera a capacidade total (linhas 2356 e 2390). Faltam os 3 u16 finais (03-5, 03-6).</td>
+</tr>
+<tr>
+<td>0xA1 PLAYERSKILLS (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2402-2496</code></td>
+<td>A lista {u8,s16} já é lida.</td>
+</tr>
+<tr>
+<td>0xA2 PLAYERSTATE (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2498-2506</code></td>
+<td>u64 + u8 (Bakragore). Conferido com o .txt.</td>
+</tr>
+<tr>
+<td>0xA4 / 0xA5 / 0xA6 (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2523-2574</code></td>
+<td>Conferem.</td>
+</tr>
+<tr>
+<td>0x2E UNLOCKEDSPELLS (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2541-2551</code></td>
+<td>Confere.</td>
+</tr>
+<tr>
+<td>0x60 SPELLDATAMODIFICATION (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:2555-2568</code></td>
+<td>O sentido do tipo leva ASSUMED(15.40).</td>
+</tr>
+<tr>
+<td>0x7B PLAYERGOODS (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:1700</code></td>
+<td>O contador u16 vai para um <code>uint8_t</code> (03-4).</td>
+</tr>
+<tr>
+<td>0x9B BLESSINGSDIALOG (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:5006-5039</code></td>
+<td>Conferido campo a campo com o .txt.</td>
+</tr>
+<tr>
+<td>0x9C BLESSINGS (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:843-849</code></td>
+<td>u16 + u8.</td>
+</tr>
+<tr>
+<td>0x9E PREMIUMTRIGGER (S→C)</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgameparse.cpp:2313-2322</code></td>
+<td>Lido e jogado fora.</td>
+</tr>
+<tr>
+<td>0xB0 OUTFITMEMORIAL (S→C)</td>
+<td>falta</td>
+<td><code>src/client/protocolcodes.h:178</code></td>
+<td>Marcado como "not handled". O Canary envia (03-3).</td>
+</tr>
+<tr>
+<td>0xC1 VOCATION_SPECIFIC_PLAYERDATA (S→C)</td>
+<td>verificar</td>
+<td><code>src/client/protocolgameparse.cpp:4587-4610</code></td>
+<td>O layout oficial não foi exportado. As virtues são lidas e descartadas.</td>
+</tr>
+<tr>
+<td>0xC8 OUTFIT (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:2827-2918</code></td>
+<td>Só o modo 0 (03-2, 03-22).</td>
+</tr>
+<tr>
+<td>0xEE RESOURCEBALANCE (S→C)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgameparse.cpp:863-890</code></td>
+<td>Tamanho errado em 0x3C, 0x50, 0x58 e 0x5A (03-1).</td>
+</tr>
+<tr>
+<td>0x28 DEAD (S→C)</td>
+<td>completo</td>
+<td><code>src/client/protocolgameparse.cpp:1279-1292</code></td>
+<td>Confere.</td>
+</tr>
+<tr>
+<td>0x76 INSPECTIONLIST (S→C)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgameparse.cpp:1611-1638</code></td>
+<td>No ramo de item, o contador é tratado como constante (03-9).</td>
+</tr>
+<tr>
+<td>0xAF XPCHANGED (S→C)</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgameparse.cpp:4551-4555</code></td>
+<td>Dois s64 descartados.</td>
+</tr>
+<tr>
+<td>0x9D SWITCHPRESET (S→C)</td>
+<td>existe sem uso</td>
+<td><code>src/client/protocolgameparse.cpp:851-854</code></td>
+<td>u32 descartado.</td>
+</tr>
+<tr>
+<td>0x1B SHOWMULTIOFFLINETRAININGDIALOG (S→C)</td>
+<td>completo</td>
+<td><code>modules/game_skills/offlinetraining1524.lua</code></td>
+<td>Abre a janela de treino offline.</td>
+</tr>
+<tr>
+<td>0x6E SETVOCATION (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:299-305</code></td>
+<td>u8.</td>
+</tr>
+<tr>
+<td>0xCF BLESSINGSDIALOG (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:777-782</code></td>
+<td>Só o opcode.</td>
+</tr>
+<tr>
+<td>0xD2 GETOUTFIT (C→S)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgamesend.cpp:801-806</code></td>
+<td>Falta o u8 tipo (03-7).</td>
+</tr>
+<tr>
+<td>0xD3 SETOUTFIT (C→S)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgamesend.cpp:816-852</code></td>
+<td>Só existe o tipo 0.</td>
+</tr>
+<tr>
+<td>0xD4 MOUNT (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:854-860</code></td>
+<td>bool.</td>
+</tr>
+<tr>
+<td>0xCD INSPECTOBJECT (C→S)</td>
+<td>parcial</td>
+<td><code>src/client/protocolgamesend.cpp:1055-1080</code></td>
+<td>Os tipos 0, 1, 3 e 4 conferem com o .txt. O tipo 2 (u8+u8) não existe.</td>
+</tr>
+<tr>
+<td>0xCE INSPECTPLAYER (C→S)</td>
+<td>com erro</td>
+<td><code>src/client/protocolgamesend.cpp:1087-1094</code></td>
+<td>Sempre manda o u32 e nenhum Lua chama a função (03-10).</td>
+</tr>
+<tr>
+<td>0x74 STARTOFFLINETRAINING (C→S)</td>
+<td>completo</td>
+<td><code>src/client/protocolgamesend.cpp:287-297</code></td>
+<td>u8.</td>
+</tr>
+<tr>
+<td>OutfitDialog e família (QML)</td>
+<td>parcial</td>
+<td><code>modules/game_outfit/outfit.lua</code>, <code>outfitwindow.otui</code></td>
+<td>Modo normal completo. Faltam o gênero, o "Show Socket" e os modos de hireling, pódio e Character Info.</td>
+</tr>
+<tr>
+<td>OutfitMemorialDialog</td>
+<td>falta</td>
+<td>nenhum</td>
+<td>Depende do 0xB0.</td>
+</tr>
+<tr>
+<td>BlessingsDialog</td>
+<td>parcial</td>
+<td><code>modules/game_blessing/</code></td>
+<td>Estrutura e histórico ok. Textos, ícones e botões divergem.</td>
+</tr>
+<tr>
+<td>inventory (painel)</td>
+<td>parcial</td>
+<td><code>modules/game_inventory/</code></td>
+<td>Falta o aviso de capacidade e a cor da Cap. O tooltip do inbox diverge.</td>
+</tr>
+<tr>
+<td>StatesBar</td>
+<td>completo</td>
+<td><code>modules/game_interface/widgets/statsbar.lua</code></td>
+<td>Ver <code>docs/funcionalidades/hud/analise.md</code>.</td>
+</tr>
+<tr>
+<td>StatusBar* (estilos)</td>
+<td>verificar</td>
+<td><code>statsbar.lua</code></td>
+<td>Coberto pelos docs de HUD e opções. Não conferido aqui.</td>
+</tr>
+<tr>
+<td>StatusBarProficiencyButton</td>
+<td>verificar</td>
+<td><code>statsbar.lua:807-878</code></td>
+<td>Não conferido contra o QML.</td>
+</tr>
+<tr>
+<td>skillswidget / SkillWidgetEntry</td>
+<td>parcial</td>
+<td><code>modules/game_skills/</code></td>
+<td>Tooltips e imagens do XP Boost fora do oficial (03-21).</td>
+</tr>
+<tr>
+<td>HitpointsManaPanel / EnergyBar</td>
+<td>com erro</td>
+<td><code>modules/game_healthinfo/healthinfo.lua:8-14</code></td>
+<td>Barra com mínimo de 12 px e divisão sem testar zero (03-16).</td>
+</tr>
+<tr>
+<td>ComboPointsAndSereneState</td>
+<td>verificar</td>
+<td><code>statsbar.lua:499-528</code></td>
+<td>Ícones e tooltips não conferidos.</td>
+</tr>
+<tr>
+<td>PremiumPanel / TibiaPremiumStateButton</td>
+<td>falta</td>
+<td>nenhum</td>
+<td>03-14.</td>
+</tr>
+<tr>
+<td>InspectObjectDialog / ItemInfoDialog</td>
+<td>parcial</td>
+<td><code>modules/game_inspect/</code></td>
+<td>Tamanho e rótulos diferem (03-17).</td>
+</tr>
+<tr>
+<td>InspectPlayerDialog</td>
+<td>parcial</td>
+<td><code>modules/game_inspect/</code></td>
+<td>Só o próprio personagem.</td>
+</tr>
+<tr>
+<td>CharacterInfoDialog</td>
+<td>verificar</td>
+<td><code>modules/game_cyclopedia/tab/character/</code></td>
+<td>Pertence à área Cyclopedia.</td>
+</tr>
+<tr>
+<td>MultiOfflineTrainingDialog</td>
+<td>completo</td>
+<td><code>modules/game_skills/offlinetraining1524.*</code></td>
+<td>Sem teste em jogo.</td>
+</tr>
+<tr>
+<td>Janela de morte (0x28)</td>
+<td>completo</td>
+<td><code>modules/game_playerdeath/playerdeath.lua</code></td>
+<td>Textos oficiais. Uma escolha leva ASSUMED.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-confirmados">3. Achados confirmados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Tipo</th>
+<th>O quê</th>
+<th>Evidência oficial</th>
+<th>Evidência OTClient</th>
+<th>Sev.</th>
+<th>Esforço</th>
+<th>Servidor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-1</td>
+<td>erro</td>
+<td>0xEE lê como u64 os recursos 0x3C, 0x50, 0x58 e 0x5A, que o oficial lê como s32 <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado\funcoes\14066c630.c:13-31</code></td>
+<td><code>src/client/protocolgameparse.cpp:863-890</code></td>
+<td>alta</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-2</td>
+<td>erro</td>
+<td>0xC8 só entende o modo 0, e o pódio (modo 5) desalinha <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>...\pacotes 1540\servidor_para_cliente\jogador\0xC8_OUTFIT.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:2878-2882</code></td>
+<td>alta</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-3</td>
+<td>falta</td>
+<td>0xB0 OUTFITMEMORIAL sem leitor e sem janela <strong>[Fase 2: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>...\jogador\0xB0_OUTFITMEMORIAL.txt</code>; <code>qml/OutfitMemorialDialog.qml</code></td>
+<td><code>src/client/protocolcodes.h:178</code></td>
+<td>alta</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-4</td>
+<td>erro</td>
+<td>0x7B guarda o contador u16 num <code>uint8_t</code> <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\jogador\0x7B_PLAYERGOODS.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:1700</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-5</td>
+<td>erro</td>
+<td>0xA0 zera a capacidade total a cada atualização <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>decompilado\funcoes\14065fdc0.c</code> (0xA0 não traz capacidade total)</td>
+<td><code>src/client/protocolgameparse.cpp:2356, 2390</code>; <code>modules/game_skills/skills.lua:628-643</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-9</td>
+<td>divergente</td>
+<td>0x76 (item) trata o contador de entradas como constante <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\cyclopedia\0x76_INSPECTIONLIST.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:1626</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-7</td>
+<td>divergente</td>
+<td>0xD2 sai sem o byte de tipo <strong>[Fase 1: corrigido em 2026-12-17 (offline)]</strong></td>
+<td><code>...\cliente_para_servidor\jogador\0xD2_GETOUTFIT.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:801-806</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-6</td>
+<td>divergente</td>
+<td>0xA0: os 3 u16 finais do oficial não são lidos (nem enviados pelo Canary) <strong>[Fase 1: adiado, depende do Canary]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>decompilado\funcoes\14065fdc0.c:74-82</code></td>
+<td><code>src/client/protocolgameparse.cpp:2385-2386</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>03-8</td>
+<td>falta</td>
+<td>0xD3 tipos 1 e 2 e os modos de pódio, hireling e Character Info <strong>[Fase 1: não feito]</strong> <strong>[Fase 2: parcial, feito em 2026-12-18 (offline)]</strong> <strong>[Fase 3: parcial]</strong></td>
+<td><code>...\jogador\0xD3_SETOUTFIT.txt</code>; <code>qml/OutfitDialog.qml:42-47</code></td>
+<td><code>src/client/protocolgamesend.cpp:820</code></td>
+<td>média</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-10</td>
+<td>divergente</td>
+<td>0xCE sempre manda o u32, e inspecionar outro jogador não existe <strong>[Fase 3: parcial]</strong></td>
+<td><code>...\cyclopedia\0xCE_INSPECTPLAYER.txt</code></td>
+<td><code>src/client/protocolgamesend.cpp:1087-1094</code>; <code>modules/game_interface/gameinterface.lua:868-871, 993-996</code></td>
+<td>média</td>
+<td>M</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>03-12</td>
+<td>divergente</td>
+<td>Blessings: textos de promoção inventados, penalidade fixa em 4 linhas <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>D:\OT SERVER\PARSE-CLIENT\1540\bin\client.en.qm</code></td>
+<td><code>modules/game_blessing/blessing.lua:160-188</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-13</td>
+<td>divergente</td>
+<td>Blessings: ícones próprios, sem dither, sem botão da Store por bênção <strong>[Fase 4: parcial: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/BlessingsDialog.qml:53-157</code></td>
+<td><code>modules/game_blessing/blessing.lua:146-150</code>; <code>modules/game_blessing/images/</code></td>
+<td>média</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-14</td>
+<td>falta</td>
+<td>PremiumPanel inexistente; 0x9E descartado</td>
+<td><code>qml/PremiumPanel.qml</code>; <code>...\jogador\0x9E_PREMIUMTRIGGER.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:2313-2322</code></td>
+<td>média</td>
+<td>G</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-22</td>
+<td>divergente</td>
+<td>getOutfit lê um u16 a mais quando o looktype é 0 (também no pódio vazio) <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>0xC8_OUTFIT.txt</code> (visual(1,1,0))</td>
+<td><code>src/client/protocolgameparse.cpp:3565-3566</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-11</td>
+<td>falta</td>
+<td>Customise Character sem os botões de gênero</td>
+<td><code>qml/OutfitDialog.qml:838-871</code>; <code>qml/outfitdialog.js</code></td>
+<td><code>modules/game_outfit/outfitwindow.otui</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-15</td>
+<td>falta</td>
+<td>Inventário sem o aviso de capacidade e sem a cor da Cap; tooltip do inbox diverge</td>
+<td><code>qml/inventory.qml:146-236, 336-412</code></td>
+<td><code>modules/game_inventory/inventory.otui:88</code> ("Open purse")</td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-16</td>
+<td>erro</td>
+<td>Barra de vida e mana com mínimo de 12 px e divisão sem testar zero</td>
+<td><code>qml/EnergyBar.qml:27-30</code></td>
+<td><code>modules/game_healthinfo/healthinfo.lua:8-14</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-17</td>
+<td>divergente</td>
+<td>Janela Inspect com tamanho e rótulos fora do oficial <strong>[Fase 4: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>qml/InspectObjectDialog.qml</code>, <code>qml/InspectPlayerDialog.qml</code></td>
+<td><code>modules/game_inspect/inspect.otui</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-18</td>
+<td>existe sem uso</td>
+<td>onInspectionState grava log info a cada pacote</td>
+<td><code>qml/InspectPlayerDialog.qml</code></td>
+<td><code>modules/game_inspect/inspect.lua:141-144</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-19</td>
+<td>existe sem uso</td>
+<td>Campos descartados: virtues, 0xAF, 0x9D, premium, store boost</td>
+<td>pacotes 1540 (<code>outros/0xAF</code>, <code>outros/0x9D</code>, <code>jogador/0x9F</code>)</td>
+<td><code>src/client/protocolgameparse.cpp:4551-4555, 851-854, 2328-2340, 2383, 4600-4606</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-20</td>
+<td>melhoria</td>
+<td>game_paperdolls de demonstração carregado em todo jogo <strong>[Fase 5: feito em 2026-12-18 (offline)]</strong></td>
+<td>sem equivalente no QML</td>
+<td><code>modules/game_interface/interface.otmod:43</code>; <code>modules/game_paperdolls/paperdolls.lua:20-23</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-21</td>
+<td>divergente</td>
+<td>Skills: tooltips de stamina e XP e imagem do botão XP Boost fora do oficial <strong>[Fase 4: parcial: feito em 2026-12-18 (offline)]</strong></td>
+<td><code>client.en.qm</code> (xp_gain_*)</td>
+<td><code>modules/game_skills/skills.lua</code>; <code>skills.otui</code></td>
+<td>baixa</td>
+<td>M</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-23</td>
+<td>otimizacao</td>
+<td>Customise Character lê a área de transferência a cada 500 ms</td>
+<td><code>qml/OutfitDialog.qml:905-915</code></td>
+<td><code>modules/game_outfit/outfit.lua:890</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-24</td>
+<td>teste pendente</td>
+<td>Customise Character testada só offline</td>
+<td>—</td>
+<td><code>docs/funcionalidades/customise-character/implementacao.md</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>não</td>
+</tr>
+<tr>
+<td>03-25</td>
+<td>teste pendente</td>
+<td>Death Redemption e textos da morte sem teste em jogo</td>
+<td>—</td>
+<td><code>modules/game_playerdeath/playerdeath.lua</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>03-26</td>
+<td>teste pendente</td>
+<td>Níveis de magia por elemento (0xA1) sem teste em jogo</td>
+<td>—</td>
+<td><code>src/client/protocolgameparse.cpp:2429-2440</code></td>
+<td>baixa</td>
+<td>P</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>03-27 (NOVO)</td>
+<td>divergente</td>
+<td>O pódio vazio do Canary soma o 03-22 ao 03-2 <strong>[Fase 1: parcial, ver a seção Situação]</strong> <strong>[Fase 3: feito]</strong></td>
+<td><code>0xC8_OUTFIT.txt</code></td>
+<td><code>src/client/protocolgameparse.cpp:2829</code></td>
+<td>média</td>
+<td>P</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Os caminhos <code>qml/...</code> ficam na pasta do QML oficial extraído. Os caminhos <code>...\</code> começam em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\servidor_para_cliente</code> (S→C) ou em <code>...\cliente_para_servidor</code> (C→S).</p>
+<h3 id="detalhe-dos-achados-de-severidade-alta">Detalhe dos achados de severidade alta</h3>
+<p><strong>03-1. 0xEE com tamanho errado.</strong> O decompilado <code>14066c630.c</code> lê s32 (chamada +0x58) para os tipos 0x1E-0x21, 0x3C, 0x50 e 0x56-0x5A, e u64 (chamada +0x40) para os demais. O OTClient só usa u32 em 0x1E-0x21, 0x56, 0x57 e 0x59 (<code>src/client/protocolgameparse.cpp:870-884</code>).</p>
+<p>O Canary local já envia 0x3C e 0x50 como u32 (<code>resourceBalanceUsesU32</code>, <code>protocolgame.cpp:196-210</code>, que inclui <code>RESOURCE_NPC_TRADE_QUEST_FLAG_CURRENCY</code> e <code>RESOURCE_UNSPENT_SKILL_POINTS</code>). Assim, ao receber esses saldos, o cliente lê 4 bytes a mais e o resto do pacote vira lixo.</p>
+<p>Correção: acrescentar <code>RESOURCE_NPC_STORAGE_TRADE</code>, <code>RESOURCE_WHEEL_POINTS</code>, <code>RESOURCE_ELITE_BOUNTY_POINTS</code> e o tipo 0x5A (sem nome hoje em <code>src/client/const.h</code>) ao ramo <code>getU32</code>.</p>
+<p><strong>03-2. 0xC8 só com o modo 0.</strong> Depois das três listas, o oficial lê u8 modo e um bool. Depois disso:</p>
+<ul>
+<li>modo 0: mais um bool;</li>
+<li>modo 3: mais um u32;</li>
+<li>modos 4 e 5: lista u16 n de {u16,u16};</li>
+<li>modo 5: ainda mais u16, u8, bool, bool e u8.</li>
+</ul>
+<p>O OTClient sempre lê três u8 (<code>protocolgameparse.cpp:2878-2880</code>). O <code>sendPodiumWindow</code> do Canary (<code>protocolgame.cpp:9552-9640</code>) manda modo 5, contador 0, posição, itemId, stackpos e 3 u8. O cliente consome só 1 byte do contador, e os bytes que sobram são lidos como novos opcodes.</p>
+<p>Correção: ler o modo e ramificar como o oficial. Levar modo e dados ao Lua e abrir a janela no modo de pódio (ligado ao 03-8). Corrigir junto o 03-22/03-27.</p>
+<p><strong>03-3. 0xB0 sem leitor.</strong> O script <code>data-otservbr-global/scripts/actions/other/outfit_memorial.lua:32-56</code> do Canary envia o layout do oficial:</p>
+<ul>
+<li>3 u32 (custos do Golden Outfit);</li>
+<li>3 listas u16 n de string;</li>
+<li>6 u16 (tokens de prata e ouro do Royal Costume);</li>
+<li>mais 3 listas de nomes.</li>
+</ul>
+<p>No OTClient o opcode cai em "not handled", e o resto da mensagem se perde.</p>
+<p>Correção: leitor C++, evento Lua e janela <code>OutfitMemorialDialog</code> (500 px, abas Golden Outfit e Royal Costume, textos do <code>.qm</code>).</p>
+<h2 id="4-incertos-o-que-falta-para-confirmar">4. Incertos (o que falta para confirmar)</h2>
+<p>Nenhum achado ficou incerto. Algumas partes de achados confirmados não foram reconferidas a fundo:</p>
+<ul>
+<li><strong>03-13:</strong> não abri o <code>graphics_resources.rcc</code> para conferir <code>images/blessings/blessings-icons.png</code> (576x64). Confirmei só que o módulo usa <code>1..8.png</code> e <code>1_on..8_on.png</code> próprios e escolhe o ícone pela posição <code>i</code>.</li>
+<li><strong>03-14:</strong> a lista de mensagens por trigger do PremiumPanel ainda precisa ser tirada do <code>client.exe</code>.</li>
+<li><strong>03-6:</strong> o sentido dos 3 u16 finais do 0xA0 continua ASSUMED(15.40) (Daily Reward e Anniversary). O decompilado só mostra que são 3 leituras u16, a terceira convertida em float.</li>
+<li><strong>0xC1:</strong> o layout oficial não foi exportado. O leitor atual segue o Canary.</li>
+</ul>
+<h2 id="5-refutados">5. Refutados</h2>
+<p>Nenhum achado foi refutado. Uma parte do 03-12 foi retirada: a frase "Depending on the fair fight rules, you will lose between %1 and %2% less XP and skill points upon your next PvP death." <strong>existe</strong> no <code>client.en.qm</code>. O erro do OTClient nessa frase é só a quebra de linha manual, não o texto.</p>
+<h2 id="6-testes-pendentes-em-jogo">6. Testes pendentes em jogo</h2>
+<ol>
+<li><strong>0xEE:</strong> abrir uma tela que mande o saldo 0x3C (troca com NPC que usa storage) ou 0x50 (pontos da Roda) e conferir se o cliente desconecta ou registra opcode desconhecido. Depois da correção, repetir.</li>
+<li><strong>Pódio (0xC8 modo 5):</strong> usar um Podium of Renown vazio e outro configurado. Hoje deve desalinhar. Depois da correção, a janela deve abrir no modo de pódio e enviar 0xD3 tipo 2.</li>
+<li><strong>Outfit Memorial (0xB0):</strong> usar o memorial no Canary e conferir as abas e as listas de nomes.</li>
+<li><strong>Capacidade total:</strong> depois de corrigir o 03-5, tomar dano (0xA0) e conferir o tooltip "You have X of Y capacity left" e a cor verde com bônus de capacidade.</li>
+<li><strong>0x7B:</strong> NPC de compra com mais de 255 tipos de item vendáveis no inventário.</li>
+<li><strong>Inspeção de item (0x76):</strong> inspecionar pelo Market e pela troca com NPC e conferir se não desalinha.</li>
+<li><strong>Customise Character:</strong> cores da montaria, ofertas da Store e Random Mount.</li>
+<li><strong>Death Redemption:</strong> morrer com e sem bênçãos e conferir a janela e os textos.</li>
+<li><strong>Magic Level por elemento (0xA1):</strong> personagem com bônus elemental e o tooltip do Magic Level.</li>
+<li><strong>Barra de vida e mana:</strong> vida e mana em 0 e máximo 0 (personagem sem mana) depois da correção do 03-16.</li>
+</ol></article><p class="origem">Fonte: <code>docs/projeto/auditoria-2026-12-17/03-jogador-status-outfit.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

@@ -33,7 +33,15 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.</p>
   quatro chaves separadas. Vale para <code>margin</code>, <code>border-width</code> e outros atalhos.</li>
 <li>Variável <code>$nome</code> só vale como valor inteiro (<code>padding: $textfield-padding</code>); <code>padding: $a $b</code> não é resolvido.</li>
 <li>Variável <code>$nome</code> também não é resolvida em propriedade <code>&amp;</code> (<code>&amp;lineColor: $token</code> vira Lua e dá erro de sintaxe).
-  Usar propriedade comum (<code>line-color: $token</code>) e ler em <code>onStyleApply</code> (modelo: <code>UITibiaGraph</code>).</li>
+  Usar propriedade comum (<code>line-color: $token</code>) e ler em <code>onStyleApply</code> (modelo: <code>UITibiaGraph</code>). Token que só o Lua
+  precisa: estilo "só dados", nunca criado, lido com <code>g_ui.getStyle('Nome')['chave']</code> (modelos: <code>TibiaTooltip</code>,
+  <code>TibiaScrollBarStep</code>, <code>TibiaDialogLimits</code>).</li>
+<li>Ordem de carga dos componentes: <code>data/styles/components/*.otui</code> carrega em ordem alfabética, antes de <code>data/styles/*</code>.
+  Um componente só herda de outro que já carregou (<code>contextmenu.otui</code> não pode herdar <code>TibiaText</code> de <code>text.otui</code>):
+  estilo que precisa disso vai para um arquivo de <code>data/styles/</code> (ex.: <code>TibiaContextMenuShortcut</code> em <code>20-popupmenus.otui</code>).</li>
+<li><code>text-elide: true</code> (motor, 2026-12-18) corta pela largura em pixels; <code>getTextSize()</code> continua medindo o texto inteiro
+  (sondas de medida não quebram). Não liga com <code>text-wrap</code> nem <code>text-auto-resize</code>; precisa do <code>otclient.exe</code> novo.</li>
+<li>Widget <code>phantom</code> não recebe hover: tooltip (inclusive o do texto cortado) não aparece nele.</li>
 <li><code>widget.onDestroy = funcao</code> (ou <code>onStyleApply</code> etc.) <strong>esconde</strong> o método de mesmo nome da classe, como
   <code>UIWindow:onDestroy</code>. Para manter os dois: <code>connect(widget, { onDestroy = funcao })</code>.</li>
 <li>Callbacks escritos no <code>.otui</code> (<code>@onClick:</code>, <code>@onKeyPress:</code>, <code>@onTextChange:</code> etc.) viram
@@ -61,7 +69,10 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.</p>
   <code>tabela[widget]</code> não acha). Guardar por uma chave própria (<code>self.areaKey = {}</code>), como em <code>uiobjectdroparea.lua</code>.
   Em tabela fraca (<code>__mode = 'k'</code>) é pior: percorrê-la <strong>fecha o cliente</strong>. Lista comum, tirando no <code>onDestroy</code>.</li>
 <li><strong>Âncora em vizinho come 1 px</strong>: <code>anchors.top: x.bottom</code> (ou <code>left: x.right</code>, <code>bottom: x.top</code>) encosta no último pixel do
-  vizinho, por cima dele. Para ficar colado a margem é 1, e para N px do QML é N+1.</li>
+  vizinho, por cima dele. Para ficar colado a margem é 1, e para N px do QML é N+1 (barra de cooldown: 3 px do QML =
+  <code>margin-left: 4</code>; seletor de analisadores: 2 px = <code>margin-top: 3</code>). Teste mede a posição, não <code>getMarginLeft()</code>.</li>
+<li>Estilo de nível zero inserido no meio do bloco de outro estilo leva para si as linhas seguintes (estados <code>$on</code>,
+  filhos): pôr o estilo novo só depois do fim do bloco anterior (caso <code>TibiaTableCellWarning</code>, Fase 4).</li>
 <li><code>setRotation</code> só gira o desenho; o clique continua no retângulo sem giro. O descarte do que está fora da tela também
   usa o retângulo sem giro: um filho de widget girado some se o retângulo original dele cair fora do painel (era o
   defeito da mana baixa nas barras laterais). Para barras, usar a imagem <code>-vertical</code> sem girar.</li>
@@ -96,6 +107,18 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.</p>
 <ul>
 <li>Texto e ícone lado a lado não são re-alinhados quando o valor muda.</li>
 <li>A cor herdada do CSS sobrescreve <code>*color</code> ligado no HTML.</li>
+<li><code>html.css</code> (2026-12-18) segue o design system: texto <code>$text-dialog</code> (não mais branco), <code>button</code> com <code>padding: 5 5</code>
+  (o texto escrito entre as tags vira um nó de texto filho, sempre no alto do botão: os 5 px de cima o põem no meio dos
+  20; texto próprio por <code>*text</code>/<code>text=</code> é centrado pelo <code>--text-align</code>; com <code>padding: 0</code> só use texto próprio), mínimo 43x20 e sem mudar de padding ao apertar, <code>input</code> de 16 px, desativado em <code>$text-disabled</code> sem opacidade, link
+  na cor e na fonte do texto (<code>$font-default</code>; o sublinhado do oficial está pendente: não há <code>Verdana Bold-11px</code>
+  sublinhada em <code>data/fonts</code>), <code>checkbox</code>/<code>radio</code> de 12x12 (o radio com a imagem redonda). Tela que dependia do branco
+  ou do botão maior escreve a sua regra.</li>
+<li><code>UIItem</code> e <code>UIMinimap</code> usam a cor do widget como tinta: o <code>html.css</code> os deixa em <code>color: white</code> (com o
+  <code>$text-dialog</code> herdado do <code>*</code>, o item saía a 75% do brilho). O <code>button</code> usa <code>$button-text</code> (branco do <code>TibiaButton</code>), e
+  <code>.npc-button</code>/abas de tamanho próprio zeram o <code>min-width</code>/<code>min-height</code> de 43x20.</li>
+<li><code>overflow: scroll</code> numa caixa com moldura por imagem (<code>--image-source: 1pixel-down-frame</code>) põe a barra de rolagem
+  sobre a borda: manter <code>--border-width: 1</code> transparente junto com a imagem (reserva o pixel) ou a moldura num
+  contêiner por fora com <code>padding: 1</code> (modal do servidor, NPC trade, Compendium; Fase 4). Ampliar os 4 cantos.</li>
 <li>Componente usado como tag (<code>&lt;TibiaButton&gt;</code>, <code>&lt;TibiaCurrencyView&gt;</code>) mantém padding e tamanho do estilo OTUI, é
   <code>inline-block</code> (margem de cima e de baixo contam) e seus filhos próprios ficam fora do fluxo da página (motor,
   2026-12-13). Margem entre blocos e componentes funciona; duas margens que se tocam ficam com a maior. Em <code>span</code>,

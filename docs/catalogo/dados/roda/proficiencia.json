@@ -1,0 +1,272 @@
+{
+  "id": "proficiencia",
+  "nome": "Weapon Proficiency",
+  "tipo": "janela",
+  "ordem": 4,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Proficiência da arma: lista de armas com filtro, barra de experiência, níveis com perks para escolher e os perks moldados (Shape, Refine, Reshape, Maximise, Clear).",
+  "modulo": "modules/game_proficiency",
+  "abre": "Botão da barra de status (`StatusBarProficiencyButton.qml`) ou pelo item; o cliente manda `0xB3` e recebe `0xC4`.",
+  "medidas": "QML `WeaponProficiencyDialog.qml`: largura 1000.",
+  "oficial": {
+    "qml": [
+      "WeaponProficiencyDialog.qml",
+      "WeaponProficiencyPerkCard.qml",
+      "TibiaProficiencyPerk.qml",
+      "WeaponProficiencyShapeDialog.qml",
+      "WeaponProficiencyShapeOptionsDialog.qml",
+      "WeaponProficiencyReshapeDialog.qml",
+      "StatusBarProficiencyButton.qml"
+    ],
+    "nota": "comandos `WEAPON_PROFICIENCY_COMMAND_*` e textos do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_proficiency/proficiency.lua",
+      "papel": "Controller: lista, níveis, perks, eventos"
+    },
+    {
+      "caminho": "modules/game_proficiency/proficiency.otui",
+      "papel": "Janela"
+    },
+    {
+      "caminho": "modules/game_proficiency/shaped_perks.lua",
+      "papel": "Perks moldados e diálogos Shape/Reshape"
+    },
+    {
+      "caminho": "modules/game_proficiency/proficiency_shape.otui",
+      "papel": "Diálogo Shape"
+    },
+    {
+      "caminho": "modules/game_proficiency/proficiency_options.otui",
+      "papel": "Diálogo de opções"
+    },
+    {
+      "caminho": "modules/game_proficiency/proficiency_reshape.otui",
+      "papel": "Diálogo Reshape"
+    },
+    {
+      "caminho": "modules/game_proficiency/proficiency_data.lua",
+      "papel": "Dados dos perks"
+    },
+    {
+      "caminho": "data/styles/components/proficiencyperk.otui",
+      "papel": "Componente do perk"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/roda/proficiencia.png",
+      "legenda": "Arma com o nível 1 liberado e o aviso de perks inativos, porque o personagem não cumpre os requisitos.",
+      "origem": {
+        "suite": "proficiencyui",
+        "arquivo": "wtest_prof_pt_main.png",
+        "recorte": [
+          460,
+          219,
+          1460,
+          791
+        ]
+      },
+      "data": "2026-12-18"
+    },
+    {
+      "arquivo": "capturas/roda/proficiencia-niveis.png",
+      "legenda": "Arma com todos os níveis liberados e um perk modificado.",
+      "origem": {
+        "suite": "proficiencyui",
+        "arquivo": "wtest_prof_pt_main_shaped.png",
+        "recorte": [
+          460,
+          219,
+          1460,
+          791
+        ]
+      },
+      "data": "2026-12-18"
+    }
+  ],
+  "regras": [
+    "Sistema da Summer Update 2025; os valores por rank dos perks moldados são `ASSUMED(15.40)` (interpolação)."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xB3 / 0xC4 / 0x5C / 0xBB",
+      "uso": "Comandos, estado da arma, experiência ganha e ofertas do Reshape."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xB3",
+      "nome": "WEAPONPROFICIENCYCOMMAND",
+      "funcao": "0x140687ee0",
+      "fonte": "pacotes 1540/cliente_para_servidor/cyclopedia/0xB3_WEAPONPROFICIENCYCOMMAND.txt",
+      "uso": "Comando da proficiência.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xB3`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "comando: 0 GET, 1 GET_ALL, 2 RESET, 3 PICK_PERK, 4 SHAPE, 5 REFINE, 6 MAXIMIZE, 7 RESHAPE, 8 SELECT_RESHAPE_OPTION, 9 CLEAR",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "menos no 1: item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "3: u8 n × {u8 nível, u8 posição}; 4 a 9: lista de 0 ou 1 {u8 nível, u8 posição}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "8: opção escolhida",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Fonte marcada \"revisar\" (switch com queda); comandos conferidos na tabela de enum do `client.exe` (`proficiencia/reshape.md`). A aplicação e a moldagem usam também `sendWeaponProficiencyApply` e `sendWeaponProficiencyShaping`.",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendWeaponProficiencyAction"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xC4",
+      "nome": "WEAPONPROFICIENCY",
+      "funcao": "0x140676690",
+      "fonte": "pacotes 1540/servidor_para_cliente/skill_wheel_proficiencia/0xC4_WEAPONPROFICIENCY.txt",
+      "uso": "Estado da proficiência de uma arma.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xC4`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "experiência",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n × {u8 nível, u8 posição} perks escolhidos",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n × {u8 nível, u8 posição, u16 X, u8 rank} perks moldados",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseWeaponProficiencyInfo"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x5C",
+      "nome": "WEAPONPROFICIENCYNOTIFICATION",
+      "funcao": "0x140677bc0",
+      "fonte": "pacotes 1540/servidor_para_cliente/skill_wheel_proficiencia/0x5C_WEAPONPROFICIENCYNOTIFICATION.txt",
+      "uso": "Experiência ganha numa arma.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x5C`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "experiência",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "aviso",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseWeaponProficiencyExperience"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xBB",
+      "nome": "SHAPEDPERKRESHAPEOFFERS",
+      "funcao": "0x140676820",
+      "fonte": "pacotes 1540/servidor_para_cliente/skill_wheel_proficiencia/0xBB_SHAPEDPERKRESHAPEOFFERS.txt",
+      "uso": "Ofertas do Reshape.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xBB`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "nível",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "posição",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n × {u16 X, u8 rank}",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseShapedPerkReshapeOffers"
+      }
+    }
+  ],
+  "diferencas": [
+    "A segunda lista do `0xC4` só é lida se ainda sobram bytes (auditoria 09-14).",
+    "O comando 2 (reset) não é usado pelo Lua (09-18).",
+    "Testado só offline."
+  ],
+  "testes": [
+    "Suítes offline `proficiency` e `proficiencyui`."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/proficiencia/implementacao.md",
+      "assunto": "Implementação da Proficiência"
+    },
+    {
+      "caminho": "docs/funcionalidades/proficiencia/reshape.md",
+      "assunto": "Comandos do `0xB3`, `0xC4`, `0xBB` e os perks moldados"
+    }
+  ]
+}

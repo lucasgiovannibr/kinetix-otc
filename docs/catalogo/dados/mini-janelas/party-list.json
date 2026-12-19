@@ -39,6 +39,17 @@
       "papel": "Suíte offline `minijanelas`"
     }
   ],
+  "capturas": [
+    {
+      "arquivo": "capturas/mini-janelas/party.png",
+      "legenda": "Três membros simulados: dois por perto, com vida e mana, e um fora do alcance, em cinza. Os filtros estão abertos.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_party.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
   "controles": [
     {
       "id": "menu",
@@ -56,14 +67,16 @@
       "id": "linha",
       "componente": "TibiaBattleListEntryParty (components/battlelistentry.otui)",
       "texto": "nome",
-      "regra": "26 px; ícones de status (caveira, escudo) à direita; fora do alcance de shared XP as barras ficam **cheias em `#707070`**, não somem. Mana em `blue` (`#0000FF`, `ASSUMED(15.40)`). Feito em 2026-12-13: `setManaPercent`, `setOutOfRange` (o servidor desliga o status no 0x8B tipo 0x0C)."
+      "regra": "26 px; ícones de status (caveira, escudo) à direita; fora do alcance de shared XP as barras ficam **cheias em `#707070`**, não somem. Mana em `blue` (`#0000FF`, padrão do `BattleListEntry.qml`, confirmado em 2026-12-18). Feito em 2026-12-13: `setManaPercent`, `setOutOfRange` (o servidor desliga o status no 0x8B tipo 0x0C)."
     }
   ],
   "regras": [
     "Mostra todos da party e os summons deles em qualquer lugar; mana, vida e caveira só até 30 campos (lenshelp 15.40; manual tibia.com).",
     "Só com Premium Time (`battlelist_party_lenshelp`, `buttonbar_lenshelp_party`); conta no limite de listas (`battlelist_party_can_not_open_more`).",
     "Não há pacote de lista de party: a lista sai das criaturas com escudo de party (`0x91` ou o byte da criatura) e seus summons.",
-    "`ASSUMED(15.40)`: se o próprio personagem aparece e se o alcance de 30 conta andares. O manual oficial (3.6.3) só diz \"no more than 30 fields away from you\"; pesquisado em 2026-12-14 sem resposta."
+    "`ASSUMED(15.40)`: se o próprio personagem aparece e se o alcance de 30 conta andares. O manual oficial (3.6.3) só diz \"no more than 30 fields away from you\"; pesquisado em 2026-12-14 sem resposta.",
+    "Desde a Fase 4 da auditoria (11-13, 2026-12-18) os filtros usam o mesmo `BattleIcon` da Battle List (`TibiaButton` 20x20 com `button-grey-down/up` do rcc e o ícone por `icon-source`, deslocado 1 px nos estados afundados, como o `TibiaButton.qml`) e a dica \"Show %1\"/\"Hide %1\" vem de `modules.game_battle.getFilterTooltip`, atualizada a cada `onCheckChange` (saíram as 7 dicas fixas \"Hide players\"...). O separador do menu é `TibiaContextMenuSeparator`.",
+    "A atualização de 500 ms só roda com a janela visível e o jogador em party; ao sair da party a lista esvazia (Fase 5, 11-18, 2026-12-18)."
   ],
   "rede": [
     {
@@ -308,13 +321,16 @@
   ],
   "diferencas": [
     "Módulo separado de `game_battle`; no oficial é o mesmo widget com `isPartyView` (filtros, cores e menus duplicados).",
-    "Não exige Premium e não conta no limite de listas.",
-    "Tooltips dos filtros fixos (\"Hide players\"...); tooltip do X \"Close party list\" é o texto do botão do painel, não da janela.",
-    "Ícone do painel `options/button_partylist.png` diferente das imagens oficiais."
+    "Desde a Fase 2 da auditoria (11-19, 2026-12-18) exige Premium (\"You need to have Premium Time to use this feature.\") e conta no limite de listas da Battle List. No login, a lista que ficou aberta é fechada sem gravar e reabre no `onPremiumChange(true)`, porque o 0x9F chega depois do `onGameStart`.",
+    "Ícone do painel `options/button_partylist.png` diferente das imagens oficiais.",
+    "Tooltip do X \"Close party list\" é o texto do botão do painel, não da janela."
   ],
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
-    "Suíte offline `minijanelas` (2026-12-13): `TibiaBattleListEntryParty`: 26 px, mana #0000FF 1 px abaixo da vida, fora do alcance as duas barras cheias em #707070 e de volta ao entrar. Não testada em jogo (pede 2 personagens)."
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaBattleListEntryParty`: 26 px, mana #0000FF 1 px abaixo da vida, fora do alcance as duas barras cheias em #707070 e de volta ao entrar. Não testada em jogo (pede 2 personagens).",
+    "Suíte offline `fase2_social_combate` (2026-12-18): sem Premium a lista não abre; a lista conta no limite.",
+    "Suíte offline `fase4_battle_social_market` (2026-12-18, exe novo, 22 casos sem falha): dicas Show/Hide dos filtros e `BattleIcon` grey down/up 20x20; captura da Party List com filtro e dica. Não testada em jogo.",
+    "Suíte offline `fase5_battle_party_magias` (2026-12-18, exe novo, 14 casos sem falha): início, parada ao esconder, reabertura fora de party e saída da party. Não testada em jogo."
   ],
   "docs": [
     {
@@ -328,6 +344,10 @@
     {
       "caminho": "docs/funcionalidades/combate-pvp/blocos.md",
       "assunto": "regras de party e shared XP (B4, A10, A11)"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
     }
   ]
 }

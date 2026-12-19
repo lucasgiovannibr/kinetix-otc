@@ -16,7 +16,8 @@
 <div class="duas"><nav class="lateral" aria-label="Navegação"><h2>daily-reward</h2><ul><li><a href="analise.html" aria-current="page">Daily Reward: análise consolidada e roteiro de correção</a></li><li><a href="implementacao.html">Daily Reward e Reward Wall: notas de implementação</a></li><li><a href="roteiro-teste.html">Roteiro de teste em jogo: Daily Reward e áreas de descanso</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-estado-atual-o-que-já-está-certo">1. Estado atual (o que já está certo)</a></li><li><a href="#2-achados-de-2026-12-05-clientexe">2. Achados de 2026-12-05 (client.exe)</a></li><li><a href="#3-roteiro-de-correção">3. Roteiro de correção</a></li><li><a href="#4-continua-suposição-depois-disso">4. Continua suposição depois disso</a></li><li><a href="#5-janela-pelo-qml-oficial-2026-12-12">5. Janela pelo QML oficial (2026-12-12)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: daily-reward</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="daily-reward-análise-consolidada-e-roteiro-de-correção">Daily Reward: análise consolidada e roteiro de correção</h1>
 <p>Criado em 2026-12-05. Junta o que já foi feito, o que foi conferido de novo no <code>client.exe</code> oficial 15.40 e o que
 ainda falta para o Daily Reward ficar igual ao oficial. A Fase 1 do roteiro (seção 3) foi feita no mesmo dia; as
-seções 1 e 2 descrevem o estado <strong>antes</strong> dela.</p>
+seções 1 e 2 descrevem o estado <strong>antes</strong> dela, menos a tabela da seção 1, atualizada em 2026-12-18 (auditoria
+10-20: <code>0xE4</code> lido no Lua, <code>0xE3</code> com leitor, <code>0xDE</code> em uso).</p>
 <p>Fontes: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\...\recompensa_diaria\</code>, Ghidra sem interface
 (<code>ghidra-scripts\consultar.ps1</code>, saída em <code>dados-protocolo\decompilado\class_TDailyReward*.c</code> e
 <code>class_TRewardWallDialogController.c</code>) e os textos de <code>1540\bin\client.en.qm</code>. Versão da fonte: 15.40. O sistema
@@ -51,15 +52,15 @@ existe desde a 11.x; os formatos anteriores à 15.40 não mudam.</p>
 <td><code>0xE4</code> dias</td>
 <td><code>u8 n</code>; por dia 2 conjuntos: <code>u8 n {u8 tipo ...}</code>; tipos 1 a 4</td>
 <td>envia</td>
-<td>lê (<code>readOfficialRewardDay</code>)</td>
+<td>lê no Lua: <code>game_rewardwall.lua</code> registra o opcode (<code>ProtocolGame.registerOpcode</code>, linha 861) e <code>onDailyRewardPacket</code> lê o pacote, com <code>readRewardDay</code> para cada dia; o leitor C++ antigo (<code>parseDailyReward</code>, formato anterior à 15.40) sai na Fase 5 da auditoria (10-4)</td>
 <td>igual</td>
 </tr>
 <tr>
 <td><code>0xE4</code> final</td>
 <td><code>u8 n {u32}</code>, <code>u16</code></td>
-<td>6 valores (2 a 7) e <code>1</code></td>
-<td>lê e descarta</td>
-<td><strong>formato igual, conteúdo errado (2.1)</strong></td>
+<td>7 valores (1 a 7) e o streak (Fase 1, 2026-12-05)</td>
+<td>lê no Lua a tabela do Reward Streak Bonus e o streak</td>
+<td>igual (2.1)</td>
 </tr>
 <tr>
 <td><code>0xE2</code></td>
@@ -72,8 +73,8 @@ existe desde a 11.x; os formatos anteriores à 15.40 não mudam.</p>
 <td><code>0xE3</code></td>
 <td>só o opcode</td>
 <td>não envia</td>
-<td>fecha a janela</td>
-<td>igual</td>
+<td>leitor C++ desde 2026-12-17 (auditoria 10-1; antes caía no <code>default</code> e pulava o resto da mensagem): <code>onCloseRewardWall</code> esconde a janela</td>
+<td>igual (só offline: suíte <code>fase2_outfit_dialogos</code>)</td>
 </tr>
 <tr>
 <td><code>0xE5</code></td>
@@ -86,8 +87,8 @@ existe desde a 11.x; os formatos anteriores à 15.40 não mudam.</p>
 <td><code>0xDE</code></td>
 <td><code>bool</code></td>
 <td>envia 0 (coletado) ou 1</td>
-<td>lê, <strong>ninguém usa</strong></td>
-<td>falta o destaque do botão (2.5)</td>
+<td>lê; <code>game_rewardwall.lua</code> (<code>onDailyRewardCollectionState</code>) destaca o botão</td>
+<td>igual; o valor que significa "esperando" é <code>ASSUMED(15.40)</code> (2.5)</td>
 </tr>
 <tr>
 <td><code>0xA9</code></td>
@@ -191,8 +192,9 @@ O terceiro saldo do rodapé da Reward Wall é o de Cosmetic Tokens, então <code
 deles. O fork usa o recurso 22 (<code>u64</code>), enviado só ao OTClient. Além disso, o oficial lê como <code>s32</code> os ids <code>0x1e</code> a
 <code>0x21</code>, <code>0x3c</code>, <code>0x50</code> e <code>0x56</code> a <code>0x5a</code>; o nosso <code>parseResourceBalance</code> leria <code>0x59</code> como <code>u64</code>.</p>
 <h3 id="25-0xde-destaque-do-botão">2.5 <code>0xDE</code>: destaque do botão</h3>
-<p>Texto oficial do botão: "Whenever a reward is waiting for you, this button will be highlighted." O C++ do cliente
-dispara <code>g_game.onDailyRewardCollectionState</code>, mas nenhum módulo Lua escuta: o botão da Reward Wall nunca destaca.
+<p>Texto oficial do botão: "Whenever a reward is waiting for you, this button will be highlighted." Em 2026-12-05 o C++
+disparava <code>g_game.onDailyRewardCollectionState</code> sem nenhum módulo Lua escutando; desde a Fase 1 da seção 3,
+<code>game_rewardwall.lua</code> escuta o evento e destaca o botão (auditoria 10-20 conferiu em 2026-12-17).
 Qual valor do <code>bool</code> significa "esperando" é <code>ASSUMED(15.40)</code> (o Canary manda 1 = não coletado).</p>
 <h3 id="26-textos-oficiais-clientenqm">2.6 Textos oficiais (<code>client.en.qm</code>)</h3>
 <p>A janela usa textos nossos. Os oficiais, entre outros:</p>

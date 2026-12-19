@@ -107,9 +107,8 @@ Também:
 - `tests/lua/*`: usam `g_game.getFixedClientVersion()`; saiu o teste "older protocol keeps the old meaning of the u16"
   do Reward Wall, que cobria o formato apagado.
 
-O que **continua** chamando `g_game.getClientVersion()` de propósito (não é ramo de versão): o pacote de login
-(`protocollogin.lua`), caminhos `data/things/<versão>` e dados por versão da Cyclopedia (Map e Houses), nome do
-arquivo de minimapa `.otcm`, cache do `game_social/data.lua` e `ServerList.add` no login.
+O que **continua** chamando `g_game.getClientVersion()` de propósito (não é ramo de versão): caminhos `data/things/<versão>` e dados por versão da Cyclopedia (Map e Houses), nome do
+arquivo de minimapa `.otcm` e `ServerList.add` no login.
 
 ### Sobras da Fase 2 (código morto que ficou)
 
@@ -123,7 +122,7 @@ As funções da tela antiga de `character.lua` e de `charms.lua` e o caminho do 
 
 ### O que foi testado na Fase 2
 
-**Offline (2026-12-05):** as seis suítes de `toolsun_lua_tests.ps1` (`anniversary` 8, `bossdifficulty` 21,
+**Offline (2026-12-05):** as seis suítes de `tools\run_lua_tests.ps1` (`anniversary` 8, `bossdifficulty` 21,
 `cyclopedia` 5, `proficiency` 22, `rewardwall` 11, `taskboard` 53) passaram, cada uma abrindo o `otclient.exe`; o
 cliente carregou todos os módulos sem erro de Lua. Os dois erros que sobravam no log eram anteriores à limpeza e
 foram corrigidos no mesmo dia (suítes `taskboard` e `cyclopedia` rodadas de novo, log sem erro nem aviso):
@@ -227,7 +226,8 @@ Consequências que valem lembrar:
 - O C++ não olha mais a versão para decidir formato. `g_game.setClientVersion(0)` (feito ao descarregar os assets)
   não muda mais a leitura de pacotes; a checagem "Must set a valid game protocol version" no login continua.
 - Features que continuam checadas no C++: as dinâmicas da tabela da Fase 3 e as de servidor customizado
-  (`GameNegativeOffset`, `GameMapMovePosition`, `GameCountU16`, `GameKeepUnawareTiles` etc.), que nenhuma versão liga.
+  (`GameNegativeOffset`, `GameCountU16`, `GameKeepUnawareTiles` etc.), que nenhuma versão liga. `GameMapMovePosition`
+  saiu na Fase 5 da auditoria (seção abaixo).
 - A lista `FIXED_FEATURES` do Lua continua ligando as 100: os leitores de assets e scripts de terceiros
   (`mods/game_bot`) ainda consultam algumas.
 - Onde um bloco resolvido declarava variável com nome usado no resto da função, ficou um bloco `{ ... }` solto para
@@ -313,12 +313,38 @@ de gema com bytes errados. Saiu tudo:
 
 **Ficou:** `0xAE` e `0xB0` do servidor não têm leitor (caem em "Unhandled opcode", com aviso no log; o Canary local não
 os envia). O "Report Statement" foi feito em 2026-12-06 no `game_bugreport` (só `0xF2`), e o "Report Text" (`0x9D` + `0x81` +
-`0xF2` tipo 4) no mesmo dia; ver `docs/funcionalidades/denuncias-e-menus/implementacao.md`, seções Report Statement e Report Text. As constantes `MessageRVR*` continuam em `const.h`/`const.lua` porque o mapa de modos por versão de
-`protocolcodes.cpp` ainda as cita. As traduções dos textos removidos continuam em `data/locales`.
+`0xF2` tipo 4) no mesmo dia; ver `docs/funcionalidades/denuncias-e-menus/implementacao.md`, seções Report Statement e Report Text. As constantes `MessageRVR*` continuam em `const.h` e em `const.lua` (`MessageModes.RVR*`); o mapa de modos de `protocolcodes.cpp` deixou de citá-las na Fase 5
+da auditoria (tabela única, abaixo). As traduções dos textos removidos continuam em `data/locales`.
 
 **Testado:** compilação com `tools\build_local.cmd` sem erro; as seis suítes offline com o executável novo
 (120 testes, nenhuma falha); `luajit -b` nos Lua alterados. **Em jogo (2026-12-06, pelo usuário):** console, menu de botão
 direito em jogador e zoom do mapa testados, sem erros. O `otclient.exe` anterior está em `backup-exe/2026-12-06-rule-violation/`.
+
+## Fase 5 da auditoria (2026-12-18)
+
+Restos de versão que a [auditoria de 2026-12-17](../projeto/auditoria-2026-12-17/README.md) achou fora das listas
+acima (achados 02-15, 16-N1, 01-16, 16-13, 11-10, 11-35, 06-16 e 05-17, mais o código morto 09-13 e 10-4). Arquivo
+inteiro que saiu foi movido para `D:\OT SERVER\backup\fase5-2026-12-18\` (lista e prova de que não tinha uso nos
+`LISTA-*.md` de lá); o resto foi apagado dentro do arquivo.
+
+| Onde | O que saiu |
+|---|---|
+| `src/client/const.h` e `modules/gamelib/const.lua` | `GameFeature` `GameMapMovePosition` (31), `GamePVPMode` (50) e `GameTacticsWithoutFightMode` (136), sem renumerar as outras; o enum `FightModes` (`FightOffensive`, `FightBalanced`, `FightDefensive`); `OLD_MARKETREQUEST_MY_OFFERS`/`_MY_HISTORY` (0xFFFE/0xFFFF) |
+| `protocolgameparse.cpp` (mapa) | os seis ramos de `GameMapMovePosition` dos pacotes de movimento do mapa (o `0x65` oficial não traz posição) |
+| fight mode (`protocolgamesend.cpp`, `game.cpp/.h`, `luafunctions.cpp`, `meta.lua`) | o modo de luta do `0xA0` (`sendChangeFightModes` grava só chase, secure e pvp, como o `CombatControls.qml`, que não tem fight mode), `g_game.setFightMode`/`getFightMode` e o `setFightMode` do login |
+| `0x11` UpdateNeeded | `parseUpdateNeeded` (C++) e `onGameUpdateNeeded` em `client_entergame/characterlist.lua`: a 15.40 não tem esse opcode (`pacotes 1540/INDICE.md`) |
+| porta 7171 | `modules/gamelib/protocollogin.lua` (`ProtocolLogin`, login binário) foi para o backup, com o `dofile` de `gamelib.otmod` e o enum `Proto::LoginServerOpts`: o login 15.40 é só pela web |
+| Market | `MarketRequest.OldMyOffers`/`OldMyHistory` (`gamelib/market.lua`) e as constantes e funções mortas de `market_helpers.lua` e `market_constants.lua`; o `0xF9` lê os tipos 1, 2 e 3 do oficial |
+| `protocolcodes.cpp` | `buildMessageModesMap(version)` virou uma tabela só, sem ramos por versão |
+| `Game::isUsingProtobuf` | a comparação `getProtocolVersion() >= 1281`; a função **fica**: devolve verdadeiro com a versão de protocolo ajustada (diferente de 0) e a feature `GameLoadSprInsteadProtobuf` desligada, que depende dos assets encontrados (16-13) |
+| `game_social/data.lua` | cache das atividades do Team Finder com chave por versão (virou cache único, 11-35) |
+| Roda e Daily Reward | o leitor antigo do `0x5F`, `sendApplyWheelPoints` e o enum 197 duplicado (09-13); o leitor C++ do `0xE4` no formato antigo (10-4: o `0xE4` é lido no Lua por `game_rewardwall`) |
+
+Também mudou sem ser resto de versão: os nomes de `0x84` (`REMOVEGRAPHICALEFFECT`) e `0x8B` (`CREATUREUPDATE`) seguem a
+lista oficial (02-15). Nenhum byte de pacote 15.40 mudou por causa da limpeza. Testes: suítes offline `fase5_cpp_protocolo`
+(protocolo), `fase5_assumed_entrada_interface` (0x11), `fase5_mercado` e `fase5_documentacao` (o que este guia diz
+continua valendo no código). Compilação, execução das suítes e teste em jogo ficam registrados no README da auditoria
+(seção 5), não aqui.
 
 ## Como trocar de versão (quando sair a próxima)
 

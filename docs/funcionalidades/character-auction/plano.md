@@ -7,7 +7,12 @@ versao: "15.40"
 
 # Character Auction (venda de personagem): análise e plano de implementação
 
-Feito em 2026-12-06. **Só análise e plano: nada foi implementado nem testado.**
+Análise e plano feitos em 2026-12-06. **Situação em 2026-12-18:** cliente pronto e testado só offline (fases 3 e 4:
+`0x76`, `0x80` tipos 0 a 4, janela `modules/game_charactertrade` aberta pelo botão `btnAuction` da Store; suítes
+`charactertrade` e `charactertradewindow`); Canary com as fases 1, 2 e 5 (regras, protocolo e ciclo do leilão);
+"Character Auction Won" escrito na Fase 3, parte 2 da auditoria (07-15, suíte `fase3b_login`) e o saldo reservado do
+`0xDF` gravado desde a Fase 1 (07-31). Faltam o site Char Bazaar (fase 6), o teste em jogo de ponta a ponta (fases 7
+e 8, achado 07-27) e conferir os 2 parâmetros do Visual do `0x80` (07-25). Ver a seção 6.
 Marcações usadas: **[exe]** = lido do `client.exe` 15.40 (código decompilado, nomes de propriedade ou
 `client.en.qm`); **[site]** = tibia.com; **[ASSUMED]** = dedução, vira `ASSUMED(15.40)` no código até ser
 confirmada.
@@ -177,6 +182,11 @@ Categorias de destaque (números lidos da tabela do enum); o número é também 
 - Título `Character Auction Won`; botão `Remind Me Later`
 - `Congratulations! You won an auction for a Tibia character! Unfortunately, you <font color='#FFFFFF'>do not have enough transferable Tibia Coins</font> on your account to pay for the auction.<br/><br/>To complete the trade, you need to have at least the amount of transferable Tibia Coins shown below.`
 - Linha: `<font color='#FFFFFF'>%1</font>: %2` + ícone + ` due before %3`
+- Feito em 2026-12-18 (Fase 3, parte 2 da auditoria, achado 07-15), só escrito, sem compilar nem rodar: o site manda
+  `session.charactertradepayments` com os leilões de status 2 (aguardando pagamento) em que a conta é a vencedora
+  (`name` do personagem, `dueamount` = `current_bid`, `duetimestamp` = `payment_due_at`); o cliente abre a janela depois
+  da lista de personagens (`modules/client_entergame/logindialogs.lua`, ficha `character-auction-won`). Formatos da
+  data e do número e o alcance de "Remind Me Later" são `ASSUMED(15.40)`. Suíte offline `fase3b_login`.
 
 ## 5. Regras
 
@@ -232,7 +242,7 @@ na fase 0 (seção 7).
 
 | Lugar | O que existe |
 |---|---|
-| OTClient | Protocolo pronto (fase 3): lê o `0x80`, envia o `0x76`, eventos `g_game.onCharacterTrade*` e funções `g_game.*CharacterTrade*`. Janela pronta (fase 4): módulo `modules/game_charactertrade`, aberto pelo botão `btnAuction` da Store; a Store mostra as coins reservadas no tooltip do saldo. Falta o pagamento pendente de quem ganhou (fase 7) |
+| OTClient | Protocolo pronto (fase 3): lê o `0x80`, envia o `0x76`, eventos `g_game.onCharacterTrade*` e funções `g_game.*CharacterTrade*`. Janela pronta (fase 4): módulo `modules/game_charactertrade`, aberto pelo botão `btnAuction` da Store; a Store mostra as coins reservadas no tooltip do saldo (o `0xDF` só passou a ser gravado com o Canary depois da correção do `0xFB`/`0xF2` em 2026-12-17, 07-1, 07-2 e 07-31). Pagamento pendente de quem ganhou ("Character Auction Won") escrito em 2026-12-18 (07-15). Tudo testado só offline |
 | Canary | Fases 1, 2 e 5 feitas: regras, gravação do leilão, protocolo (`0x76` lido de verdade, `0x80` tipos 0 a 4, fim de sessão 4, login recusado, coins reservadas no `0xDF`) e ciclo (início, fim, cobrança, mudança de conta, anulação, cancelamento). Os lances só existem quando o site gravar (fase 6) |
 | Site (`D:\OT SERVER\WEBSITE`, Laravel) | Menu "Bazaar" com `/bazaar` e `/bazaar/history` em `config/ot.php:80`; sem implementação |
 | Banco | Migração 63 (fase 1): `accounts.coins_reserved` e tabelas `character_auctions`, `character_auction_highlights`, `character_auction_bids`. Já aplicada no banco real em 2026-12-06 (teste do ciclo, fase 5) |
@@ -571,7 +581,7 @@ continua `ASSUMED(15.40)` que eles não mudaram na 15.40. Originais em
 - Lances gravam direto no banco em transação; o Canary só lê no server save e no fechamento.
 
 ### Fase 7: pagamento pendente no cliente e acabamento (2 dias)
-- Tela "Character Auction Won" no login (seção 4.4), alimentada pelo login.
+- Tela "Character Auction Won" no login (seção 4.4), alimentada pelo login: escrita em 2026-12-18, falta testar.
 - Atualizar `docs/funcionalidades/store/analise.md`, o guia de protocolo, 07, 11 e 14, e escrever o roteiro de teste em jogo.
 
 ### Fase 8: teste em jogo de ponta a ponta (2 dias)

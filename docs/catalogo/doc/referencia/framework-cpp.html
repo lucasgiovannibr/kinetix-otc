@@ -99,7 +99,7 @@
 <li>Um pool só é repintado quando o hash do conteúdo muda ou há animação (<code>DrawHashController</code>, <code>canRepaint</code>).</li>
 <li><code>TextureAtlas</code> agrupa texturas para reduzir draw calls; tamanhos em <code>config.ini</code>.</li>
 <li>Buffers temporários (<code>bindFrameBuffer</code>/<code>releaseFrameBuffer</code>): o primeiro nível do <code>FOREGROUND</code> usa filtro suave. <code>UIItem</code> pede filtro sem suavização (<code>nearest</code>) quando o item é ampliado por um fator inteiro (2x, 3x), para o pixel art ficar nítido. A cor de <code>bindFrameBuffer(size, cor)</code> tinge só o desenho de volta daquele buffer (guardada por nível em <code>m_framebufferColors</code>); não muda o estado de quem desenha depois.</li>
-<li><code>g_stats</code> / <code>AutoStat</code> medem o custo de cada etapa (tela em <code>client_debug_info</code>).</li>
+<li><code>g_stats</code> / <code>AutoStat</code> medem o custo de cada etapa (tela em <code>client_debug_info</code>, que não carrega para o jogador: carregar pelo terminal com <code>g_modules.ensureModuleLoaded('client_debug_info')</code>). Descrição que precisa ser montada (<code>fmt::format</code>, soma de textos) vai numa função que devolve <code>std::string</code> (<code>AutoStat s(STATS_X, [&amp;] { return ...; })</code>): ela só roda com as estatísticas ligadas (Fase 5 da auditoria, 16-10).</li>
 </ul>
 <p>Ao desenhar algo novo em C++, use <code>g_drawPool</code> (não chame OpenGL direto).</p>
 <p>Capturas de tela (<code>GraphicalApplication</code>): <code>doScreenshotArea(arquivo, area)</code> lê a tela já desenhada com <code>glReadPixels</code>
@@ -120,7 +120,7 @@ quadros em memória. Uso no Lua: <code>modules/game_notifications/controllers/sc
 <li><code>soundmanager_triggers.cpp</code>: ambiente e música do lugar (<code>0x85</code>) e o hino. <code>soundmanager_itemambience.cpp</code>: ambiente
   dos objetos do mapa.</li>
 <li>Botões: <code>setClickSound(2774)</code> toca ao apertar e já liga o 2775 ao soltar. <code>display-sound</code> toca quando a janela aparece.</li>
-<li>Para ver o que está tocando: módulo <code>game_soundDebug</code> (<code>g_sounds.getDebugSnapshot()</code>).</li>
+<li>Para ver o que está tocando: módulo <code>game_soundDebug</code> (<code>g_sounds.getDebugSnapshot()</code>), que não carrega para o jogador: carregar pelo terminal com <code>g_modules.ensureModuleLoaded('game_soundDebug')</code>.</li>
 </ul>
 <h2 id="recursos-e-arquivos-g_resources">Recursos e arquivos (<code>g_resources</code>)</h2>
 <p>Sistema virtual sobre PhysFS. <code>/data</code>, <code>/modules</code> e <code>/mods</code> são montados na raiz, então <code>/game_console/console</code> e <code>/images/...</code> funcionam. A escrita vai para a pasta do usuário (<code>setupUserWriteDir</code>). Também faz checksum, SHA-256, extração de zip/rar e criptografia de assets.</p>

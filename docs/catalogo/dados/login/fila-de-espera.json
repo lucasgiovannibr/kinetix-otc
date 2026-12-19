@@ -24,6 +24,17 @@
       "papel": "Contagem, nova tentativa e cancelamento"
     }
   ],
+  "capturas": [
+    {
+      "arquivo": "capturas/login/fila.png",
+      "legenda": "Na fila do mundo: o texto de cima vem do servidor (aqui simulado); a barra e a contagem são do cliente.",
+      "origem": {
+        "suite": "catalogo",
+        "arquivo": "wtest_cat_fila.png"
+      },
+      "data": "2026-12-18"
+    }
+  ],
   "controles": [
     {
       "id": "infoLabel",
@@ -58,7 +69,7 @@
     }
   ],
   "testes": [
-    "Suíte offline `charlist`: textos, medida e contagem. Sem captura no catálogo ainda. Não testada em jogo."
+    "Suíte offline `charlist`: textos, medida e contagem. Não testada em jogo."
   ],
   "docs": [
     {

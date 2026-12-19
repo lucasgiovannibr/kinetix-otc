@@ -81,7 +81,8 @@
   "regras": [
     "Lista estática do cliente, filtrada. \"Learnt Spells\" depende do `0x2E` que o servidor manda.",
     "Mana e cooldown podem ser alterados pelo servidor (`0x60`, ex.: Wheel/augments; origem `ASSUMED(15.40)`).",
-    "Runas 179/180 fora da lista (confirmado com print no roteiro de mira)."
+    "Runas 179/180 fora da lista (confirmado com print no roteiro de mira).",
+    "Nomes de grupo oficiais (`spellcooldown_spell_*`): Ultimate Strikes, Great Beams, Bursts of Nature, Stance etc., por `Spells.getGroupName` (auditoria 12-3, 2026-12-18)."
   ],
   "config": [
     {
@@ -235,17 +236,24 @@
   "diferencas": [
     "Botão apagar da busca é `button-clear-20x20` (não `icon-erase-small`), sem tooltip; Esc não solta o foco.",
     "Show More não desativa sem seleção (já é `TibiaButton` com o texto oficial desde 2026-12-13).",
-    "`spells.lua` tem 6 magias que não existem na 15.40 e vocações divergentes em 30, 78, 93 e 166-168.",
+    "Monk nas runas 30 e 78 e a chave morta de Magic Patch (172) foram corrigidos na Fase 2 (12-9); vocações de 93 e 166-168 seguem divergentes. As 7 magias que não existem no `spells.json` 15.40 (48, 79, 95, 108, 109, 191, 277) saíram na Fase 3 (12-2), junto com o registro delas no Canary.",
     "Alturas fixas (mínimo 240, altura 420) em vez de inicial 250 e mínimo calculado.",
     "Menu de filtros: itens e textos oficiais, mas a ordem, os separadores e \"All ...\" como caixa que marca o grupo inteiro são `ASSUMED(15.40)` (montado em C++ no oficial); `showUnkownSpells` não tem item no menu e não é usado.",
     "Painel sem os tooltips de Group, Cooldown e Mana/SP; sem lenshelp.",
-    "Canary não envia o 0x60 (mana e cooldown alterados pela Roda e pelos augments)."
+    "Canary não envia o 0x60 (mana e cooldown alterados pela Roda e pelos augments).",
+    "Fase 4 (15-4/15-18, 2026-12-18): os `Label` com fonte e cor escritas à mão do painel de detalhes viraram `TibiaText`/`TibiaTextDefault`, e o texto de exemplo da busca usa a cor e a fonte do `TibiaTextField` (`$text-disabled`). Mesmo visual; a captura do catálogo é refeita depois da suíte.",
+    "Em português os rótulos longos do painel de detalhes (\"Tipo de magia:\", \"Nível Mínimo:\") saem cortados à esquerda."
   ],
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): \"Show More\" é botão com o texto `tr('Show More')`, sem imagem. O resto da janela não foi testado.",
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
     "Suíte offline `minijanelas` (2026-12-13): `TibiaSpellListRow`: destaque `#80808055`, texto #F4F4F4 na selecionada e #C0C0C0 nas outras, setas para baixo e para cima mudam a linha, clique direito abre o menu de filtros sem \"Show in Magical Archive\". Captura conferida com zoom.",
-    "Suíte offline `minijanelas` (2026-12-13): itens do menu de filtros na ordem, Rune Spells, All Spell Groups e Druid escondendo e mostrando as linhas, opção salva como `showRuneSpells`, 0x2E pelo leitor C++ e Learnt Spells, 0x60 pelo leitor C++ mudando a mana e o cooldown no painel."
+    "Suíte offline `minijanelas` (2026-12-13): itens do menu de filtros na ordem, Rune Spells, All Spell Groups e Druid escondendo e mostrando as linhas, opção salva como `showRuneSpells`, 0x2E pelo leitor C++ e Learnt Spells, 0x60 pelo leitor C++ mudando a mana e o cooldown no painel.",
+    "Suíte offline `fase2_magias` (2026-12-18): Monk nas runas 30 e 78, Magic Patch só com 174, textos de `SpellGroupNames` e `getGroupTexts`.",
+    "Suíte offline `fase3_magias` (2026-12-18): nenhuma das 7 ids nem dos 7 nomes em `SpellInfo`, na Spell List nem na lista da action bar; as vizinhas oficiais (49, 110, 279) continuam.",
+    "Suíte offline `fase4_analisadores_cooldown_barras` (2026-12-18, Fase 4, 15-4): painel de detalhes em `TibiaText` (rótulos #C0C0C0) e `TibiaTextDefault` (valores, nome e 2ª linha da fórmula #F4F4F4), Verdana 11 negrito pelo token; valor segue com dica (`phantom: false`). Rodada em 2026-12-18, sem falha.",
+    "Só a lista rola: a barra da janela, que cobria o X da busca, fica escondida (`scroll-bar-hidden`); nomes dos campos cabem em português. Offline (suíte `minijanelas`, 2026-12-18), não testada em jogo.",
+    "Coluna dos nomes com a largura do maior (GridLayout do oficial): \"Instantânea\" cabe. Offline (2026-12-18), não testada em jogo."
   ],
   "docs": [
     {
@@ -259,6 +267,10 @@
     {
       "caminho": "docs/funcionalidades/mira-e-icones/roteiro.md",
       "assunto": "Magic Type, formato do cooldown e runas 179/180"
+    },
+    {
+      "caminho": "docs/projeto/auditoria-2026-12-17/README.md",
+      "assunto": "Auditoria 2026-12-17: roteiro e resultado das Fases 1 a 5"
     }
   ],
   "capturas": [
@@ -275,7 +287,7 @@
           390
         ]
       },
-      "data": "2026-12-14"
+      "data": "2026-12-18"
     }
   ]
 }

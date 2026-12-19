@@ -13,7 +13,7 @@
   <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
 </header>
 <div class="migalha">Referência › Cliente de versão única</div>
-<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html">Protocolo e rede</a></li><li><a href="versao-unica.html" aria-current="page">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#a-regra">A regra</a></li><li><a href="#limpeza-do-código-antigo-por-fases">Limpeza do código antigo (por fases)</a></li><li><a href="#o-que-mudou-na-fase-1">O que mudou na Fase 1</a></li><li><a href="#fase-2-2026-12-05-o-que-foi-limpo-no-lua">Fase 2 (2026-12-05): o que foi limpo no Lua</a></li><li><a href="#fase-3-2026-12-05-features-fixas">Fase 3 (2026-12-05): features fixas</a></li><li><a href="#fase-4-2026-12-05-c">Fase 4 (2026-12-05): C++</a></li><li><a href="#remoção-das-sobras-2026-12-05">Remoção das sobras (2026-12-05)</a></li><li><a href="#como-trocar-de-versão-quando-sair-a-próxima">Como trocar de versão (quando sair a próxima)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: versao</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="cliente-de-versão-única">Cliente de versão única</h1>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html">Protocolo e rede</a></li><li><a href="versao-unica.html" aria-current="page">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#a-regra">A regra</a></li><li><a href="#limpeza-do-código-antigo-por-fases">Limpeza do código antigo (por fases)</a></li><li><a href="#o-que-mudou-na-fase-1">O que mudou na Fase 1</a></li><li><a href="#fase-2-2026-12-05-o-que-foi-limpo-no-lua">Fase 2 (2026-12-05): o que foi limpo no Lua</a></li><li><a href="#fase-3-2026-12-05-features-fixas">Fase 3 (2026-12-05): features fixas</a></li><li><a href="#fase-4-2026-12-05-c">Fase 4 (2026-12-05): C++</a></li><li><a href="#remoção-das-sobras-2026-12-05">Remoção das sobras (2026-12-05)</a></li><li><a href="#fase-5-da-auditoria-2026-12-18">Fase 5 da auditoria (2026-12-18)</a></li><li><a href="#como-trocar-de-versão-quando-sair-a-próxima">Como trocar de versão (quando sair a próxima)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: versao</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="cliente-de-versão-única">Cliente de versão única</h1>
 <p>Decisão do usuário em <strong>2026-12-05</strong>: o cliente deixa de oferecer várias versões. Ele fala <strong>só a versão em
 desenvolvimento</strong> (hoje <strong>15.40</strong>, número 1540). O foco é sempre a versão mais atual; não se mantém código para
 versões antigas.</p>
@@ -159,9 +159,8 @@ lista de servidores com entrada antiga salva e o login no Canary local.</p>
 <li><code>tests/lua/*</code>: usam <code>g_game.getFixedClientVersion()</code>; saiu o teste "older protocol keeps the old meaning of the u16"
   do Reward Wall, que cobria o formato apagado.</li>
 </ul>
-<p>O que <strong>continua</strong> chamando <code>g_game.getClientVersion()</code> de propósito (não é ramo de versão): o pacote de login
-(<code>protocollogin.lua</code>), caminhos <code>data/things/&lt;versão&gt;</code> e dados por versão da Cyclopedia (Map e Houses), nome do
-arquivo de minimapa <code>.otcm</code>, cache do <code>game_social/data.lua</code> e <code>ServerList.add</code> no login.</p>
+<p>O que <strong>continua</strong> chamando <code>g_game.getClientVersion()</code> de propósito (não é ramo de versão): caminhos <code>data/things/&lt;versão&gt;</code> e dados por versão da Cyclopedia (Map e Houses), nome do
+arquivo de minimapa <code>.otcm</code> e <code>ServerList.add</code> no login.</p>
 <h3 id="sobras-da-fase-2-código-morto-que-ficou">Sobras da Fase 2 (código morto que ficou)</h3>
 <p>As funções da tela antiga de <code>character.lua</code> e de <code>charms.lua</code> e o caminho do opcode 227 do Task Board saíram em
 2026-12-05 (ver "Remoção das sobras"). Ficam só:</p>
@@ -187,8 +186,7 @@ arquivo de minimapa <code>.otcm</code>, cache do <code>game_social/data.lua</cod
 </tbody>
 </table></div>
 <h3 id="o-que-foi-testado-na-fase-2">O que foi testado na Fase 2</h3>
-<p><strong>Offline (2026-12-05):</strong> as seis suítes de <code>tools
-un_lua_tests.ps1</code> (<code>anniversary</code> 8, <code>bossdifficulty</code> 21,
+<p><strong>Offline (2026-12-05):</strong> as seis suítes de <code>tools\run_lua_tests.ps1</code> (<code>anniversary</code> 8, <code>bossdifficulty</code> 21,
 <code>cyclopedia</code> 5, <code>proficiency</code> 22, <code>rewardwall</code> 11, <code>taskboard</code> 53) passaram, cada uma abrindo o <code>otclient.exe</code>; o
 cliente carregou todos os módulos sem erro de Lua. Os dois erros que sobravam no log eram anteriores à limpeza e
 foram corrigidos no mesmo dia (suítes <code>taskboard</code> e <code>cyclopedia</code> rodadas de novo, log sem erro nem aviso):</p>
@@ -326,7 +324,8 @@ sequenciados, checksum e desafio no login sempre ligados.</p>
 <li>O C++ não olha mais a versão para decidir formato. <code>g_game.setClientVersion(0)</code> (feito ao descarregar os assets)
   não muda mais a leitura de pacotes; a checagem "Must set a valid game protocol version" no login continua.</li>
 <li>Features que continuam checadas no C++: as dinâmicas da tabela da Fase 3 e as de servidor customizado
-  (<code>GameNegativeOffset</code>, <code>GameMapMovePosition</code>, <code>GameCountU16</code>, <code>GameKeepUnawareTiles</code> etc.), que nenhuma versão liga.</li>
+  (<code>GameNegativeOffset</code>, <code>GameCountU16</code>, <code>GameKeepUnawareTiles</code> etc.), que nenhuma versão liga. <code>GameMapMovePosition</code>
+  saiu na Fase 5 da auditoria (seção abaixo).</li>
 <li>A lista <code>FIXED_FEATURES</code> do Lua continua ligando as 100: os leitores de assets e scripts de terceiros
   (<code>mods/game_bot</code>) ainda consultam algumas.</li>
 <li>Onde um bloco resolvido declarava variável com nome usado no resto da função, ficou um bloco <code>{ ... }</code> solto para
@@ -496,11 +495,71 @@ de gema com bytes errados. Saiu tudo:</p>
 </ul>
 <p><strong>Ficou:</strong> <code>0xAE</code> e <code>0xB0</code> do servidor não têm leitor (caem em "Unhandled opcode", com aviso no log; o Canary local não
 os envia). O "Report Statement" foi feito em 2026-12-06 no <code>game_bugreport</code> (só <code>0xF2</code>), e o "Report Text" (<code>0x9D</code> + <code>0x81</code> +
-<code>0xF2</code> tipo 4) no mesmo dia; ver <code>docs/funcionalidades/denuncias-e-menus/implementacao.md</code>, seções Report Statement e Report Text. As constantes <code>MessageRVR*</code> continuam em <code>const.h</code>/<code>const.lua</code> porque o mapa de modos por versão de
-<code>protocolcodes.cpp</code> ainda as cita. As traduções dos textos removidos continuam em <code>data/locales</code>.</p>
+<code>0xF2</code> tipo 4) no mesmo dia; ver <code>docs/funcionalidades/denuncias-e-menus/implementacao.md</code>, seções Report Statement e Report Text. As constantes <code>MessageRVR*</code> continuam em <code>const.h</code> e em <code>const.lua</code> (<code>MessageModes.RVR*</code>); o mapa de modos de <code>protocolcodes.cpp</code> deixou de citá-las na Fase 5
+da auditoria (tabela única, abaixo). As traduções dos textos removidos continuam em <code>data/locales</code>.</p>
 <p><strong>Testado:</strong> compilação com <code>tools\build_local.cmd</code> sem erro; as seis suítes offline com o executável novo
 (120 testes, nenhuma falha); <code>luajit -b</code> nos Lua alterados. <strong>Em jogo (2026-12-06, pelo usuário):</strong> console, menu de botão
 direito em jogador e zoom do mapa testados, sem erros. O <code>otclient.exe</code> anterior está em <code>backup-exe/2026-12-06-rule-violation/</code>.</p>
+<h2 id="fase-5-da-auditoria-2026-12-18">Fase 5 da auditoria (2026-12-18)</h2>
+<p>Restos de versão que a <a href="../projeto/auditoria-2026-12-17/README.html">auditoria de 2026-12-17</a> achou fora das listas
+acima (achados 02-15, 16-N1, 01-16, 16-13, 11-10, 11-35, 06-16 e 05-17, mais o código morto 09-13 e 10-4). Arquivo
+inteiro que saiu foi movido para <code>D:\OT SERVER\backup\fase5-2026-12-18\</code> (lista e prova de que não tinha uso nos
+<code>LISTA-*.md</code> de lá); o resto foi apagado dentro do arquivo.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Onde</th>
+<th>O que saiu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/client/const.h</code> e <code>modules/gamelib/const.lua</code></td>
+<td><code>GameFeature</code> <code>GameMapMovePosition</code> (31), <code>GamePVPMode</code> (50) e <code>GameTacticsWithoutFightMode</code> (136), sem renumerar as outras; o enum <code>FightModes</code> (<code>FightOffensive</code>, <code>FightBalanced</code>, <code>FightDefensive</code>); <code>OLD_MARKETREQUEST_MY_OFFERS</code>/<code>_MY_HISTORY</code> (0xFFFE/0xFFFF)</td>
+</tr>
+<tr>
+<td><code>protocolgameparse.cpp</code> (mapa)</td>
+<td>os seis ramos de <code>GameMapMovePosition</code> dos pacotes de movimento do mapa (o <code>0x65</code> oficial não traz posição)</td>
+</tr>
+<tr>
+<td>fight mode (<code>protocolgamesend.cpp</code>, <code>game.cpp/.h</code>, <code>luafunctions.cpp</code>, <code>meta.lua</code>)</td>
+<td>o modo de luta do <code>0xA0</code> (<code>sendChangeFightModes</code> grava só chase, secure e pvp, como o <code>CombatControls.qml</code>, que não tem fight mode), <code>g_game.setFightMode</code>/<code>getFightMode</code> e o <code>setFightMode</code> do login</td>
+</tr>
+<tr>
+<td><code>0x11</code> UpdateNeeded</td>
+<td><code>parseUpdateNeeded</code> (C++) e <code>onGameUpdateNeeded</code> em <code>client_entergame/characterlist.lua</code>: a 15.40 não tem esse opcode (<code>pacotes 1540/INDICE.md</code>)</td>
+</tr>
+<tr>
+<td>porta 7171</td>
+<td><code>modules/gamelib/protocollogin.lua</code> (<code>ProtocolLogin</code>, login binário) foi para o backup, com o <code>dofile</code> de <code>gamelib.otmod</code> e o enum <code>Proto::LoginServerOpts</code>: o login 15.40 é só pela web</td>
+</tr>
+<tr>
+<td>Market</td>
+<td><code>MarketRequest.OldMyOffers</code>/<code>OldMyHistory</code> (<code>gamelib/market.lua</code>) e as constantes e funções mortas de <code>market_helpers.lua</code> e <code>market_constants.lua</code>; o <code>0xF9</code> lê os tipos 1, 2 e 3 do oficial</td>
+</tr>
+<tr>
+<td><code>protocolcodes.cpp</code></td>
+<td><code>buildMessageModesMap(version)</code> virou uma tabela só, sem ramos por versão</td>
+</tr>
+<tr>
+<td><code>Game::isUsingProtobuf</code></td>
+<td>a comparação <code>getProtocolVersion() &gt;= 1281</code>; a função <strong>fica</strong>: devolve verdadeiro com a versão de protocolo ajustada (diferente de 0) e a feature <code>GameLoadSprInsteadProtobuf</code> desligada, que depende dos assets encontrados (16-13)</td>
+</tr>
+<tr>
+<td><code>game_social/data.lua</code></td>
+<td>cache das atividades do Team Finder com chave por versão (virou cache único, 11-35)</td>
+</tr>
+<tr>
+<td>Roda e Daily Reward</td>
+<td>o leitor antigo do <code>0x5F</code>, <code>sendApplyWheelPoints</code> e o enum 197 duplicado (09-13); o leitor C++ do <code>0xE4</code> no formato antigo (10-4: o <code>0xE4</code> é lido no Lua por <code>game_rewardwall</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Também mudou sem ser resto de versão: os nomes de <code>0x84</code> (<code>REMOVEGRAPHICALEFFECT</code>) e <code>0x8B</code> (<code>CREATUREUPDATE</code>) seguem a
+lista oficial (02-15). Nenhum byte de pacote 15.40 mudou por causa da limpeza. Testes: suítes offline <code>fase5_cpp_protocolo</code>
+(protocolo), <code>fase5_assumed_entrada_interface</code> (0x11), <code>fase5_mercado</code> e <code>fase5_documentacao</code> (o que este guia diz
+continua valendo no código). Compilação, execução das suítes e teste em jogo ficam registrados no README da auditoria
+(seção 5), não aqui.</p>
 <h2 id="como-trocar-de-versão-quando-sair-a-próxima">Como trocar de versão (quando sair a próxima)</h2>
 <ol>
 <li>Canary primeiro (ou junto): o cliente não fala duas versões; sem servidor na versão nova não há login.</li>

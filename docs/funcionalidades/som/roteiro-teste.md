@@ -8,7 +8,7 @@ versao: "15.40"
 # Som: roteiro de teste em jogo
 
 Pré-requisitos: Canary 15.40 local e o `otclient.exe` compilado em 2026-12-15 ou depois. Um segundo personagem ajuda nos
-testes de chat e de outros jogadores. Se algo não tocar, o módulo `game_soundDebug` mostra o que chegou e com que volume.
+testes de chat e de outros jogadores. Se algo não tocar, o módulo `game_soundDebug` mostra o que chegou e com que volume. Ele não carrega para o jogador: antes, rode no terminal `g_modules.ensureModuleLoaded('game_soundDebug')` (o botão "Sound Debug" e o atalho Ctrl+Alt+S só existem depois disso).
 Análise: [analise.md](analise.md).
 
 | # | Passo | Esperado | Resultado (data, quem) |

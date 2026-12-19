@@ -59,6 +59,9 @@ Explicação das regras: <code>docs/praticas/padroes-e-armadilhas.md</code>.</p>
   <strong>cp1252</strong> (não regravar em UTF-8), antes do fechamento da tabela <code>translation</code>.</li>
 <li>No <code>.otui</code>: <code>!text: tr('...')</code>, <code>!tooltip: tr('...')</code>, <code>!placeholder: tr('...')</code>. No Lua: também as opções de
   combo, tooltips, caixas de confirmação, avisos e nomes de tecla de atalho.</li>
+<li><code>text:</code> ou <code>tooltip:</code> sem <code>!</code>, e <code>setText('...')</code> sem <code>tr()</code>, saem sempre em inglês. Conferir com
+  <code>python tests/lua/fase5_traducoes/inventario.py</code> (chaves literais de <code>tr()</code> sem entrada no <code>pt.lua</code>; não vê
+  <code>tr(variavel)</code>).</li>
 <li>Constante com texto (tabela de títulos, ajuda longa) é traduzida na hora de desenhar: <code>tr(CONSTANTE)</code>.</li>
 <li>Chave com quebra de linha (<code>\n</code>) fica numa linha só do <code>pt.lua</code>, com o <code>\n</code> escrito como dois caracteres. Ao gravar o arquivo por script, não deixe o <code>\n</code> virar quebra real: o Lua dá erro de sintaxe e o <code>client_locales</code> inteiro deixa de carregar. Depois de editar, abra o cliente e confira que as traduções carregam.</li>
 <li>Lista (combo) com texto traduzido: guardar a chave em inglês em <code>data</code> (<code>addOption(tr(chave), chave)</code>) e comparar pela chave, nunca pelo texto mostrado.</li>
@@ -74,6 +77,7 @@ Explicação das regras: <code>docs/praticas/padroes-e-armadilhas.md</code>.</p>
 <ul>
 <li class="tarefa"><span class="caixa"></span>Sintaxe: <code>luajit -b</code> em cada <code>.lua</code> alterado (é o que o CI faz):
       <code>&amp; "D:\OT SERVER\CLIENTES\otclient-build\vcpkg_installed\x64-windows-static-release\tools\luajit\luajit.exe" -b arquivo.lua NUL</code></li>
+<li class="tarefa"><span class="caixa"></span>Timer só com a janela aberta: cancelado ao esconder, no fim do jogo e no <code>terminate</code>; pedidos repetidos viram um só</li>
 <li class="tarefa"><span class="caixa"></span>Entrar, sair e entrar de novo sem erro de opcode ou evento duplicado</li>
 <li class="tarefa"><span class="caixa"></span><code>otclient.log</code> sem erros nem "Font ... not found" novos</li>
 <li class="tarefa"><span class="caixa"></span>Estados: vazio, com dados, selecionado, desativado, recusa do servidor, sem resposta, conta free</li>

@@ -34,8 +34,8 @@ já existe muda só pela migração descrita mais abaixo.</p>
 <tbody>
 <tr>
 <td>1</td>
-<td>Título de diálogo: <strong><code>NewMainWindow</code></strong> (<code>Verdana Bold-11px</code> <code>#909090</code>)</td>
-<td><code>MainWindow</code> (fonte fina <code>#dfdfdf</code>) é <strong>legado</strong>: continua funcionando e sai de uma tela só quando ela for refatorada e recapturada</td>
+<td>Diálogo: <strong><code>TibiaDialog</code></strong> / <code>TibiaMainDialog</code> (<code>data/styles/components/dialog.otui</code>), o componente único do oficial (<code>TibiaDialog.qml</code>): título <code>Verdana Bold-11px</code> <code>#909090</code>, conteúdo a 29 em cima e 16 nos lados e embaixo, arrasta só pela faixa do título de 17 px. <code>Window</code>/<code>MainWindow</code> são só nomes antigos dele (<code>Window &lt; TibiaDialog</code> em <code>data/styles/10-windows.otui</code>) e valem igual</td>
+<td><code>NewMainWindow</code>/<code>NewWindow</code> é o <strong>legado</strong>: mesma moldura e título, mas o conteúdo começa na borda de dentro (17/4) e cada tela posiciona os filhos à mão; continua funcionando e sai de uma tela só quando ela for refeita e recapturada. Detalhes em <a href="../referencia/design-system.html">design-system</a></td>
 </tr>
 <tr>
 <td>2</td>
@@ -172,8 +172,9 @@ já existe muda só pela migração descrita mais abaixo.</p>
   Telas com posições medidas (inspect, report, Store, Prey) usam <code>padding: 0</code> e <code>margin-*</code> absolutas a partir
   da borda da janela.</li>
 <li>Tamanho da janela é o do print (ex.: inspect 700x404, Store 780x537, Prey 698x563, Stash 788x571).</li>
-<li>A diferença entre <code>MainWindow</code> e <code>NewMainWindow</code> não é só o título: o padding muda (36/16 contra 17/4).
-  Ao trocar uma janela legada, as margens dos filhos precisam ser revistas (ver migração).</li>
+<li><code>MainWindow</code> e <code>NewMainWindow</code> têm a mesma moldura e o mesmo título; muda o padding (29/16 do oficial contra
+  17/4). A migração vai de <code>NewMainWindow</code> para <code>TibiaDialog</code>/<code>MainWindow</code>, nunca o contrário: ao trocar, as
+  margens dos filhos precisam ser revistas (ver migração).</li>
 </ul>
 <h2 id="blocos-internos-cards-e-painéis">Blocos internos (cards e painéis)</h2>
 <h3 id="estilos-base-datastyles15-boxesotui">Estilos base (<code>data/styles/15-boxes.otui</code>)</h3>
@@ -303,8 +304,8 @@ textura da janela por trás.</p>
 <h3 id="listas">Listas</h3>
 <ul>
 <li><code>TextList</code>: fundo <code>#636363</code>, borda <code>#272727</code> com direita e base <code>#747474</code>, <code>padding: 1</code>.</li>
-<li>Linhas alternadas e seleção: <code>$var-textlist-even #414141</code>, <code>odd #484848</code>, <code>selected #585858</code>
-  (<code>0-vars.otui</code>).</li>
+<li>Linhas alternadas e seleção: <code>#414141</code>, <code>#484848</code> e <code>#585858</code>, pelos tokens <code>$tableview-*</code> (as variáveis
+  <code>$var-textlist-*</code> saíram de <code>0-vars.otui</code> na Fase 5 da auditoria).</li>
 <li>Barra: <code>VerticalQtScrollBar</code> (12px, margem 1 em cima, à direita e embaixo, para a borda clara aparecer).</li>
 <li>Linhas de 16 a 20px conforme o print (Highscores 16, inspect 20, menus 19/20).</li>
 </ul>
@@ -467,7 +468,8 @@ textura da janela por trás.</p>
 </tr>
 </tbody>
 </table></div>
-<p><code>cipsoftFont</code> escurece a cor: <code>#ffffff</code> aparece como <code>#c0c0c0</code> na tela.</p>
+<p><code>cipsoftFont</code> escurece a cor: <code>#ffffff</code> aparece como <code>#c0c0c0</code> na tela. A <code>cipsoftFont-wide</code> <strong>não</strong>: a textura é branca, e o texto do botão nessa fonte usa <code>$text-dialog</code> para dar o mesmo <code>#C0C0C0</code> (botão Stop do inventário, Fase 4).</p>
+<p>A tabela acima é o levantamento de 2026-11-30, com os nomes antigos de <code>0-vars.otui</code>; dessas variáveis só <code>$var-text-color</code> ainda existe (Fase 5 da auditoria). Hoje toda cor nova vem dos tokens de <code>data/styles/0-tokens.otui</code> pelo <strong>papel</strong> que o QML dá ao elemento (<code>$text-dialog</code>, <code>$text-caption</code>, <code>$text-disabled</code>, <code>$text-error</code>, <code>$text-warning</code>, <code>$tableview-*</code>, <code>$textfield-*</code>); a lista e as regras estão em <a href="../referencia/design-system.html#3-tokens">design-system.md</a>. Hex escrito só fica quando o oficial não tem token nem valor no <code>TibiaStyle</code> (cor medida em print, literal do QML), sempre com um comentário que diga de onde veio. Cor nunca vai no Lua: o Lua liga estados (<code>setOn</code>, <code>setChecked</code>, <code>setEnabled</code>) e o <code>.otui</code> dá a cor de cada estado; quando o Lua precisa do valor (texto com <code>[color=...]</code>), lê o estilo com <code>g_ui.getStyle('TibiaTextNegative').color</code>.</p>
 <h3 id="hierarquia">Hierarquia</h3>
 <ol>
 <li>Título da janela: o <code>text</code> da própria janela.</li>
@@ -1208,11 +1210,11 @@ login. As telas do jogo não foram abertas.</p>
 </tr>
 <tr>
 <td><code>icons/icon-tibiacointransferable</code> (movida de <code>store/</code>)</td>
-<td><code>game_shop/images/coin_second</code>, Store</td>
+<td><code>game_shop/images/coin_second</code> (módulo no backup desde a Fase 5), Store</td>
 <td>15</td>
 </tr>
 <tr>
-<td><code>ui/price-box</code> (era <code>game/prey/balanceBg</code>, sem nome oficial)</td>
+<td><code>ui/price-box</code> (no backup desde a Fase 5, sem uso; era <code>game/prey/balanceBg</code>, sem nome oficial)</td>
 <td>Forge <code>balanceBg</code>, Store <code>price-box</code></td>
 <td>9</td>
 </tr>
@@ -1464,7 +1466,7 @@ abertas.</p>
 <td>Cyclopedia <code>icon-arrow7x7-right</code>, <code>icon-right-arrow</code>, <code>icon-arrow7x7-down</code></td>
 </tr>
 <tr>
-<td><code>ui/checkbox-checked</code>, <code>-unchecked</code></td>
+<td><code>ui/checkbox-checked</code>, <code>-unchecked</code> (no backup desde a Fase 5, sem uso)</td>
 <td>Store</td>
 </tr>
 <tr>
@@ -1601,7 +1603,7 @@ na abertura) sem erro no log.</p>
 </tr>
 <tr>
 <td><code>PreyField</code>, <code>CharmPriceBox</code>, <code>MapValueBox</code> → <code>DarkField</code></td>
-<td>não, mas fonte, cor e alinhamento passam a vir do estilo</td>
+<td>não, mas fonte, cor e alinhamento passam a vir do estilo (tokens <code>$font-default</code>, <code>$text-dialog</code>, <code>$frame-sunken-dark</code>/<code>-light</code> desde 2026-12-18)</td>
 <td>texto centralizado</td>
 </tr>
 <tr>
@@ -1615,8 +1617,8 @@ na abertura) sem erro no log.</p>
 <td>recaptura em jogo das telas da lista</td>
 </tr>
 <tr>
-<td><code>MainWindow</code> → <code>NewMainWindow</code></td>
-<td><strong>sim</strong>: fonte e cor do título, padding 36/16 → 17/4</td>
+<td><code>NewMainWindow</code> → <code>TibiaDialog</code>/<code>MainWindow</code></td>
+<td><strong>sim</strong>: padding 17/4 → 29/16 (moldura e título iguais)</td>
 <td>rever as margens de todos os filhos; recaptura completa</td>
 </tr>
 <tr>
@@ -1652,33 +1654,16 @@ na abertura) sem erro no log.</p>
 <td>baixo</td>
 </tr>
 <tr>
-<td><code>MainWindow</code> legado</td>
-<td>45 arquivos, inclusive inspect, report, stash, social, chat e count</td>
+<td><code>NewMainWindow</code> legado</td>
+<td>cerca de 25 telas posicionadas pelo print</td>
 <td>alto: padding</td>
 </tr>
 </tbody>
 </table></div>
 <p>Ordem: primeiro as trocas que não mudam o desenho (afundada, relevo, campo, ícone de ouro); depois os cards,
-uma tela por vez com o print; <code>MainWindow</code> por último, só quando a tela for refeita por outro motivo.</p>
+uma tela por vez com o print; <code>NewMainWindow</code> → <code>TibiaDialog</code> por último, só quando a tela for refeita por outro motivo.</p>
 <h3 id="estado-da-migração">Estado da migração</h3>
-<div class="rolagem"><table>
-<thead>
-<tr>
-<th>Janela</th>
-<th>Boxes</th>
-<th>Card</th>
-<th>Janela</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>nenhuma migrada ainda</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table></div>
+<p>A migração de <code>Label</code> e cores hex para componentes e tokens (auditoria 15-4/15-18) está registrada por módulo na tabela "Situação" de <a href="../referencia/design-system.html#5-situação">design-system.md</a>. Na Fase 4 da auditoria (2026-12-18) entraram cerca de 45 módulos oficiais, por grupos de telas, cada um com captura antes e depois; faltam a base <code>Label</code> de <code>10-labels.otui</code>, os módulos de desenvolvimento e <code>mods/</code>, e as cores de dados em Lua.</p>
 <h2 id="inconsistências-encontradas">Inconsistências encontradas</h2>
 <div class="rolagem"><table>
 <thead>
@@ -1721,13 +1706,13 @@ uma tela por vez com o print; <code>MainWindow</code> por último, só quando a 
 </tr>
 <tr>
 <td>Variáveis de <code>0-vars.otui</code></td>
-<td>só 5 arquivos usam <code>$var-*</code>; as telas refeitas escrevem as cores e fontes à mão</td>
-<td>trocar uma cor exige busca</td>
+<td>restam 5 variáveis, em 4 arquivos; as outras 34 saíram na Fase 5 da auditoria</td>
+<td>usar os tokens de <code>0-tokens.otui</code></td>
 </tr>
 <tr>
 <td>Imagens inexistentes</td>
-<td><code>progressbar_thick</code>, <code>progressbarhpmana</code> (<code>10-progressbars.otui</code>), <code>up</code> (<code>client_topmenu</code>), <code>minipanel</code> (<code>mods/game_tasks</code>)</td>
-<td>aparecem vazias; não são das telas refeitas</td>
+<td><code>up</code> (<code>client_topmenu</code>)</td>
+<td>aparece vazia; as de <code>10-progressbars.otui</code> e de <code>mods/game_tasks</code> saíram com os estilos e o módulo na Fase 5</td>
 </tr>
 <tr>
 <td><code>Label</code> padrão</td>
@@ -1747,10 +1732,18 @@ captura de cada uma.</p>
 <li>Não escurecer botão desativado com <code>cipsoftFont</code> e cor escura (as letras somem): o <code>TibiaButton</code> já usa
   <code>$font-small-disabled</code>, que dá o <code>#707070</code> oficial.</li>
 <li>Não usar opacidade para desativar onde o oficial usa o quadriculado (Conversion da Forge, Outfit, Imbuing).</li>
-<li>Não criar tooltip próprio nem mudar as constantes por módulo.</li>
+<li>Não criar tooltip próprio nem mudar as constantes por módulo: o <code>g_tooltip</code> (<code>modules/corelib/ui/tooltip.lua</code>) segue o
+  <code>Tooltip.qml</code> (500 ms parado, acima do ponto do mouse, some ao mexer ou clicar) e lê o estilo <code>TibiaTooltip</code>
+  (<code>$tooltip-*</code>). Ícone de ajuda sem atraso: <code>tooltip-delay: 0</code> (já no <code>TibiaGuiHelp</code>).</li>
+<li>Não pintar no Lua a cor de uma célula ou linha de tabela (<code>setColor</code>): ao desmarcar a linha o estilo devolve a cor
+  base e o vermelho some. Usar um estilo de célula (<code>TibiaTableCellWarning</code>) e a linha herdando <code>TibiaListRow</code>.</li>
+<li>Não desenhar imagem <code>-disabled</code> para botão desativado: o oficial usa a imagem normal com o <code>TibiaDisabledOverlay</code>
+  por cima (X do Manage Containers, busca do Social).</li>
+<li>Não escolher o token pelo valor que bate: <code>$tableview-background</code> é o fundo vazio da tabela, <code>$text-error</code> o erro de
+  formulário (<code>#C04040</code>), <code>$text-negative</code> o saldo negativo (<code>#D33C3C</code>), <code>$text-warning</code> o aviso (<code>#F75F5F</code>).</li>
 <li>Não misturar controle antigo e novo na mesma tela (<code>CheckBox</code> + <code>QtCheckBox</code>, <code>ComboBox</code> + <code>QtComboBox</code>).</li>
 <li>Não criar card, caixa afundada, campo escuro ou quadriculado no módulo: usar os estilos de <code>15-boxes.otui</code>.</li>
-<li>Não usar <code>t2pixel-up-frame-borderimage</code> nem <code>MainWindow</code> em tela nova.</li>
+<li>Não usar <code>t2pixel-up-frame-borderimage</code> nem <code>NewMainWindow</code> em tela nova: diálogo novo é <code>TibiaDialog</code>/<code>TibiaMainDialog</code>.</li>
 <li>Não criar estilo de slot por tela nem pintar moldura de raridade à mão.</li>
 <li>Não migrar várias telas de uma vez, nem sem captura antes e depois.</li>
 <li>Não copiar imagem para dentro do módulo quando ela já existe no repositório; não apagar cópia sem mapear os
