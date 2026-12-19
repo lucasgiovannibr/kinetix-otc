@@ -575,6 +575,17 @@ local function getTryOnKind(product)
 end
 
 getProductData = function(product)
+    local entries = getBundleEntries(product)
+    if #entries > 1 then
+        local pictures = {}
+        for _, entry in ipairs(entries) do
+            pictures[#pictures + 1] = getProductData(getBundleVisual(entry))
+        end
+        if #pictures > 1 then
+            return { VALOR = "bundle", pictures = pictures }
+        end
+    end
+
     local outfit = product.outfit or {}
     local colors = {
         head = product.outfitHead or outfit.lookHead,
@@ -605,9 +616,67 @@ getProductData = function(product)
     end
 end
 
+-- The official client shows one ready-made picture per bundle; here the products themselves are drawn together, in
+-- two columns: two of them side by side, a third one centred below, four as 2x2. The others are only in the list
+-- "This package contains:".
+local BUNDLE_MAX_PICTURES = 4
+
+-- a creature is drawn inside an area of 64x64, most of it empty for an outfit: in a smaller box only what does not fit
+-- is reduced, so the character is not half the size of the other products
+local CREATURE_AREA = 64
+local SPRITE_SIZE = 32
+
+local function fitCreature(widget, cell, tries)
+    if cell >= CREATURE_AREA or widget:isDestroyed() or widget:getClassName() ~= 'UICreature' then
+        return
+    end
+    local visible = widget:getCreature():getExactSize(0, 0, 0, 0, 0)
+    if visible <= SPRITE_SIZE then
+        -- the sprites are still loading (the engine answers its minimum, 32): the whole area stays inside the box
+        -- until the size is known
+        tries = tries or 0
+        if tries < 40 then
+            scheduleEvent(function() fitCreature(widget, cell, tries + 1) end, 50)
+        end
+        return
+    end
+    local size = math.max(cell, math.min(CREATURE_AREA, math.floor(CREATURE_AREA * cell / visible)))
+    widget:breakAnchors()
+    widget:setSize({ width = size, height = size })
+    widget:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+    widget:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+end
+
+local function createBundleImage(imageParent, pictures)
+    local grid = g_ui.createWidget('UIWidget', imageParent)
+    grid:setId('bundlePicture')
+    grid:fill('parent')
+    local area = imageParent:getPaddingRect()
+    local cell = math.floor(math.min(area.width, area.height) / 2)
+    local count = math.min(#pictures, BUNDLE_MAX_PICTURES)
+    local rows = math.ceil(count / 2)
+    local left = math.floor((area.width - cell * 2) / 2)
+    local top = math.floor((area.height - cell * rows) / 2)
+    for i = 1, count do
+        local column = (i - 1) % 2
+        local alone = i == count and column == 0
+        local picture = g_ui.createWidget('UIWidget', grid)
+        picture:setSize({ width = cell, height = cell })
+        picture:addAnchor(AnchorTop, 'parent', AnchorTop)
+        picture:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        picture:setMarginTop(top + math.floor((i - 1) / 2) * cell)
+        picture:setMarginLeft(left + (alone and math.floor(cell / 2) or column * cell))
+        picture:setPhantom(true)
+        fitCreature(createProductImage(picture, pictures[i]), cell)
+    end
+    return grid
+end
+
 createProductImage = function(imageParent, data)
     local widget
-    if data.VALOR == "item" then
+    if data.VALOR == "bundle" then
+        widget = createBundleImage(imageParent, data.pictures)
+    elseif data.VALOR == "item" then
         widget = g_ui.createWidget('UIItem', imageParent)
         widget:setVirtual(true)
         widget:setItemId(data.ID)
@@ -632,6 +701,7 @@ createProductImage = function(imageParent, data)
     widget.isPicture = true
     widget:setPhantom(true)
     widget:fill('parent')
+    return widget
 end
 
 -- The server sends the charges of these products in the same field as the amount of the others:

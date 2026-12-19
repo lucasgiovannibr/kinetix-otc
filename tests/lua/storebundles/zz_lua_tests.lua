@@ -86,6 +86,23 @@ local function run()
         end
         return table.concat(names, ', ')
     end
+    -- how many products the picture draws, all of them inside its box
+    local function picturesOf(box)
+        local grid = box:getChildById('bundlePicture')
+        if not grid then return 0 end
+        local area = box:getRect()
+        for _, picture in ipairs(grid:getChildren()) do
+            local rect = picture:getRect()
+            local drawn = picture:getFirstChild()
+            if drawn:getClassName() == 'UICreature' then
+                local visible = drawn:getCreature():getExactSize(0, 0, 0, 0, 0) * drawn:getWidth() / 64
+                assert(visible <= math.max(rect.width, 32) + 1, 'creature larger than its place: ' .. visible)
+            end
+            assert(rect.width > 0 and rect.x >= area.x and rect.y >= area.y
+                and rect.x + rect.width <= area.x + area.width and rect.y + rect.height <= area.y + area.height, 'outside the box')
+        end
+        return grid:getChildCount()
+    end
     local function shot(name)
         step(400, function() g_app.doScreenshot('wtest_bundles_' .. name .. '.png') end)
     end
@@ -104,9 +121,23 @@ local function run()
             eq(flagOf(find(list, 'Hunting Supplies Bundle')), 'expires')
             eq(flagOf(find(list, 'Winter Bundle')), nil)
         end)
+        test('the products of a bundle are drawn together', function()
+            eq(picturesOf(find(list, 'Frost Bundle').image), 3)
+            eq(picturesOf(find(list, 'Winter Bundle').image), 4)
+            eq(picturesOf(find(list, 'Potion Bundle').image), 2)
+        end)
         choose('Frost Bundle')
     end)
     step(1200, function()
+        test('the creatures fit after the sprites load', function()
+            for _, name in ipairs({ 'Frost Bundle', 'Archer Bundle', 'Winter Bundle' }) do
+                local box = find(list, name).image
+                picturesOf(box)
+                local outfit = box:getChildById('bundlePicture'):getFirstChild():getFirstChild()
+                assert(outfit:getCreature():getExactSize(0, 0, 0, 0, 0) > 32, 'sprites not loaded')
+                assert(outfit:getWidth() > 32, name .. ': outfit still reduced to half')
+            end
+        end)
         test('products of the bundle', function()
             eq(bundleNames(), 'Full Frost Tracer Outfit, Frostbringer, Ice Chandelier')
         end)
@@ -121,6 +152,28 @@ local function run()
         end)
     end)
     shot('sale')
+    step(1200, function() choose('Winter Bundle') end)
+    step(100, function()
+        test('four products in the large picture', function() eq(picturesOf(ui.panelItem.image), 4) end)
+    end)
+    shot('four')
+    step(600, function()
+        ui.panelItem.StackOffers:getFirstChild():getChildById('btnBuy'):onClick()
+        test('four products in the purchase confirmation', function()
+            for _, child in ipairs(rootWidget:getChildren()) do
+                if child:getChildById('dontShowAgain') then return eq(picturesOf(child.image), 4) end
+            end
+            error('no confirmation window')
+        end)
+    end)
+    shot('confirm')
+    step(300, function()
+        for _, child in ipairs(rootWidget:getChildren()) do
+            if child:getChildById('dontShowAgain') then child:destroy() end
+        end
+    end)
+    step(1200, function() choose('Potion Bundle') end)
+    shot('two')
     step(1200, function() choose('Hunting Supplies Bundle') end)
     step(100, function()
         test('supplies with amounts', function()
@@ -131,9 +184,9 @@ local function run()
     step(300, function()
         test('the menu of groups filters the page', function()
             ui.panelItem.comboBoxContainer.showAll:setCurrentOption('Supplies')
-            eq(list:getChildCount(), 1)
+            eq(list:getChildCount(), 2)
             ui.panelItem.comboBoxContainer.showAll:setCurrentOption('Show All')
-            eq(list:getChildCount(), 4)
+            eq(list:getChildCount(), 5)
         end)
     end)
     -- the sale ends with the page open: the server refuses the purchase and sends the page again
@@ -150,11 +203,18 @@ local function run()
         end)
     end)
     shot('saleended')
+    step(300, function()
+        for _, child in ipairs(rootWidget:getChildren()) do
+            if child.ok and child.content then child:ok() end
+        end
+        test('the Store comes back after the warning', function() eq(ui:isVisible(), true) end)
+    end)
     step(500, function() receive('potions') end)
     step(1200, function()
         choose('Great Mana Potion')
         test('each amount has its own state', function()
             local amounts = find(list, 'Great Mana Potion').offers
+            eq(picturesOf(find(list, 'Great Mana Potion').image), 0, 'single product')
             eq(amounts[1].state, 1)
             eq(amounts[2].state, 2)
         end)
