@@ -176,6 +176,55 @@ local function run()
         eq(wheel.wheelWindow.presetLabel:getText(), tr('Current Preset:') .. ' Boss')
     end)
 
+    test('presets: the answer about unsaved changes', function()
+        local real = { displayGeneralBox, g_game.sendApplyWheelVessels }
+        local buttons, sent = nil, 0
+        local function answer(text)
+            for _, button in ipairs(buttons) do
+                if button.text == tr(text) then
+                    return button.callback()
+                end
+            end
+        end
+        wheel.displayGeneralBox = function(_, _, options)
+            buttons = options
+            return { destroy = function() end }
+        end
+        g_game.sendApplyWheelVessels = function() sent = sent + 1 end
+        local function stored(name)
+            for _, data in ipairs(W.internalPreset) do
+                if data.presetName == name then
+                    return data.pointInvested[15]
+                end
+            end
+        end
+
+        local ok, err = pcall(function()
+            W.pointInvested[15] = 21
+            eq(stored('Boss'), 20, 'a change does not reach the preset before it is saved')
+            list:selectRow(row('Main'))
+            eq(buttons ~= nil, true, 'asks first')
+            eq(W.currentPreset.presetName, 'Boss', 'nothing changes before the answer')
+            answer('No')
+            eq(W.currentPreset.presetName, 'Main', 'No: chosen preset')
+            eq(stored('Boss'), 20, 'No: changes dropped')
+
+            list:selectRow(row('Boss'))
+            buttons = nil
+            W.pointInvested[15] = 22
+            list:selectRow(row('Main'))
+            answer('Yes')
+            eq(W.currentPreset.presetName, 'Main', 'Yes: chosen preset')
+            eq(selected(), 'Main', 'Yes: chosen row')
+            eq(W.pointInvested[15], 50, 'Yes: points of the chosen preset')
+            eq(stored('Boss'), 22, 'Yes: changes saved')
+            eq(sent, 0, 'nothing sent')
+        end)
+        wheel.displayGeneralBox, g_game.sendApplyWheelVessels = real[1], real[2]
+        assert(ok, err)
+        list:selectRow(row('Boss'))
+    end)
+
     test('presets: buttons and why they are disabled', function()
         local manage = window:recursiveGetChildById('manage')
         W.checkApplyButton()

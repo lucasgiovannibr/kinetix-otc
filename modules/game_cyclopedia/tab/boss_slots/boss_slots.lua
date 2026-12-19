@@ -43,6 +43,18 @@ local SLOTS = {
 
 Cyclopedia.BossSlots = {}
 
+-- fits inside a slot and between the two
+local SLOT_TEXT_WIDTH = 200
+
+-- a centered text that wraps inside the slot instead of growing past its frame
+local function setWrappedText(label, text, width)
+    label:setTextAutoResize(false)
+    label:setTextWrap(true)
+    label:setWidth(width)
+    label:setTextVerticalAutoResize(true)
+    label:setText(text)
+end
+
 function Cyclopedia.loadBossSlots(data)
     if not UI or not UI.Sprite then
         return
@@ -54,14 +66,13 @@ function Cyclopedia.loadBossSlots(data)
     UI.Sprite:setOutfit(raceData.outfit)
 
     UI.Sprite:getCreature():setStaticWalking(1000)
-    UI.TopBase.InfoLabel:setText(string.format("Equipment Loot Bonus: %d%% Next: %d%%", data.currentBonus,
-        data.nextBonus))
+    UI.TopBase.InfoLabel:setText(tr("Equipment Loot Bonus: %d%% Next: %d%%", data.currentBonus, data.nextBonus))
 
     -- the boosted slot data only comes when that slot is unlocked (0x62 of 15.40, client.exe)
     local today = data.todaySlotData
     if today then
-        UI.MainLabel:setText(string.format("%s\n%s", tr("Equipment loot bonus: %d%%", today.lootBonus),
-            tr("Kill bonus: %dx", today.killBonus)))
+        setWrappedText(UI.MainLabel, string.format("%s\n%s", tr("Equipment loot bonus: %d%%", today.lootBonus),
+            tr("Kill bonus: %dx", today.killBonus)), SLOT_TEXT_WIDTH)
     else
         UI.MainLabel:setText("")
     end
@@ -137,21 +148,6 @@ function Cyclopedia.BossSlotChangeSlot(data, unlockedBosses)
     end
 end
 
--- a centered text that wraps inside the slot instead of growing past its frame
-local function setWrappedText(label, text, width)
-    label:setTextAutoResize(false)
-    label:setTextWrap(true)
-    label:setWidth(width)
-    label:setTextVerticalAutoResize(true)
-    label:setText(text)
-end
-
-local function setSingleLineText(label, text)
-    label:setTextWrap(false)
-    label:setTextAutoResize(true)
-    label:setText(text)
-end
-
 -- BossSlotNotActive.qml: "Unlocks at %1 Boss Points" when the packet gives the points, otherwise the text of
 -- the first slot (a boss at the Prowess level unlocks it)
 function Cyclopedia.setEmptySlot(widget, slot, unlockBossPoints)
@@ -162,14 +158,14 @@ function Cyclopedia.setEmptySlot(widget, slot, unlockBossPoints)
     unlockBossPoints = tonumber(unlockBossPoints) or 0
     local text = unlockBossPoints > 0 and tr("Unlocks at %d Boss Points", unlockBossPoints) or
         tr("Unlocks if you reach the Prowess level for any boss")
-    setWrappedText(widget.LockLabel, text, 200)
+    setWrappedText(widget.LockLabel, text, SLOT_TEXT_WIDTH)
 end
 
 function Cyclopedia.setLockedSlot(widget, slot, unlockedBosses)
     widget.LockLabel:setVisible(false)
     widget.SelectBoss:setVisible(true)
     widget.ActivedBoss:setVisible(false)
-    widget:setText(string.format("Slot %d: Select Boss", slot))
+    widget:setText(tr("Slot %d: Select Boss", slot))
     widget.SelectBoss.ListBase.List:destroyChildren()
 
     for _, internalData in ipairs(Cyclopedia.BossSlots.UnlockBosses) do
@@ -254,9 +250,10 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     if (tonumber(slotData.inactive) or 0) ~= 0 then
         setWrappedText(widget.ActivedBoss.EquipmentLabel,
             tr("The boss in this slot has been set to inactive because it is boosted today. You can remove this boss from this slot for free."),
-            200)
+            SLOT_TEXT_WIDTH)
     else
-        setSingleLineText(widget.ActivedBoss.EquipmentLabel, tr("Equipment loot bonus: %d%%", slotData.lootBonus))
+        setWrappedText(widget.ActivedBoss.EquipmentLabel, tr("Equipment loot bonus: %d%%", slotData.lootBonus),
+            SLOT_TEXT_WIDTH)
     end
     widget.ActivedBoss.Value:setText(comma_value(slotData.removePrice))
 
@@ -268,7 +265,7 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
         Cyclopedia.refreshBossSlots()
     end
 
-    widget.ActivedBoss.RemoveButton:setTooltip(string.format(
+    widget.ActivedBoss.RemoveButton:setTooltip(tr(
         "It will cost you %s gold to remove the currently selected boss from this slot.",
         comma_value(slotData.removePrice)))
 end

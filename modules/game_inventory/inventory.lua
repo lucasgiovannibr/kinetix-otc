@@ -2,7 +2,8 @@ local iconTopMenu = nil
 
 local inventoryShrink = false
 
-local pvpModeRadioGroup = nil 
+-- one for each panel (normal and shrunk), both always on the same mode
+local pvpModeRadioGroups = {}
 local monkMirrorItem = nil
 
 local function getInventoryUi()
@@ -109,6 +110,31 @@ SECURE_MODE_TOOLTIPS = {
     off = 'Secure Mode Off: You are able to attack someone by targeting,\nregardless of your expert mode. You risk white, red and black\nskulls as well as a protection zone block.'
 }
 
+local function getPanels()
+    return { inventoryController.ui.onPanel, inventoryController.ui.offPanel }
+end
+
+local mirroringExpertMode = false
+
+-- the hand buttons are only shown while expert mode is on
+local function showPvpModeBoxes(visible)
+    for _, panel in ipairs(getPanels()) do
+        for _, boxId in pairs(PVP_MODE_BOXES) do
+            panel[boxId]:setVisible(visible)
+        end
+    end
+end
+
+-- marks the mode in the two panels, without sending it
+local function selectPvpModeBox(boxId)
+    for index, panel in ipairs(getPanels()) do
+        local group, box = pvpModeRadioGroups[index], panel[boxId]
+        if group and group:getSelectedWidget() ~= box then
+            group:selectWidget(box, true)
+        end
+    end
+end
+
 local function setPvpIcon(pvpAllowed)
     -- official icons: white hand = secure mode, red fist = PvP allowed
     inventoryController.ui.onPanel.pvp.icon:setImageSource(pvpAllowed and '/images/game/combatmodes/icon-normal-mode' or
@@ -161,12 +187,7 @@ local function syncCombatControls()
         end
         setPvpIcon(pvpAllowed)
 
-        if pvpModeRadioGroup then
-            local box = inventoryController.ui.onPanel[PVP_MODE_BOXES[g_game.getPVPMode()] or 'whiteDoveBox']
-            if box and pvpModeRadioGroup:getSelectedWidget() ~= box then
-                pvpModeRadioGroup:selectWidget(box, true)
-            end
-        end
+        selectPvpModeBox(PVP_MODE_BOXES[g_game.getPVPMode()] or 'whiteDoveBox')
     end)
     syncingCombatControls = false
     if not ok then
@@ -479,6 +500,11 @@ local function placeCombatControls()
     offPanel.icons:setPadding(2)
     place(offPanel.stop, 118, 44)
     offPanel.stop:setSize({ width = 42, height = 13 })
+    -- CombatControls.qml pvpControls: two 20px columns, 2 and 3px apart, against the right side
+    place(offPanel.whiteDoveBox, 118, 0)
+    place(offPanel.whiteHandBox, 140, 0)
+    place(offPanel.yellowHandBox, 118, 23)
+    place(offPanel.redFistBox, 140, 23)
 end
 
 -- official minimizedInventoryDropArea: slotDragDropped(0). ASSUMED(15.40): slot 0 goes in the move packet as the
@@ -503,17 +529,19 @@ function inventoryController:onInit()
     connect(inventoryController.ui.offPanel.pvp, {
         onCheckChange = onSetSafeFight
     })
-    connect(inventoryController.ui.onPanel.expert, {
-        onCheckChange = expertMode
-    })
-    pvpModeRadioGroup = UIRadioGroup.create()
-    pvpModeRadioGroup:addWidget(inventoryController.ui.onPanel.whiteDoveBox)
-    pvpModeRadioGroup:addWidget(inventoryController.ui.onPanel.whiteHandBox)
-    pvpModeRadioGroup:addWidget(inventoryController.ui.onPanel.yellowHandBox)
-    pvpModeRadioGroup:addWidget(inventoryController.ui.onPanel.redFistBox)
-    connect(pvpModeRadioGroup, {
-        onSelectionChange = onSetPVPMode
-    })
+    for index, panel in ipairs(getPanels()) do
+        connect(panel.expert, {
+            onCheckChange = expertMode
+        })
+        local group = UIRadioGroup.create()
+        for _, boxId in pairs(PVP_MODE_BOXES) do
+            group:addWidget(panel[boxId])
+        end
+        connect(group, {
+            onSelectionChange = onSetPVPMode
+        })
+        pvpModeRadioGroups[index] = group
+    end
 
     -- Register player events at module init (connected at startup, before any
     -- login). If registered in onGameStart (deferred via addEvent), the login
@@ -567,12 +595,7 @@ function inventoryController:onGameStart()
     applyExpertModeAvailability(showPVPMode)
     inventoryController.ui.onPanel.purseButton:setVisible(true)
 
-    -- the hand buttons are only shown while expert mode is on
-    local onPanel = inventoryController.ui.onPanel
-    local expertOn = showPVPMode and onPanel.expert:isChecked()
-    for _, box in ipairs({ onPanel.whiteDoveBox, onPanel.whiteHandBox, onPanel.yellowHandBox, onPanel.redFistBox }) do
-        box:setVisible(expertOn)
-    end
+    showPvpModeBoxes(showPVPMode and inventoryController.ui.onPanel.expert:isChecked())
 
     placeCombatControls()
 
@@ -612,13 +635,13 @@ function inventoryController:onTerminate()
         iconTopMenu:destroy()
         iconTopMenu = nil
     end
-    if pvpModeRadioGroup then
-        disconnect(pvpModeRadioGroup, {
+    for _, group in ipairs(pvpModeRadioGroups) do
+        disconnect(group, {
             onSelectionChange = onSetPVPMode
         })
-        pvpModeRadioGroup:destroy()
-        pvpModeRadioGroup = nil
+        group:destroy()
     end
+    pvpModeRadioGroups = {}
 end
 
 function onSetSafeFight(self, checked)
@@ -656,24 +679,24 @@ function selectPosture(key, ignoreUpdate)
     end
 end
 
+-- expertModeEnabled of CombatControls.qml belongs to the two panels: their buttons and hand buttons go together
 function expertMode(self, checked)
-    local ui = getInventoryUi()
-    -- the shrunk panel has no hand buttons
-    if not ui.whiteDoveBox then
+    if mirroringExpertMode then
         return
     end
-
-    ui.whiteDoveBox:setVisible(checked)
-    ui.whiteHandBox:setVisible(checked)
-    ui.yellowHandBox:setVisible(checked)
-    ui.redFistBox:setVisible(checked)
+    mirroringExpertMode = true
+    for _, panel in ipairs(getPanels()) do
+        if panel.expert:isChecked() ~= checked then
+            panel.expert:setChecked(checked)
+        end
+    end
+    mirroringExpertMode = false
+    showPvpModeBoxes(checked)
 
     -- 15.40 (client.exe), CombatControls.qml: turning Expert Mode off asks for the dove (0xA0 with PvP mode 0)
     if checked == false and not syncingCombatControls then
         g_game.setPVPMode(PVPWhiteDove)
-        if pvpModeRadioGroup then
-            pvpModeRadioGroup:selectWidget(ui.whiteDoveBox, true)
-        end
+        selectPvpModeBox('whiteDoveBox')
     end
 end
 
@@ -694,6 +717,7 @@ function onSetPVPMode(self, selectedPVPButton)
     elseif buttonId == 'redFistBox' then
         pvpMode = PVPRedFist
     end
+    selectPvpModeBox(buttonId)
     g_game.setPVPMode(pvpMode)
 end
 

@@ -657,6 +657,7 @@ function WheelOfDestiny.onPreparePresetClick(list, selection, oldSelection)
   end
 
   wheelWindow:hide()
+  local chosen = selection.presetData
 
   local yesOption = function()
     if checkSavePresetWindow then
@@ -665,9 +666,14 @@ function WheelOfDestiny.onPreparePresetClick(list, selection, oldSelection)
     end
 
     wheelWindow:show(true)
+    wheelWindow:grabMouse()
+    wheelWindow:grabKeyboard()
 
-    onWheelOfDestinyApply(false, false)
+    -- saves the old preset and activates the chosen one. Nothing is sent here: the server answers an Apply with the
+    -- wheel it has, and that would bring the old preset back. updateCurrentPreset rebuilds the rows of the list.
     WheelOfDestiny.updateCurrentPreset()
+    WheelOfDestiny.saveWheelPresets()
+    WheelOfDestiny.onPresetClick(list, { presetData = chosen })
     return true
   end
 
@@ -681,7 +687,7 @@ function WheelOfDestiny.onPreparePresetClick(list, selection, oldSelection)
     wheelWindow:grabMouse()
     wheelWindow:grabKeyboard()
 
-    WheelOfDestiny.onPresetClick(list, selection, oldSelection)
+    WheelOfDestiny.onPresetClick(list, { presetData = chosen })
     return false
   end
 
@@ -784,7 +790,8 @@ function WheelOfDestiny.updateCurrentPreset()
 		return
 	end
 
-	WheelOfDestiny.currentPreset.pointInvested = WheelOfDestiny.pointInvested or {}
+	-- a copy: the wheel changes its own table while points are added, and the preset only changes when it is saved
+	WheelOfDestiny.currentPreset.pointInvested = table.copy(WheelOfDestiny.pointInvested or {})
 	WheelOfDestiny.currentPreset.equipedGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
 	WheelOfDestiny.currentPreset.usedPoints = WheelOfDestiny.usedPoints or 0
 
@@ -805,6 +812,7 @@ function WheelOfDestiny.updateCurrentPreset()
 	end
 
 	-- Update displayed data
+	setPresetButtons(false)
 	WheelOfDestiny.configurePresets()
 end
 

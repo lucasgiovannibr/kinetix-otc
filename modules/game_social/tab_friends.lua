@@ -491,7 +491,8 @@ end
 Tabs.search = {
     create = function(panel)
         local box = create('SocialRaised', panel, 15, 0, 720, 41)
-        label(box, 190, 15, tr('Search Character:'), 128, 'SocialRightText')
+        -- right aligned against the field; a longer translation grows to the left
+        label(box, 15, 15, tr('Search Character:'), 303, 'SocialRightText')
         searchUi.field = create('SocialNameEdit', box, 324, 10, 179, 22)
         searchUi.field:setMaxLength(30)
         searchUi.button = create('SocialSearchButton', box, 503, 10, 21, 22)

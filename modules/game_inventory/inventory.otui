@@ -504,9 +504,25 @@ TibiaSidebarPanel
       anchors.left: changeSize.left
       anchors.bottom: soulAndCapacity.bottom
       phantom: false
+      checkable: true
       size: 12 12
-      @onClick: |
-        expertMode()
+
+    // CombatControls.qml pvpControls: also in the shrunk panel (positions in placeCombatControls)
+    WhiteDoveBox
+      id: whiteDoveBox
+      visible: false
+
+    WhiteHandBox
+      id: whiteHandBox
+      visible: false
+
+    YellowHandBox
+      id: yellowHandBox
+      visible: false
+
+    RedFistBox
+      id: redFistBox
+      visible: false
 
     UIButton
       id: blessings

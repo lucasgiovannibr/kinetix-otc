@@ -155,6 +155,27 @@ local function testCombatControls()
         end)
     end)
 
+    test('11-6 shrunk panel: the Expert button shows the hands and both panels stay equal', function()
+        local sent = {}
+        withStubs(g_game, { setPVPMode = function(mode) sent[#sent + 1] = mode end }, function()
+            inv.applyExpertModeAvailability(true)
+            offPanel.expert.onClick(offPanel.expert)
+            for _, panel in ipairs({ onPanel, offPanel }) do
+                eq(panel.expert:isChecked(), true, panel:getId() .. ' expert on')
+                eq(panel.redFistBox:isExplicitlyVisible(), true, panel:getId() .. ' hands')
+            end
+            eq(#sent, 0, 'nothing sent when turning on')
+            offPanel.redFistBox.onClick(offPanel.redFistBox)
+            eq(#sent, 1, 'one request') eq(sent[1], PVPRedFist, 'red fist')
+            eq(onPanel.redFistBox:isChecked(), true, 'same mode in the normal panel')
+            onPanel.expert.onClick(onPanel.expert)
+            eq(offPanel.expert:isChecked(), false, 'expert off in the shrunk panel')
+            eq(offPanel.redFistBox:isExplicitlyVisible(), false, 'hands hidden')
+            eq(#sent, 2, 'one request when turning off') eq(sent[2], PVPWhiteDove, 'dove')
+            eq(offPanel.whiteDoveBox:isChecked(), true, 'dove in the shrunk panel')
+        end)
+    end)
+
     test('11-6 buttons follow the game state at login and on change, without sending', function()
         local sent = {}
         local safe, mode = false, PVPRedFist

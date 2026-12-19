@@ -1894,8 +1894,10 @@ function openCountWindow(options)
     countWindow = widget
     local caption, message = getCountWindowTexts(options.mode)
     widget:setText(options.title or caption)
-    widget:setHeight(options.height or 130)
-    widget:getChildById('message'):setText(options.message or message)
+    local text = widget:getChildById('message')
+    text:setText(options.message or message)
+    -- the window grows with the lines of the text, as the official TibiaDialog does: 30px above it and 72 below
+    widget:setHeight(math.max(options.height or 130, text:getTextSize().height + 102))
 
     local hotkeyBlock = modules.game_hotkeys and modules.game_hotkeys.createHotkeyBlock('stackable_item_dialog')
     local keySequence, keyEvent = '', nil
