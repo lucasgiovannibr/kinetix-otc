@@ -82,11 +82,13 @@ local function parseMap(data, result)
             end
         elseif field == 2 then
             local npc = {}
-            eachField(data, first, last, function(key, _, a, b)
+            eachField(data, first, last, function(key, value, a, b)
                 if key == 1 then
                     npc.name = data:sub(a, b)
                 elseif key == 2 then
                     npc.pos = readPosition(data, a, b)
+                elseif key == 3 then
+                    npc.area = value
                 end
             end)
             if npc.pos then

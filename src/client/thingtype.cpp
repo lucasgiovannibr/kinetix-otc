@@ -69,6 +69,7 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
             int startIndex, numPatternX, numPatternY, numPatternZ, layers, phases;
         };
         std::vector<FrameGroupInfo> fgInfos;
+        Size boxesSize;
 
         for (const auto& framegroup : appearance.frame_group()) {
             const int frameGroupType = framegroup.fixed_frame_group();
@@ -94,6 +95,8 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
             if (const auto& sheet = g_spriteAppearances.getSheetBySpriteId(spriteInfo.sprite_id(0))) {
                 m_size = sheet->getSpriteSize() / g_gameConfig.getSpriteSize();
             }
+            if (!m_idleBoundingBoxes.empty() && !boxesSize.isValid())
+                boxesSize = m_size;
 
             // animations
             if (spritesPhases.size() > 1) {
@@ -119,6 +122,12 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
 
             fgInfos.push_back({fgStartIndex, (int)m_numPatternX, (int)m_numPatternY, (int)m_numPatternZ, (int)m_layers, groupPhases});
             totalSpritesCount += totalSprites;
+        }
+
+        // A smaller idle sprite is drawn in the lower right corner of the size of the walking one: its boxes go along
+        if (boxesSize.isValid() && boxesSize != m_size) {
+            for (auto& box : m_idleBoundingBoxes)
+                box.translate((m_size.toPoint() - boxesSize.toPoint()) * g_gameConfig.getSpriteSize());
         }
 
         // When frame groups have different pattern dimensions (e.g. idle patternX=1 vs moving patternX=4),

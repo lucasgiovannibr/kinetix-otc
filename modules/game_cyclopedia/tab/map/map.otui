@@ -1,6 +1,6 @@
 // positions measured on the reference, relative to the Cyclopedia contentContainer
 
-// value written over a progress bar. The server sends no progress data, so the bars stay empty
+// value written over a progress bar
 MapValueBar < TibiaProgressBar
   TibiaText
     id: label
@@ -22,6 +22,26 @@ MapAreaLabel < UIWidget
   color: $color-white4
   phantom: true
   focusable: false
+
+// creatures of a subarea (official grid: cells of 34, buttons of 32)
+MapCreatureText < TibiaText
+  height: 14
+  text-align: topLeft
+
+MapCreatureCell < UIWidget
+  size: 32 32
+  focusable: false
+
+  TibiaButton
+    id: Button
+    anchors.fill: parent
+    padding: 1
+
+    UICreature
+      id: Sprite
+      anchors.centerIn: parent
+      creature-center: true
+      phantom: true
 
 UIWidget
   id: Cat4
@@ -193,7 +213,6 @@ UIWidget
             anchors.left: parent.left
             margin-top: 22
             margin-left: 7
-            !tooltip: tr('Gain a speed bonus while travelling through fully discovered areas,\nincreasing with each one.\n\nYour current speed bonus from fully discovered areas amounts to\n0.')
 
           TibiaText
             id: AreaTitle
@@ -248,107 +267,113 @@ UIWidget
             margin-left: 6
             !tooltip: tr('Change layer')
 
-        // opens when a subarea is clicked on the map. The server sends no progress, donation
-        // or point of interest data
+        // opens when a subarea or a passage is clicked on the map. Like the official column, what does not apply is
+        // hidden and the rest goes up; the height follows the content (map.lua)
         TibiaPanelWithCaption
           id: SubareaBase
           visible: false
           height: 236
           !text: tr('Subarea')
 
-          TibiaText
-            id: AreaName
+          UIWidget
+            id: Content
             anchors.top: parent.top
             anchors.left: parent.left
-            anchors.right: parent.right
             margin-top: 21
-            height: 15
-            text-align: top
-            text: -
+            margin-left: 5
+            size: 136 200
+            focusable: false
+            layout:
+              type: verticalBox
+              spacing: 5
 
-          MapValueBar
-            id: AreaProgress
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 40
-            margin-left: 7
-            size: 132 20
+            TibiaText
+              id: AreaName
+              height: 14
+              text-align: top
+              text: -
 
-          TibiaText
-            id: RespawnLabel
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            margin-top: 62
-            height: 30
-            font: $font-default-lines
-            text-align: top
-            !text: tr('Improved Respawn\nRate')
+            MapValueBar
+              id: AreaProgress
+              margin-left: 2
+              margin-right: 2
+              height: 20
 
-          MapValueBar
-            id: RespawnBar
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 96
-            margin-left: 7
-            size: 132 20
+            TibiaText
+              id: RespawnLabel
+              margin-top: -3
+              height: 29
+              font: $font-default-lines
+              text-align: top
+              !text: tr('Improved Respawn\nRate')
 
-          TibiaTextField
-            id: Amount
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 123
-            margin-left: 7
-            size: 68 16
-            !placeholder: tr('Amount')
-            enabled: false
+            MapValueBar
+              id: RespawnBar
+              margin-left: 2
+              margin-right: 2
+              height: 20
 
             UIWidget
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              size: 9 9
-              image-source: /images/icons/icon-goldcoin
-              phantom: true
+              id: DonateRow
+              margin-left: 2
+              margin-right: 2
+              height: 20
+              focusable: false
 
-          TibiaButton
-            id: DonateButton
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 121
-            margin-left: 80
-            size: 59 20
-            padding: 0 0 0 0
-            !text: tr('Donate')
-            enabled: false
+              TibiaTextField
+                id: Amount
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                size: 68 16
+                !placeholder: tr('Amount')
+                enabled: false
 
-          TibiaText
-            id: SubareaName
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            margin-top: 144
-            height: 15
-            text-align: top
-            text: -
+                UIWidget
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  size: 9 9
+                  image-source: /images/icons/icon-goldcoin
+                  phantom: true
 
-          MapValueBar
-            id: PointsOfInterest
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 164
-            margin-left: 7
-            size: 132 20
+              TibiaButton
+                id: DonateButton
+                anchors.top: parent.top
+                anchors.right: parent.right
+                size: 59 20
+                padding: 0 0 0 0
+                !text: tr('Donate')
+                enabled: false
 
-          TibiaButton
-            id: ResetPointsButton
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 189
-            margin-left: 7
-            size: 132 20
-            padding: 0 0 0 0
-            !text: tr('Reset Points of Interest')
-            enabled: false
+            TibiaText
+              id: SubareaName
+              margin-top: -2
+              height: 15
+              text-align: top
+              text: -
+
+            MapValueBar
+              id: PointsOfInterest
+              margin-left: 2
+              margin-right: 2
+              height: 20
+
+            TibiaText
+              id: NotDiscoverable
+              height: 15
+              text-align: top
+              !text: tr('Not discoverable.')
+
+            TibiaButton
+              id: ResetPointsButton
+              margin-left: 2
+              margin-right: 2
+              height: 20
+              padding: 0 0 0 0
+              !text: tr('Reset Points of Interest')
+
+            UIWidget
+              id: Creatures
+              focusable: false
 
   TibiaFrame1PixelDown
     id: MapBase

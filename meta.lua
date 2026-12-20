@@ -2825,6 +2825,10 @@ function ThingType:getDisplacementY() end
 ---@return integer
 function ThingType:getRealSize() end
 
+---@param direction integer
+---@return Rect
+function ThingType:getIdleBoundingBox(direction) end
+
 ---@return integer
 function ThingType:getLayers() end
 
@@ -4126,13 +4130,13 @@ function UIMap:setMinimumAmbientLight(intensity) end
 ---@param intensity number
 function UIMap:setShadowFloorIntensity(intensity) end
 
+---@param attenuation number from 0.5 to 1 (off)
+function UIMap:setLightAttenuation(attenuation) end
+
 ---@param limitVisibleRange boolean
 function UIMap:setLimitVisibleRange(limitVisibleRange) end
 
 ---@param force boolean
----@param attenuation number from 0.5 to 1 (off)
-function UIMap:setLightAttenuation(attenuation) end
-
 function UIMap:setDrawViewportEdge(force) end
 
 ---@param own boolean
