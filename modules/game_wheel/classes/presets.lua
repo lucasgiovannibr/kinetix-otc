@@ -172,8 +172,16 @@ function WheelOfDestiny.onExportPreset()
   end
 
   local urlButton = function()
-    -- TODO: Implement URL export functionality
-    g_logger.debug("[WheelOfDestiny] URL export - TODO: Not yet implemented")
+    if exportCodeWindow then
+      exportCodeWindow:destroy()
+      exportCodeWindow = nil
+    end
+
+    wheelWindow:show()
+    local url = WheelOfDestiny.getExportUrl(WheelOfDestiny.currentPreset)
+    if url ~= "" then
+      g_window.setClipboardText(url)
+    end
     return true
   end
 
@@ -208,6 +216,20 @@ function WheelOfDestiny.onExportConfig()
     g_window.setClipboardText(code)
   end
   return code
+end
+
+-- client.exe 15.40, wheelOfDestinyPlannerDirectUrl: the planner of the website opens with the export code
+local PLANNER_URL = "https://www.tibia.com/community/?subtopic=wheelofdestinyplanner&code="
+
+function WheelOfDestiny.getExportUrl(preset, vocationId)
+  local code = WheelOfDestiny.getExportCode(preset, vocationId)
+  if code == "" then
+    return ""
+  end
+  -- "+", "/" and "=" of base64 have another meaning in an address
+  return PLANNER_URL .. code:gsub("[^%w%-_%.~]", function(char)
+    return string.format("%%%02X", char:byte())
+  end)
 end
 
 -- vocationId (optional): the wheel vocation (1 to 5) of the code; without it, the local player's

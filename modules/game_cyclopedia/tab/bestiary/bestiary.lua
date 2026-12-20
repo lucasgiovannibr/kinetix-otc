@@ -614,7 +614,8 @@ end
 
 function Cyclopedia.CreateBestiaryCategoryItem(Data)
     local widget = g_ui.createWidget("BestiaryCategory", UI.ListBase.CategoryList)
-    widget:setText(#Data.name > 15 and Data.name:sub(1, 14) .. "..." or Data.name)
+    local name = tr(Data.name)
+    widget:setText(#name > 15 and name:sub(1, 14) .. "..." or name)
     widget.ClassIcon:setImageSource("/game_cyclopedia/images/bestiary/creatures/" .. Data.name:lower():gsub(" ", "_"))
     widget.Category = Data.name
     widget.TotalValue:setText(tr("Total: %d", Data.amount))

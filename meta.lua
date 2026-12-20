@@ -4535,6 +4535,17 @@ function g_platform.isConsole() end
 ---@return boolean
 function g_platform.openDir(path, now) end
 
+---Folder picker of the system; ask isFolderDialogOpen until it closes. False where there is none
+---@param title string
+---@return boolean
+function g_platform.openFolderDialog(title) end
+
+---@return boolean
+function g_platform.isFolderDialogOpen() end
+
+---@return string folder in UTF-8, empty when it was cancelled
+function g_platform.getDialogFolder() end
+
 --------------------------------
 ------------- g_app ------------
 --------------------------------

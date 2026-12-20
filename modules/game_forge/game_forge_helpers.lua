@@ -139,6 +139,27 @@ local DUST_ITEM = 37160
 local EXALTED_CORE_ITEM = 37110
 local GOLD_ITEM = 3031
 
+-- place of the currency icon inside a sentence, and the icon of each bonus that has one
+local ICON = "\1"
+local BONUS_ICONS = {
+    [1] = "dust",
+    [2] = "core",
+    [3] = "gold"
+}
+
+function Helpers.bonusIcon(bonus)
+    return BONUS_ICONS[bonus]
+end
+
+-- the text before and after the icon; only the text when there is no icon in it
+function Helpers.splitAtIcon(text)
+    local at = text:find(ICON, 1, true)
+    if not at then
+        return text
+    end
+    return text:sub(1, at - 1), text:sub(at + 1)
+end
+
 -- Bonus of a fusion result, as the server rolls it (Canary forgeBonus and Player::forgeFuseItems):
 -- 1 dust kept, 2 exalted cores kept, 3 gold kept, 4 second item kept one tier lower,
 -- 5 second item kept with its tier, 6 second item kept one tier higher, 7 fused item gained two tiers,
@@ -155,10 +176,9 @@ function Helpers.describeFusionBonus(result, bonus, lastAction)
     local itemId = result.leftItemId
     local tier = tonumber(result.leftTier) or 0
 
-    -- Texts of the official client (exaltation_result_bonus_*). The official ones show the icon of the resource
-    -- inside the sentence; the lines of this window are plain text, so the name of the resource is written.
+    -- Texts of the official client (exaltation_result_bonus_*); ICON is the picture of the resource in the sentence
     if bonus == 1 then
-        return DUST_ITEM, 0, tr("Neat! The used %d dust were not consumed.", tonumber(lastAction.dust) or 0)
+        return DUST_ITEM, 0, tr("Neat! The used %d%s were not consumed.", tonumber(lastAction.dust) or 0, ICON)
     elseif bonus == 2 then
         -- the cores are only kept when some were used
         local cores = tonumber(result.coreCount) or 0
@@ -166,12 +186,12 @@ function Helpers.describeFusionBonus(result, bonus, lastAction)
             return nil
         end
         if cores == 1 then
-            return EXALTED_CORE_ITEM, 0, tr("Great! The used exalted core was not consumed.")
+            return EXALTED_CORE_ITEM, 0, tr("Great! The used %s was not consumed.", ICON)
         end
-        return EXALTED_CORE_ITEM, 0, tr("Fantastic! The used %d exalted cores were not consumed.", cores)
+        return EXALTED_CORE_ITEM, 0, tr("Fantastic! The used %d%s were not consumed.", cores, ICON)
     elseif bonus == 3 then
-        return GOLD_ITEM, 0, tr("Awesome! The used %s gold were not consumed.",
-            comma_value(tonumber(lastAction.price) or 0))
+        return GOLD_ITEM, 0, tr("Awesome! The used %s%s were not consumed.",
+            comma_value(tonumber(lastAction.price) or 0), ICON)
     elseif bonus == 4 then
         return itemId, math.max(tier - 1, 0), tr("What luck! Your item only lost one tier instead of being consumed.")
     elseif bonus == 5 then
@@ -437,8 +457,23 @@ local function hoverText(data, currentType)
     end
 end
 
+-- exaltation_forge_readonly_mode_*: instead of the text of the forge button, after the one of the other areas
+local function readOnlyText(text, currentType)
+    if currentType == "fusion-forge-action" or currentType == "transfer-forge-action" then
+        return tr("Visit the Exaltation Forge to perform this action.")
+    end
+    local action = currentType:match("^(%a+)%-")
+    if action ~= "fusion" and action ~= "transfer" then
+        return text
+    end
+    return text .. "\n" .. tr("Visit the Exaltation Forge to carry out a %s.", tr(action))
+end
+
 function Helpers.handleDescription(data, currentType)
     local text = hoverText(data, currentType)
+    if text and data.readOnly then
+        text = readOnlyText(text, currentType)
+    end
     if text then
         data.description = text
     end

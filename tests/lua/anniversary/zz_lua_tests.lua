@@ -141,6 +141,46 @@ local function run(finish)
         g_game.getProtocolGame = original
         assert(ok, err)
     end)
+    test('Prey Wildcards above the limit of 50: the window says how many are lost', function()
+        local sent = {}
+        local protocol, localPlayer, general = g_game.getProtocolGame, g_game.getLocalPlayer, displayGeneralBox
+        local owned, shown = 45, nil
+        g_game.getProtocolGame = function() return { send = function(_, out) sent[#sent + 1] = out end } end
+        g_game.getLocalPlayer = function() return { getResourceBalance = function() return owned end } end
+        local ok, err = pcall(function()
+            local items = { { 'u8', 0 }, { 'u8', 1 }, { 'u8', 30 }, { 'u8', 1 }, { 'u8', 1 }, { 's32', 10 },
+                { 'u8', string.byte('x') }, { 'str', 'Prey Wildcards' }, { 'u8', 2 }, { 'u8', 1 }, { 'u8', 0 }, { 'u8', 1 },
+                { 'u8', 0 } }
+            handler(nil, fakeMessage(items))
+            local root = g_ui.getRootWidget()
+            local before = root:getChildCount()
+            controller:claim(0)
+            eq(#sent, 0, 'waits for the answer')
+            for _, child in ipairs(root:getChildren()) do
+                if child.title and child.title.getText and child.title:getText() == 'Prey Wildcard Limit Reached' then shown = child end
+            end
+            assert(shown, 'window of the limit')
+            owned = 40
+            controller:claim(0)
+            eq(#sent, 1, 'exactly 50 fits')
+        end)
+        g_game.getProtocolGame, g_game.getLocalPlayer = protocol, localPlayer
+        assert(ok, err)
+    end)
+    test('XP bonus: 1% for each claimed day, at most 30, in the tooltip of the Skills', function()
+        local date, calendar = os.date, modules.game_anniversary
+        local month, day = 12, 19
+        os.date = function(format, ...) if format == '*t' and not ... then return { month = month, day = day } end return date(format, ...) end
+        local ok, err = pcall(function()
+            eq(calendar.getExperienceBonus(), 1, 'one claim')
+            local tooltip = modules.game_skills.getXpGainTooltip(setmetatable({}, { __index = function() return function() return 0 end end }), 101, 100)
+            assert(tooltip:find('- Anniversary Calendar bonus: +1%', 1, true), tooltip)
+            month, day = 1, 15
+            eq(calendar.getExperienceBonus(), 0, 'after the end')
+        end)
+        os.date = date
+        assert(ok, err)
+    end)
     test('window stays closed when the packet says open = 0', function()
         eq(controller.ui:isVisible(), false)
     end)

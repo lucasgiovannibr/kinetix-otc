@@ -163,7 +163,7 @@
                       class="fusion-buttons-improve"
                       *checked="self.fusion.chanceImprovedChecked"
                       onclick="self.fusion.exaltedCoreImprovements('improve-chance')"
-                      *disabled="self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
+                      *disabled="self.readOnly or self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
                     >
                       {{self.fusion.improveButtonLabel}}
                     </button>
@@ -189,7 +189,7 @@
                       class="fusion-buttons-improve"
                       *checked="self.fusion.reduceTierLossChecked"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
-                      *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
+                      *disabled="self.readOnly or self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
                       {{self.fusion.reduceButtonLabel}}
                     </button>
@@ -217,11 +217,11 @@
               >
                 <TibiaButton
                   class="transfer-button"
-                  *disabled="self.fusion.canFusion == false"
+                  *disabled="self.readOnly or self.fusion.canFusion == false"
                   onclick="self:forgeAction(false)"
                 >
                   <!-- official: TibiaDisabledOverlay over the button, 1 px inside it (anchors.margins: 1), while it cannot be used -->
-                  <TibiaDisabledOverlay class="forge-dither-button" *if="self.fusion.canFusion == false" style="width: 126px; height: 64px"></TibiaDisabledOverlay>
+                  <TibiaDisabledOverlay class="forge-dither-button" *if="self.readOnly or self.fusion.canFusion == false" style="width: 126px; height: 64px"></TibiaDisabledOverlay>
                   <!-- official: a 100 x 32 row centred in the button, the item on the left, the arrows in the middle and the
                        result on the right; "?" where there is no item yet -->
                   <div class="forge-button-row">
@@ -374,11 +374,11 @@
               >
                 <TibiaButton
                   class="transfer-button"
-                  *disabled="self.transfer.canTransfer == false"
+                  *disabled="self.readOnly or self.transfer.canTransfer == false"
                   onclick="self:forgeAction(true)"
                 >
                   <!-- official: TibiaDisabledOverlay over the button, 1 px inside it (anchors.margins: 1), while it cannot be used -->
-                  <TibiaDisabledOverlay class="forge-dither-button" *if="self.transfer.canTransfer == false" style="width: 126px; height: 64px"></TibiaDisabledOverlay>
+                  <TibiaDisabledOverlay class="forge-dither-button" *if="self.readOnly or self.transfer.canTransfer == false" style="width: 126px; height: 64px"></TibiaDisabledOverlay>
                   <!-- official: a 100 x 32 row centred in the button, the item on the left, the arrows in the middle and the
                        result on the right; "?" where there is no item yet -->
                   <div class="forge-button-row">
@@ -633,6 +633,19 @@
               *image-clip="self.result.bonusItemClip ~= nil and self.result.bonusItemClip"
             />
           </UIItem>
+          <!-- exaltation_result_bonus_no_*: the currency is a picture in the middle of the sentence -->
+          <div *if="self.result.bonusIcon == 'dust'" class="result-bonus-text result-bonus-sentence"
+          ><span>{{self.result.bonusBefore}}</span
+          ><img class="result-bonus-icon" src="/images/icons/icon-currency-dust.png" style="width: 9px; height: 6px" />
+            <span>{{self.result.bonusAfter}}</span></div>
+          <div *if="self.result.bonusIcon == 'core'" class="result-bonus-text result-bonus-sentence"
+          ><span>{{self.result.bonusBefore}}</span
+          ><img class="result-bonus-icon" src="/modules/game_forge/images/icon-currency-exaltedcore.png" style="width: 9px; height: 9px" />
+            <span>{{self.result.bonusAfter}}</span></div>
+          <div *if="self.result.bonusIcon == 'gold'" class="result-bonus-text result-bonus-sentence"
+          ><span>{{self.result.bonusBefore}}</span
+          ><img class="result-bonus-icon" src="/images/icons/icon-goldcoin.png" style="width: 9px; height: 9px" />
+            <span>{{self.result.bonusAfter}}</span></div>
           <div
             *for="local line in (self.result.bonusLines or {})"
             class="result-bonus-text"

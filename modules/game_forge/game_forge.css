@@ -621,6 +621,19 @@ ForgeCoreBalance {
   color: $text-dialog;
 }
 
+.result-bonus-sentence {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 368px;
+  height: 14px;
+}
+
+.result-bonus-icon {
+  margin-left: 2px;
+  margin-right: 3px;
+}
+
 /* disabled, the text stays as it is: the checker over it shows the state */
 .close-btn:disabled {
   color: $font-small-dialog;

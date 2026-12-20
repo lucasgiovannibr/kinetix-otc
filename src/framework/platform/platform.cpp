@@ -77,3 +77,9 @@ OperatingSystem Platform::getOsByName(std::string shortName)
     }
     return OsUnknown;
 }
+
+#ifndef WIN32
+bool Platform::openFolderDialog(std::string) { return false; }
+bool Platform::isFolderDialogOpen() { return false; }
+std::string Platform::getDialogFolder() { return {}; }
+#endif

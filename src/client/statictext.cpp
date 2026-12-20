@@ -28,6 +28,7 @@
 #include "framework/core/eventdispatcher.h"
 #include "framework/core/graphicalapplication.h"
 #include "framework/graphics/fontmanager.h"
+#include "framework/luaengine/luainterface.h"
 
 namespace
 {
@@ -131,6 +132,12 @@ void StaticText::scheduleUpdate()
     }, delay);
 }
 
+// "Name says:" in the language of the client (Lua tr); the English text when there is no translation
+static std::string speechHeader(const char* format, const std::string& name)
+{
+    return g_lua.callGlobalField<std::string>("_G", "tr", format, name) + "\n";
+}
+
 void StaticText::compose()
 {
     static constexpr Color
@@ -142,27 +149,22 @@ void StaticText::compose()
     std::string text;
 
     if (m_mode == Otc::MessageSay) {
-        text += m_name;
-        text += " says:\n";
+        text += speechHeader("%s says:", m_name);
         m_color = MESSAGE_COLOR1;
     } else if (m_mode == Otc::MessageWhisper) {
-        text += m_name;
-        text += " whispers:\n";
+        text += speechHeader("%s whispers:", m_name);
         m_color = MESSAGE_COLOR1;
     } else if (m_mode == Otc::MessageYell) {
-        text += m_name;
-        text += " yells:\n";
+        text += speechHeader("%s yells:", m_name);
         m_color = MESSAGE_COLOR1;
     } else if (m_mode == Otc::MessageSpell) { // client.exe 15.40: speech volume 4, "%1 casts:", in yellow
-        text += m_name;
-        text += " casts:\n";
+        text += speechHeader("%s casts:", m_name);
         m_color = MESSAGE_COLOR1;
     } else if (m_mode == Otc::MessageMonsterSay || m_mode == Otc::MessageMonsterYell || m_mode == Otc::MessagePotion
                || m_mode == Otc::MessageBarkLow || m_mode == Otc::MessageBarkLoud || m_mode == Otc::MessageBarkLogged) {
         m_color = MESSAGE_COLOR2;
     } else if (m_mode == Otc::MessageNpcFrom || m_mode == Otc::MessageNpcFromStartBlock) {
-        text += m_name;
-        text += " says:\n";
+        text += speechHeader("%s says:", m_name);
         m_color = MESSAGE_COLOR3;
     } else {
         g_logger.warning("Unknown speak type: {}", static_cast<uint8_t>(m_mode));

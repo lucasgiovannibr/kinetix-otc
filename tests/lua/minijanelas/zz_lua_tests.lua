@@ -455,6 +455,43 @@ local function run(finish)
         scheduleEvent(function() g_app.doScreenshot('wtest_minijanelas_killtracker.png') end, 120)
     end)
 
+    test('Kill Tracker: the tooltip of a prey has duration, value and type of the bonus', function()
+        signalcall(g_game.onPreyActive, 0, 'rotworm', { type = 26 }, 2, 30, 7, 3660, 0, 5, 0)
+        local row
+        local function find(widget)
+            for _, child in ipairs(widget:getChildren()) do
+                local tooltip = child:getTooltip()
+                if tooltip and tooltip:find('Rotworm') then row = child end
+                find(child)
+            end
+        end
+        find(g_ui.getRootWidget())
+        assert(row, 'row of the prey')
+        local name, text = modules.game_prey.describeBonus(2, 30)
+        eq(row:getTooltip(), tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
+            'open the prey dialog.', 'Rotworm', '01:01', 7, name, text))
+        assert(#name > 0 and text:find('30'), name .. text)
+    end)
+
+    test('map texts: the words around the name follow the language', function()
+        local before = modules.client_locales.getCurrentLocale().name
+        local function say(mode)
+            local text = StaticText.create()
+            text:addMessage('Rotworm', mode, 'hi')
+            return text:getText()
+        end
+        local ok, err = pcall(function()
+            modules.client_locales.setLocale('en')
+            assert(say(MessageModes.Say):find('Rotworm says:', 1, true), say(MessageModes.Say))
+            modules.client_locales.setLocale('pt')
+            assert(say(MessageModes.Say):find('Rotworm diz:', 1, true), say(MessageModes.Say))
+            assert(say(MessageModes.Whisper):find('sussurra:', 1, true), say(MessageModes.Whisper))
+            assert(say(MessageModes.Yell):find('grita:', 1, true), say(MessageModes.Yell))
+        end)
+        modules.client_locales.setLocale(before)
+        assert(ok, err)
+    end)
+
     -- Battle List rows (BattleListEntry.qml): TibiaBattleListEntry filled with stand-in creatures
     local function fakeCreature(id, name, health, opts)
         opts = opts or {}
@@ -497,6 +534,12 @@ local function run(finish)
         end
         battleRows:getLayout():update()
         local r1, r2, r3, r4 = unpack(rows)
+        local children = r4:getChildCount()
+        r4:updateIcons({ { 5, 1, 0 } })
+        eq(#r4.nameGlow, 8, 'fiendish glow'); eq(r4.nameGlow[1]:getText(), 'Demon', 'glow text')
+        eq(hex(r4.nameGlow[1]:getColor()), '#ee8413', 'glow colour')
+        r4:updateIcons({}); eq(r4.nameGlow, nil, 'no glow'); eq(r4:getChildCount(), children, 'copies removed')
+        r4:updateIcons({ { 5, 1, 0 } })
         eq(r1:getHeight(), 22, 'row height')
         eq(r1:getStyleName(), 'BattleButton', 'module style')
         eq(hex(r1.label:getColor()), '#c0c0c0', 'in the viewport')

@@ -42,7 +42,11 @@ function ForgeController:onGameStart()
         
     -- Store event callbacks to prevent garbage collection
     self.callbacks.onBrowseForgeHistory = onBrowseForgeHistory
-    self.callbacks.onOpenForge = onOpenForge
+    self.callbacks.onOpenForge = function(data)
+        -- only using the Exaltation Forge makes the server send this
+        self.readOnly = false
+        onOpenForge(data)
+    end
     self.callbacks.forgeResultData = forgeResultData
     self.callbacks.onResourcesBalanceChange = function() self:updateResourceBalances() end
     self.callbacks.onCloseForgeCloseWindows = onCloseForge
@@ -131,6 +135,7 @@ function ForgeController:show(skipRequest)
     end
 
     if not skipRequest then
+        self.readOnly = true
         g_game.openPortableForgeRequest()
     end
 
@@ -183,6 +188,10 @@ function ForgeController:toggle()
         self:show()
     end
 end
+
+-- opened by the button of the sidebar instead of the Exaltation Forge (readOnlyMode of ExaltationForgeDialog.qml):
+-- everything can be seen, but no fusion nor transfer is made
+ForgeController.readOnly = false
 
 ForgeController.currentDust = 0
 ForgeController.currentSlivers = 0
@@ -370,6 +379,7 @@ function ForgeController:closeResult()
 end
 
 function ForgeController:forgeAction(isTransfer)
+    if self.readOnly then return end
     local data = isTransfer and ForgeController.transfer or ForgeController.fusion
     local canDoAction = isTransfer and data.canTransfer or data.canFusion
     if data.selected.id == -1 then return end
@@ -602,7 +612,10 @@ function forgeResultData(rawData)
             ForgeController.result.bonusItemClip = Helpers.getBigTierClip(bonusTier)
         end
         ForgeController.result.bonusLabel = bonusLabel
-        ForgeController.result.bonusLines = Helpers.wrapLines(bonusLabel, 52)
+        local before, after = Helpers.splitAtIcon(bonusLabel)
+        ForgeController.result.bonusIcon = after and Helpers.bonusIcon(bonus) or nil
+        ForgeController.result.bonusBefore, ForgeController.result.bonusAfter = before, after
+        ForgeController.result.bonusLines = after and {} or Helpers.wrapLines(bonusLabel, 52)
         ForgeController.result.bonusAction = ForgeController.callbacks.showBonusCallback
     end
 

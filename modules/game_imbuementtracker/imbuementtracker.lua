@@ -113,6 +113,9 @@ function onMiniWindowClose()
     end
 end
 
+-- defined below, with the countdown
+local stopCountdown
+
 function terminate()
     stopCountdown()
     disconnect(g_game, {
@@ -212,7 +215,7 @@ local countdownEvent = nil
 local lastItems = nil -- items of the last 0x5D, with the durations counted down here
 local lastTick = 0
 
-local function stopCountdown()
+function stopCountdown()
     removeEvent(countdownEvent)
     countdownEvent = nil
     lastItems = nil

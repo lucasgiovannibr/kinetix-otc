@@ -29,6 +29,11 @@
 #include <psapi.h>
 #include <windows.h>
 #include <shellapi.h>
+#include <shobjidl.h>
+
+#include <atomic>
+#include <mutex>
+#include <thread>
 
 #pragma comment(lib, "psapi.lib")
 
@@ -180,6 +185,67 @@ bool Platform::openDir(std::string path, const bool now)
 
     g_dispatcher.scheduleEvent(action, 50);
     return true;
+}
+
+static std::atomic_bool folderDialogOpen = false;
+static std::mutex folderDialogMutex;
+static std::string folderDialogResult;
+
+static std::string runFolderDialog(const std::wstring& title)
+{
+    std::string folder;
+    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)))
+        return folder;
+
+    IFileOpenDialog* dialog = nullptr;
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
+        DWORD options = 0;
+        dialog->GetOptions(&options);
+        dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR);
+        dialog->SetTitle(title.c_str());
+
+        IShellItem* item = nullptr;
+        if (SUCCEEDED(dialog->Show(nullptr)) && SUCCEEDED(dialog->GetResult(&item))) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+                folder = stdext::utf16_to_utf8(path);
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+        dialog->Release();
+    }
+    CoUninitialize();
+    return folder;
+}
+
+bool Platform::openFolderDialog(std::string title)
+{
+    if (folderDialogOpen.exchange(true))
+        return false;
+
+    {
+        const std::scoped_lock lock(folderDialogMutex);
+        folderDialogResult.clear();
+    }
+
+    std::thread([title = stdext::latin1_to_utf16(title)] {
+        auto folder = runFolderDialog(title);
+        {
+            const std::scoped_lock lock(folderDialogMutex);
+            folderDialogResult = std::move(folder);
+        }
+        folderDialogOpen = false;
+    }).detach();
+    return true;
+}
+
+bool Platform::isFolderDialogOpen() { return folderDialogOpen; }
+
+std::string Platform::getDialogFolder()
+{
+    const std::scoped_lock lock(folderDialogMutex);
+    return folderDialogResult;
 }
 
 bool Platform::isCapsLockOn()

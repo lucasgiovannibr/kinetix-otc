@@ -328,6 +328,11 @@ local function dayKey(timestamp)
     return os.date('%Y%m%d', timestamp)
 end
 
+-- the events come from the web service; tr() formats the text, so a "%" of it has to be escaped
+local function translateEventText(text)
+    return tr((tostring(text or ''):gsub('%%', '%%%%')))
+end
+
 -- events of the web service with the official keys, the lower displaypriority on top and then by name
 local function sortedEvents(events)
     local list = {}
@@ -342,8 +347,8 @@ local function sortedEvents(events)
                 marker = MARKER_SEASONAL
             end
             table.insert(list, {
-                name = info.name or '',
-                description = info.description or '',
+                name = translateEventText(info.name),
+                description = translateEventText(info.description),
                 primary = info.colorlight,
                 secondary = info.colordark,
                 priority = math.max(0, tonumber(info.displaypriority) or 0),

@@ -77,6 +77,45 @@ function UICreatureButton:setName(name)
     else
         self:removeTooltip()
     end
+    self:refreshNameGlow()
+end
+
+-- BattleListEntry.qml: the name of a fiendish monster glows (TibiaStyle.fiendishMonsterGlow, #EE8413). The glow is the
+-- name drawn around itself in that colour, behind the label. The QML has two more glows, for Echo Wardens and their
+-- minions; the icons that tell them are not known
+local FIENDISH_CATEGORY, FIENDISH_ICON = 1, 5
+local FIENDISH_GLOW = '#EE8413'
+local GLOW_OFFSETS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
+
+function UICreatureButton:setFiendish(fiendish)
+    if fiendish == (self.nameGlow ~= nil) then
+        return
+    end
+    if not fiendish then
+        for _, copy in ipairs(self.nameGlow) do
+            copy:destroy()
+        end
+        self.nameGlow = nil
+        return
+    end
+    self.nameGlow = {}
+    for i, offset in ipairs(GLOW_OFFSETS) do
+        local copy = g_ui.createWidget('TibiaBattleListNameGlow', self)
+        copy:setMarginLeft(self.label:getMarginLeft() + offset[1])
+        copy:setMarginRight(self.label:getMarginRight() - offset[1])
+        copy:setMarginTop(self.label:getMarginTop() + offset[2])
+        copy:setColor(FIENDISH_GLOW)
+        copy:setOpacity(i <= 4 and 0.6 or 0.3)
+        self:moveChildToIndex(copy, 1)
+        self.nameGlow[i] = copy
+    end
+    self:refreshNameGlow()
+end
+
+function UICreatureButton:refreshNameGlow()
+    for _, copy in ipairs(self.nameGlow or {}) do
+        copy:setText(self.label:getText())
+    end
 end
 
 function UICreatureButton:setup(creature, onlyOutfit)
@@ -250,6 +289,11 @@ function UICreatureButton:updateIcons(icons)
             widget:setImageClip(torect((iconData[1] - 1) * 11 .. ' 0 11 11'))
         end
     end
+    local fiendish = false
+    for _, iconData in ipairs(icons or {}) do
+        fiendish = fiendish or iconData[2] == FIENDISH_CATEGORY and iconData[1] == FIENDISH_ICON
+    end
+    self:setFiendish(fiendish)
 end
 
 -- the label narrows when status icons appear: cut the name again with the new width

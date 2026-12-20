@@ -246,7 +246,7 @@ local function run()
 
     test('login: starts and ends at the server save (10:00 in Berlin)', function()
         schedule.setEventsSchedulerCalender({ serverEvent('Ends', -1, 0, 1), serverEvent('Starts', 0, 2, 2),
-            serverEvent('Runs', -1, 1, 3), serverEvent('Next', 2, 3, 4), serverEvent('Later', 5, 6, 5) })
+            serverEvent('Runs', -1, 1, 3), serverEvent('Comes', 2, 3, 4), serverEvent('Later', 5, 6, 5) })
         -- the save of today on the local clock
         local now = os.time()
         local date = os.date('*t', now)
@@ -254,7 +254,19 @@ local function run()
         local active, upcoming = schedule.getLoginEvents(save - 60)
         eq(names(active), 'Ends,Runs', 'active before'); eq(names(upcoming), 'Starts', 'upcoming before')
         active, upcoming = schedule.getLoginEvents(save + 60)
-        eq(names(active), 'Starts,Runs', 'active after'); eq(names(upcoming), 'Next', 'upcoming after')
+        eq(names(active), 'Starts,Runs', 'active after'); eq(names(upcoming), 'Comes', 'upcoming after')
+    end)
+
+    test('texts of the events follow the language, also with a "%"', function()
+        local locales = modules.client_locales
+        local before = locales.getCurrentLocale().name
+        locales.setLocale('pt')
+        local ok, err = pcall(function()
+            schedule.setEventsSchedulerCalender({ serverEvent('50% More XP', -1, 1, 1), serverEvent('100% Unknown', -1, 1, 2) })
+            eq(names((schedule.getLoginEvents(os.time()))), '50% mais XP,100% Unknown')
+        end)
+        locales.setLocale(before)
+        assert(ok, err)
     end)
 
     test('login: the columns are days without number and mark', function()

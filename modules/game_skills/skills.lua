@@ -1258,15 +1258,21 @@ end
 
 -- client.en.qm xp_gain_*_tooltip: the default text and one line per active modifier, in the .qm order. The 0xA0
 -- gives the base rate, the low level and Store boost addends, the stamina factor and the boost time; the Daily Reward
--- boost, the paused state and the Anniversary Calendar bonus are not read yet (ASSUMED(15.40) in the three u16 at the
--- end of the 0xA0), so those lines are not shown
+-- boost and the paused state are not read yet (ASSUMED(15.40) in the three u16 at the end of the 0xA0), so those lines
+-- are not shown. The Anniversary Calendar bonus comes from the claimed days of its own packet (0x5A)
 local XP_GAIN_TEXTS = {
     default = "Your current XP gain rate amounts to %d%%.\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%",
     lowLevel = "\n- Low level bonus: +%d%% (until level 50)",
     storeBoostRunning = "\n- Store XP boost: +%d%% (%s h remaining)",
+    calendar = "\n- Anniversary Calendar bonus: +%d%%",
     huntingBonus = "\n- Stamina bonus: x%s (%s h remaining)",
     huntingMalus = "\n- Stamina malus: x%s",
 }
+
+local function getCalendarBonus()
+    local calendar = modules.game_anniversary
+    return calendar and calendar.getExperienceBonus and calendar.getExperienceBonus() or 0
+end
 
 function getXpGainTooltip(localPlayer, total, baseRate)
     local tooltip = tr(XP_GAIN_TEXTS.default, total, baseRate)
@@ -1278,6 +1284,10 @@ function getXpGainTooltip(localPlayer, total, baseRate)
     if storeBoost > 0 then
         tooltip = tooltip .. tr(XP_GAIN_TEXTS.storeBoostRunning, storeBoost,
             formatTimeBySeconds(localPlayer:getStoreExpBoostTime()))
+    end
+    local calendar = getCalendarBonus()
+    if calendar > 0 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.calendar, calendar)
     end
     local factor = ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100
     if factor > 100 then
@@ -1291,7 +1301,7 @@ end
 
 local function updateExperienceRate(localPlayer)
     local baseRate = ExpRating[ExperienceRate.BASE] or 100
-    local expRateTotal = baseRate
+    local expRateTotal = baseRate + getCalendarBonus()
 
     for type, value in pairs(ExpRating) do
         if type ~= ExperienceRate.BASE and type ~= ExperienceRate.STAMINA_MULTIPLIER then
@@ -1326,6 +1336,14 @@ local function updateExperienceRate(localPlayer)
         color = UISkillEntry.COLORS.negative
     end
     widget:setColor(color)
+end
+
+-- the calendar changed
+function refreshExperienceRate()
+    local player = g_game.getLocalPlayer()
+    if player and skillsWindow then
+        updateExperienceRate(player)
+    end
 end
 
 function onExperienceRateChange(localPlayer, type, value)
@@ -1600,7 +1618,7 @@ end
 -- Function to calculate the total experience rate multiplier (excluding base rate)
 function getTotalExpRateMultiplier()
     local baseRate = ExpRating[ExperienceRate.BASE] or 100
-    local expRateTotal = baseRate
+    local expRateTotal = baseRate + getCalendarBonus()
 
     for type, value in pairs(ExpRating) do
         if type ~= ExperienceRate.BASE and type ~= ExperienceRate.STAMINA_MULTIPLIER then

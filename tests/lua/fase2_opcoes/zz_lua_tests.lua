@@ -262,10 +262,38 @@ end)
 -- Export All Options: the files of backup/options are kept and put back afterwards
 local EXPORTED = { '/backup/options/config.otml', '/backup/options/clientoptions.json' }
 local before = {}
+-- the folder picker of the system is replaced: it answers at once
+local picker = { openFolderDialog = g_platform.openFolderDialog, isFolderDialogOpen = g_platform.isFolderDialogOpen,
+    getDialogFolder = g_platform.getDialogFolder }
+local picked = ''
 step(function()
-    for _, path in ipairs(EXPORTED) do
-        if g_resources.fileExists(path) then before[path] = g_resources.readFileContents(path) end
-    end
+    test('13-10 the engine has the folder picker', function() assert(picker.openFolderDialog, 'old executable') end)
+    g_platform.openFolderDialog = function() return true end
+    g_platform.isFolderDialogOpen = function() return false end
+    g_platform.getDialogFolder = function() return picked end
+    local copyFile, copies = g_platform.copyFile, {}
+    test('13-10 Export and import use the folder picked by the player, nothing when cancelled', function()
+        for _, path in ipairs(EXPORTED) do
+            if g_resources.fileExists(path) then before[path] = g_resources.readFileContents(path) end
+        end
+        g_platform.copyFile = function(from, to) copies[#copies + 1] = { from, to }; return true end
+        options.requestExportAllOptions()
+        eq(#copies, 0, 'cancelled'); eq(findBox(tr('Info')), nil, 'no window when cancelled')
+        picked = 'D:\\Meus Arquivos\\'
+        options.requestExportAllOptions()
+        assert(#copies >= 1, 'copied'); eq(copies[1][2], 'D:\\Meus Arquivos/config.otml')
+        assert(copies[1][1]:find('backup/options/config.otml', 1, true), copies[1][1])
+        local box = findBox(tr('Info'))
+        assert(box.content:getText():find('D:\\Meus Arquivos', 1, true), box.content:getText())
+        press(box, tr('Ok'))
+        local exists = g_platform.fileExists
+        g_platform.fileExists = function() return false end
+        options.requestImportAllOptions()
+        g_platform.fileExists = exists
+        press(findBox(tr('Import Error')), tr('Ok'))
+    end)
+    g_platform.copyFile = copyFile
+    g_platform.openFolderDialog = function() return false end
     test('13-10 Export All Options: config.otml copied to backup/options', function()
         options.requestExportAllOptions()
         local box = findBox(tr('Info'))
@@ -286,6 +314,7 @@ step(function()
         if before[path] then g_resources.writeFileContents(path, before[path])
         elseif g_resources.fileExists(path) then g_resources.deleteFile(path) end
     end
+    for name, original in pairs(picker) do g_platform[name] = original end
 end)
 
 -- 13-18: Cancel undoes, Apply and Ok keep

@@ -346,6 +346,17 @@ local function run()
         assert(ok, err)
     end)
 
+    test('URL: address of the official planner with the code escaped', function()
+        local url = W.getExportUrl(W.internalPreset[1], 1)
+        local prefix = 'https://www.tibia.com/community/?subtopic=wheelofdestinyplanner&code='
+        eq(url:sub(1, #prefix), prefix)
+        local code = url:sub(#prefix + 1)
+        assert(#code > 0 and not code:find('[+/=]'), code)
+        local plain = code:gsub('%%(%x%x)', function(hex) return string.char(tonumber(hex, 16)) end)
+        eq(plain, W.getExportCode(W.internalPreset[1], 1), 'same code')
+        eq(W.getExportUrl(nil), '', 'no preset')
+    end)
+
     wheel.hide()
 end
 

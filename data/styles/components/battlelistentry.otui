@@ -107,6 +107,16 @@ TibiaBattleListEntry < UICreatureButton
     margin-right: 2
     phantom: true
 
+// Uma das copias do nome que formam o brilho de uma criatura fiendish (setFiendish)
+TibiaBattleListNameGlow < UIWidget
+  font: $font-default
+  anchors.top: parent.top
+  anchors.left: box.right
+  anchors.right: statusIcons.left
+  height: 13
+  text-align: topleft
+  phantom: true
+
 // Party List (isPartyView): linha de 26 px com a barra de mana 1 px abaixo da vida (cor padrao "blue" do QML).
 // Fora do alcance de shared XP as duas barras ficam cheias em grey3 #707070 (setOutOfRange); nao somem.
 TibiaBattleListEntryParty < TibiaBattleListEntry

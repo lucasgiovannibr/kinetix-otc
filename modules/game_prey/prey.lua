@@ -803,6 +803,15 @@ end
 
 -- ---------------------------------------------------------------- tracker mini window
 
+-- name and explanation of a prey bonus, also for the Kill Tracker
+function describeBonus(bonusType, value)
+    local bonus = BONUS[bonusType]
+    if not bonus then
+        return '', ''
+    end
+    return tr(bonus.name), tr(bonus.text, value or 0)
+end
+
 local function updateTracker(slot)
     local tracker = preyTracker and preyTracker.contentsPanel['slot' .. (slot + 1)]
     if not tracker then

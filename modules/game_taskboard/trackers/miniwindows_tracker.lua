@@ -120,8 +120,11 @@ local function preyTooltip(data)
             'clicking in this window.')
     end
     local minutes = math.floor(data.timeLeft / 60)
-    return tr('Creature: %s\nDuration: %02d:%02d\n\nClick in this window to open the prey dialog.', data.name,
-        math.floor(minutes / 60), minutes % 60)
+    local duration = string.format('%02d:%02d', math.floor(minutes / 60), minutes % 60)
+    -- prey_hover_prey_view_active: creature, duration, value and type of the bonus
+    local bonusName, bonusText = modules.game_prey.describeBonus(data.bonusType, data.bonusValue)
+    return tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
+        'open the prey dialog.', data.name, duration, data.bonusGrade or 0, bonusName, bonusText)
 end
 
 local function fillPreyRow(row, data)
@@ -290,6 +293,8 @@ local preyEvents = {
             name = name:capitalizeWords(),
             outfit = outfit,
             bonusType = bonusType,
+            bonusValue = bonusValue,
+            bonusGrade = bonusGrade,
             timeLeft = timeLeft,
             option = option
         })

@@ -432,8 +432,9 @@ end
 local MANUAL_URL = 'https://www.tibia.com/gameguides/?subtopic=manual' -- 15.40 (client.exe)
 local FAQ_URL = 'https://www.tibia.com/support/?subtopic=faq' -- 15.40 (client.exe)
 
--- The official buttons open a file dialog (zip). The client has no file dialog: Export writes to backup/ in the
--- folder of the user files, Import reads the same place.
+-- The official buttons open a file dialog (zip). Here the player picks a folder and the files go to it as they are;
+-- a copy also stays in backup/, in the folder of the user files, which is the only place used where the system has no
+-- folder picker.
 local BACKUP_OPTIONS_DIR = '/backup/options'
 local BACKUP_MINIMAP_DIR = '/backup/minimap'
 local PENDING_IMPORT_DIR = '/backup/pending-import'
@@ -561,6 +562,33 @@ function showAboutDialog()
     return dialog
 end
 
+-- the folder comes in UTF-8 and the texts of the client are latin1
+local function displayPath(path)
+    return (path:gsub('([\194\195])([\128-\191])', function(lead, char)
+        return lead == '\195' and string.char(char:byte() + 64) or char
+    end))
+end
+
+-- calls callback with the folder the player picked, or with nil where there is no picker; nothing when cancelled
+local function pickFolder(title, callback)
+    if not g_platform.openFolderDialog or not g_platform.openFolderDialog(title) then
+        if g_platform.isFolderDialogOpen and g_platform.isFolderDialogOpen() then
+            return
+        end
+        return callback(nil)
+    end
+    local function wait()
+        if g_platform.isFolderDialogOpen() then
+            return controller:scheduleEvent(wait, 100)
+        end
+        local folder = g_platform.getDialogFolder()
+        if folder ~= '' then
+            callback((folder:gsub('[/\\]$', '')))
+        end
+    end
+    wait()
+end
+
 local function exportFiles(files, dir)
     g_resources.makeDir(dir)
     local copied = 0
@@ -572,16 +600,28 @@ local function exportFiles(files, dir)
     return copied > 0
 end
 
-local function showExportResult(ok, dir)
-    if ok then
-        return showInfo(tr('Info'), tr('Export completed.') .. '\n\n' .. systemPath(dir))
-    end
-    return showInfo(tr('Export Error'), tr('The files could not be written to:') .. '\n' .. systemPath(dir))
+local function export(files, dir)
+    local ok = exportFiles(files, dir)
+    pickFolder(tr('Select export folder...'), function(folder)
+        local target = folder or systemPath(dir)
+        if folder and ok then
+            for _, file in ipairs(files) do
+                local copy = dir .. '/' .. file[2]
+                if g_resources.fileExists(copy) then
+                    ok = g_platform.copyFile(systemPath(copy), folder .. '/' .. file[2]) and ok
+                end
+            end
+        end
+        if ok then
+            return showInfo(tr('Info'), tr('Export completed.') .. '\n\n' .. displayPath(target))
+        end
+        showInfo(tr('Export Error'), tr('The files could not be written to:') .. '\n' .. displayPath(target))
+    end)
 end
 
 function requestExportAllOptions()
     g_settings.save()
-    return showExportResult(exportFiles(OPTIONS_FILES, BACKUP_OPTIONS_DIR), BACKUP_OPTIONS_DIR)
+    export(OPTIONS_FILES, BACKUP_OPTIONS_DIR)
 end
 
 function requestExportMinimap()
@@ -589,12 +629,21 @@ function requestExportMinimap()
     if g_game.isOnline() then
         g_minimap.saveOtmm(MINIMAP_FILE[1])
     end
-    return showExportResult(exportFiles({ MINIMAP_FILE }, BACKUP_MINIMAP_DIR), BACKUP_MINIMAP_DIR)
+    export({ MINIMAP_FILE }, BACKUP_MINIMAP_DIR)
 end
 
--- backup files found in backup/, as { from, to } pairs for the import
-local function findBackupFiles()
+-- backup files found in the folder (or in backup/ without one), as { from, to, name } for the import
+local function findBackupFiles(folder)
     local found = {}
+    if folder then
+        for _, file in ipairs({ OPTIONS_FILES[1], OPTIONS_FILES[2], MINIMAP_FILE }) do
+            local from = folder .. '/' .. file[2]
+            if g_platform.fileExists(from) then
+                found[#found + 1] = { from, file[1], file[2], external = true }
+            end
+        end
+        return found
+    end
     for _, file in ipairs(OPTIONS_FILES) do
         local from = BACKUP_OPTIONS_DIR .. '/' .. file[2]
         if g_resources.fileExists(from) then
@@ -611,17 +660,22 @@ end
 -- The files go to backup/pending-import and the client restarts: the modules save their own files when they close
 -- (action bars, minimap, settings), so they are put in place on the next start, before those modules load
 -- (applyPendingImport).
-function requestImportAllOptions()
-    local found = findBackupFiles()
+local function confirmImport(folder)
+    local found = findBackupFiles(folder)
     if #found == 0 then
-        return showInfo(tr('Import Error'), tr('No backup was found in:') .. '\n' .. systemPath('/backup'))
+        return showInfo(tr('Import Error'), tr('No backup was found in:') .. '\n' .. displayPath(folder or systemPath('/backup')))
     end
     closeInfoBox()
     local function accept()
         closeInfoBox()
         g_resources.makeDir(PENDING_IMPORT_DIR)
         for _, file in ipairs(found) do
-            copyResource(file[1], PENDING_IMPORT_DIR .. '/' .. file[3])
+            local pending = PENDING_IMPORT_DIR .. '/' .. file[3]
+            if file.external then
+                g_platform.copyFile(file[1], systemPath(pending))
+            else
+                copyResource(file[1], pending)
+            end
         end
         controller:scheduleEvent(function()
             g_app.restart()
@@ -641,6 +695,10 @@ function requestImportAllOptions()
         modules.game_interface.blockInterfaceBehind(infoBox)
     end
     return infoBox
+end
+
+function requestImportAllOptions()
+    pickFolder(tr('Select import folder...'), confirmImport)
 end
 
 -- called at the start of the module, before the options are read and before game_actionbar and game_minimap load

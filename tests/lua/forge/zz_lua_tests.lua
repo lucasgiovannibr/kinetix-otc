@@ -651,7 +651,61 @@ local steps = {
         shot('pt_result')
     end,
     function()
+        local F = forge()
+        F.lastAction = { dust = 100, price = 8000000, leftItemId = 3370, leftTier = 1 }
+        modules.game_forge.forgeResultData({ actionType = 0, convergence = false, success = true, leftItemId = 3370,
+            leftTier = 1, rightItemId = 3370, rightTier = 2, bonus = 1, coreCount = 1 })
+        F.result.tick = 1000
+        F:resultSystemEvent()
+        F.showResult, F.showBonus = false, true
+    end,
+    function()
+        test('bonus: the icon of the dust is in the middle of the sentence', function()
+            local line = forge().ui:querySelector('.result-bonus-sentence')
+            assert(line, 'sentence')
+            local before, icon, after
+            for _, child in ipairs(line:getChildren()) do
+                if child:getImageSource() ~= '' then icon = child elseif not before then before = child else after = child end
+            end
+            assert(icon, 'no icon')
+            eq(icon:getWidth(), 9, 'icon');
+            assert(icon:getX() >= before:getX() + before:getWidth(), 'icon after the number')
+            assert(after:getX() >= icon:getX() + icon:getWidth(), 'text after the icon')
+        end)
+        shot('pt_bonus')
+    end,
+    function()
         forge():closeResult()
+        open('pt')
+        test('opened by the button: no fusion, and the texts send the player to the forge', function()
+            local F = forge()
+            local request, sent = g_game.forgeRequest, 0
+            g_game.forgeRequest = function() sent = sent + 1 end
+            F.readOnly = true
+            F:handleDescription('fusion-forge-action')
+            eq(F.description, tr('Visit the Exaltation Forge to perform this action.'))
+            F:handleDescription('fusion-cost-dust')
+            assert(F.description:find('fazer uma fus', 1, true), F.description)
+            F:handleDescription('transfer-cost-dust')
+            assert(F.description:find('fazer uma transfer', 1, true), F.description)
+            F:forgeAction(false)
+            F:forgeAction(true)
+            g_game.forgeRequest = request
+            eq(sent, 0, 'requests')
+        end)
+    end,
+    function()
+        shot('pt_readonly')
+    end,
+    function()
+        test('using the Exaltation Forge leaves the read-only state', function()
+            local F = forge()
+            F:__onGameStart()
+            F.callbacks.onOpenForge(F.rawOpenForgeData)
+            local readOnly = F.readOnly
+            F.readOnly = false
+            eq(readOnly, false)
+        end)
         open('en')
     end,
     function()

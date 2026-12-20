@@ -274,6 +274,37 @@ end
 
 local confirmBox
 
+-- official limit; a reward above it loses the wildcards that do not fit
+local PREY_WILDCARD_LIMIT = 50
+local KIND_PREY_WILDCARDS = 2
+
+-- rewardmonth_claim_reward_text, rewardmonth_hint_text: +1% XP for each claimed day, until the server save of January 15
+local MAX_EXPERIENCE_BONUS = 30
+
+function getExperienceBonus()
+    local date = os.date('*t')
+    if not data or not (date.month == 12 or date.month == 1 and date.day < 15) then
+        return 0
+    end
+    return math.min(MAX_EXPERIENCE_BONUS, data.claims)
+end
+
+-- how many wildcards of the reward would be lost
+local function discardedWildcards(day)
+    local amount = 0
+    for _, reward in ipairs(day.rewards) do
+        if reward.kind == KIND_PREY_WILDCARDS then
+            amount = amount + reward.amount
+        end
+    end
+    local player = g_game.getLocalPlayer()
+    if amount <= 0 or not player then
+        return 0
+    end
+    local owned = player:getResourceBalance(ResourceTypes.PREY_WILDCARDS) or 0
+    return math.min(amount, math.max(0, owned + amount - PREY_WILDCARD_LIMIT))
+end
+
 local function sendClaim(dayIndex)
     local protocol = g_game.getProtocolGame()
     if not protocol then
@@ -299,11 +330,18 @@ end
 
 function anniversaryController:claim(dayIndex)
     local day = data and data.days[dayIndex + 1]
-    if not day or not day.needsConfirmation then
+    local discarded = day and discardedWildcards(day) or 0
+    if not day or not day.needsConfirmation and discarded == 0 then
         return sendClaim(dayIndex)
     end
-    -- the first bool of the day: the official client asks before claiming (a new temporary bonus replaces the one
-    -- that is running). ASSUMED(15.40): the wording of the official dialog.
+    -- client.en.qm rewardmonth_confirmationdialog_*: the limit of Prey Wildcards, or the first bool of the day (a new
+    -- temporary bonus replaces the one that is running)
+    local caption = tr('Replace Active Bonus?')
+    local text = tr('Claiming this reward will replace your currently active temporary bonus effect.')
+    if discarded > 0 then
+        caption = tr('Prey Wildcard Limit Reached')
+        text = tr('Claiming this reward will exceed your Prey Wildcard limit. %d Prey Wildcard(s) from this reward will be discarded. Do you still want to claim it?', discarded)
+    end
     closeConfirm(true)
     local function no()
         closeConfirm()
@@ -313,8 +351,7 @@ function anniversaryController:claim(dayIndex)
         sendClaim(dayIndex)
     end
     anniversaryController:close()
-    confirmBox = displayGeneralBox(tr('Overwrite Bonus'),
-        tr('You still have an active bonus from the calendar. If you claim this reward now, the new bonus will replace it and the remaining time will be lost.\n\nDo you want to claim it anyway?'),
+    confirmBox = displayGeneralBox(caption, text,
         { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = no } }, yes, no)
 end
 
@@ -355,6 +392,9 @@ end
 
 local function onCalendarPacket(_, msg)
     data = readCalendar(msg)
+    if modules.game_skills and modules.game_skills.refreshExperienceRate then
+        modules.game_skills.refreshExperienceRate()
+    end
     if not window then
         return true
     end
