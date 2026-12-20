@@ -980,6 +980,25 @@ local function loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards
 end
 
 -- titles -------------------------------------------------------------------------------------------------
+-- 0x81, action 14: id of the title, 0 to remove it. The server answers with the titles again (0xDA, 11)
+local function setTitle(id)
+    local social = modules.game_social
+    if social and social.sendFriendAction then
+        social.sendFriendAction(social.FriendAction.SetCharacterTitle, id)
+    end
+end
+
+local function showTitleMenu(id)
+    local menu = g_ui.createWidget("PopupMenu")
+    menu:setGameMenu(false)
+    if id == state.titles.current then
+        menu:addOption(tr("Remove current character title"), function() setTitle(0) end)
+    else
+        menu:addOption(tr("Set as character title"), function() setTitle(id) end)
+    end
+    menu:display(g_window.getMousePosition())
+end
+
 local function renderTitles()
     if not alive() then
         return
@@ -991,8 +1010,9 @@ local function renderTitles()
             current = entry.name
         end
     end
-    view.CurrentBox.Current:setText(current or "-")
+    view.CurrentBox.Current:setText(current or tr("(No character title selected)"))
     view.CurrentBox.Current:setOn(current == nil)
+    view.CurrentBox.clear:setVisible(current ~= nil)
 
     local search = state.titleSearch:lower()
     local list = view.AvailableBox.List
@@ -1005,10 +1025,14 @@ local function renderTitles()
                 (filter == "locked" and not entry.unlocked)) and
                 (search == "" or entry.name:lower():find(search, 1, true)) then
             local row = list:addRow({
-                { text = entry.name, style = entry.id == state.titles.current and "CharTitleCurrent" or nil },
+                { text = entry.name, style = entry.id == state.titles.current and "CharTitleCurrent" or "CharTitleName" },
                 { text = "", style = "CharTitleMark" }, { text = "", style = "CharTitleUnlocked" }
             })
             row.titleId = entry.id
+            row.titleUnlocked = entry.unlocked
+            row:getChildByIndex(1).edit.onClick = function()
+                showTitleMenu(entry.id)
+            end
             row:setTooltip(entry.description)
             row:getChildByIndex(2).mark:setOn(entry.permanent)
             row:getChildByIndex(3).mark:setOn(entry.unlocked)
@@ -1231,11 +1255,16 @@ local function setupControls()
     titles.List.onSelectionChange = function(_, row, previous)
         if previous and not previous:isDestroyed() then
             previous:getChildByIndex(3).help:setVisible(false)
+            previous:getChildByIndex(1).edit:setVisible(false)
         end
         if row then
             state.titleSelected = row.titleId
             row:getChildByIndex(3).help:setVisible(true)
+            row:getChildByIndex(1).edit:setVisible(row.titleUnlocked)
         end
+    end
+    UI.Titles.CurrentBox.clear.onClick = function()
+        setTitle(0)
     end
     titles.Search.onTextChange = function(_, text)
         state.titleSearch = text

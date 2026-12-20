@@ -312,7 +312,21 @@ CharItemName < TibiaTableCell
     phantom: true
 
 // the active title is orange (styleType "tableViewHighlight")
-CharTitleCurrent < TibiaTableCell
+// name of a title; the pencil (menu) only shows in the chosen row, for a title that can be used
+CharTitleName < TibiaTableCell
+  TibiaButton
+    id: edit
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-top: 1
+    margin-bottom: 1
+    margin-right: 3
+    width: 16
+    icon: /images/icons/icon-edit
+    visible: false
+
+CharTitleCurrent < CharTitleName
   color: $text-table-view-highlight
 
   $checked:
@@ -1097,22 +1111,17 @@ UIWidget
         $on !disabled:
           color: $text-caption
 
-      // the reference shows it disabled; there is no request to remove a title
-      UIWidget
+      // only with a title in use
+      TibiaButton
+        id: clear
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 22
         margin-left: 467
         size: 20 20
-        image-source: /images/ui/1pixel-up-frame
-        image-border: 1
-        opacity: 0.6
-
-        UIWidget
-          anchors.centerIn: parent
-          size: 5 8
-          image-source: /images/icons/icon-delete
-          phantom: true
+        icon: /images/icons/icon-delete
+        !tooltip: tr('Remove your current character title.')
+        visible: false
 
     CharTitledBox
       id: AvailableBox

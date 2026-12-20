@@ -12,6 +12,7 @@ local DIALOG, SELECTED = '#c0c0c0', '#f4f4f4'
 local POSITIVE, NEGATIVE, MODIFIER_NEGATIVE = '#44ad25', '#d33c3c', '#ff9854'
 local CAPTION, ONLINE = '#909090', '#60f860'
 local OPCODE_CHARACTER_INFO = 0xDA
+local registerOpcode, unregisterOpcode = ProtocolGame.registerOpcode, ProtocolGame.unregisterOpcode
 
 local function report(name, ok, detail)
     if ok then
@@ -369,8 +370,74 @@ local function run()
         eq(list.data:getChildCount(), 2, 'permanent')
         eq(list:getSelectedRow().titleId, 3, 'choice kept')
         character({ 11, 0, 0, 1, 1, 'Gold Hoarder', 'a', 1, 1 })
-        eq(titles.CurrentBox.Current:getText(), '-')
+        eq(titles.CurrentBox.Current:getText(), tr('(No character title selected)'))
         eq(color(titles.CurrentBox.Current), CAPTION)
+    end)
+
+    test('character titles: pencil only for an unlocked title; set and remove go out as 0x81', function()
+        local social, sent = modules.game_social, {}
+        local original = social.sendFriendAction
+        social.sendFriendAction = function(action, id) sent[#sent + 1] = action .. ':' .. id end
+        local function choose(text)
+            local popup = rootWidget:getChildByIndex(rootWidget:getChildCount())
+            for _, option in ipairs(popup:getChildren()) do
+                if option:getText() == tr(text) then option.onClick(option) return true end
+            end
+            return false
+        end
+        local titles = find('Titles')
+        local list = titles.AvailableBox.List
+        titles.AvailableBox.all.onClick()
+        character({ 11, 0, 2, 3, 1, 'Gold Hoarder', 'a', 1, 1, 2, 'Drome Champion', 'b', 0, 1, 3, 'Trolltrasher', 'c', 1, 0 })
+        local clear = titles.CurrentBox.clear
+        eq(clear:isExplicitlyVisible(), true, 'clear with a title')
+        list:selectRow(list.data:getChildByIndex(3))
+        eq(cell(list, 3, 1).edit:isExplicitlyVisible(), false, 'locked title')
+        list:selectRow(list.data:getChildByIndex(1))
+        eq(cell(list, 1, 1).edit:isExplicitlyVisible(), true, 'unlocked title')
+        eq(cell(list, 3, 1).edit:isExplicitlyVisible(), false)
+        cell(list, 1, 1).edit.onClick()
+        local set = choose('Set as character title')
+        list:selectRow(list.data:getChildByIndex(2))
+        eq(cell(list, 1, 1).edit:isExplicitlyVisible(), false, 'only the chosen row')
+        cell(list, 2, 1).edit.onClick()
+        local removed = choose('Remove current character title')
+        clear.onClick()
+        social.sendFriendAction = original
+        eq(set, true, 'option to set')
+        eq(removed, true, 'option to remove')
+        eq(table.concat(sent, ' '), '14:1 14:0 14:0')
+        character({ 11, 0, 0, 1, 1, 'Gold Hoarder', 'a', 1, 1 })
+        eq(clear:isExplicitlyVisible(), false, 'no title, nothing to clear')
+    end)
+
+    test('character titles: the answer to a new title is the base block and then the list, in one message', function()
+        local function u16(value) return string.char(value % 256, math.floor(value / 256)) end
+        local function text(value) return u16(#value) .. value end
+        local function title(id, name, unlocked) return string.char(id) .. text(name) .. text('d') .. string.char(1, unlocked) end
+        local function base(extra)
+            return string.char(0xDA, 0, 0) .. text('Fenrir Vox') .. text('Elite Knight') .. u16(412) ..
+                u16(128) .. string.char(78, 69, 58, 76, 0) .. extra .. string.char(1) .. text('Beaststrider (Grade 1)')
+        end
+        local function list(current)
+            return string.char(0xDA, 11, 0, current, 2) .. title(1, 'Gold Hoarder', 1) .. title(4, 'Beaststrider (Grade 1)', 1)
+        end
+        local shown = {}
+        local feature = g_game.getFeature(GameWingsAurasEffectsShader)
+        g_game.enableFeature(GameWingsAurasEffectsShader)
+        registerOpcode(OPCODE_CHARACTER_INFO, handlers[OPCODE_CHARACTER_INFO])
+        local protocol = ProtocolGame.create()
+        local label = find('Titles').CurrentBox.Current
+        -- wing, aura, effect and shader do not belong to this block: with them the list is lost
+        for _, extra in ipairs({ string.rep('\0', 8), '' }) do
+            character({ 11, 0, 0, 1, 1, 'Gold Hoarder', 'a', 1, 1 })
+            protocol:parseTestBuffer(base(extra) .. list(4))
+            shown[#shown + 1] = label:getText()
+        end
+        unregisterOpcode(OPCODE_CHARACTER_INFO)
+        if not feature then g_game.disableFeature(GameWingsAurasEffectsShader) end
+        eq(shown[1], tr('(No character title selected)'), 'with the extra fields')
+        eq(shown[2], 'Beaststrider (Grade 1)', 'official block')
     end)
 
     test('boss slots: removal price in red without gold, button off', function()
