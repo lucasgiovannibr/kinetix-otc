@@ -12,6 +12,8 @@ local SOUL_CORE_VARIATIONS = {
 
 local entries = {}
 local filtered = {}
+-- set of the creatures the Soulpit of the server accepts; nil when it did not tell (then the soul cores decide)
+local acceptedRaceIds = nil
 -- nil: not read yet; false: the assets have no soul cores
 local soulCoreNames = nil
 local MEASURE_DELAY = 100
@@ -188,12 +190,20 @@ end
 
 --  Server data
 
+function TaskBoardController:setAcceptedSoulsealRaces(raceIds)
+    acceptedRaceIds = raceIds
+end
+
 function TaskBoardController:onSoulsealsData(data)
     entries = {}
-    local cores = getSoulCoreNames()
+    local cores = not acceptedRaceIds and getSoulCoreNames() or nil
     for _, raw in ipairs(data or {}) do
         local entry = normalizeEntry(raw)
-        if not cores or cores[entry.searchName] then
+        local accepted = not cores or cores[entry.searchName]
+        if acceptedRaceIds then
+            accepted = acceptedRaceIds[entry.raceId]
+        end
+        if accepted then
             table.insert(entries, entry)
         end
     end

@@ -510,6 +510,32 @@ local function run(finish)
         C:selectTab(C.TAB_BOUNTY)
         balances[87] = 20
         g_game.soulsealFightAction = function(raceId) fought = raceId end
+        -- our server tells which creatures it accepts (extended opcode 230)
+        local function listed()
+            local names = {}
+            for _, monster in ipairs(C.allAvailableMonsters) do names[#names + 1] = monster.raceId end
+            table.sort(names)
+            return table.concat(names, ',')
+        end
+        local function receive(text) ProtocolGame.onExtendedOpcode({}, 230, text) end
+        test('creature lists: only what the server accepts shows in the Preferred List and in the Soulpit', function()
+            C:onPreferredServerData(slotsFromServer(), 0, raceIds)
+            C:showPreferred()
+            receive('202,204,999|301,303')
+            eq(listed(), '202,204')
+            C:onSoulsealsData(soulEntries())
+            local rows = {}
+            for _, row in ipairs(C.soulsealWindow.content.list.rows:getChildren()) do
+                if row:isExplicitlyVisible() and row.raceId then rows[#rows + 1] = row.raceId end
+            end
+            table.sort(rows)
+            eq(table.concat(rows, ','), '301,303')
+            receive('garbage')
+            eq(listed(), '202,204', 'a broken message changes nothing')
+            receive('|')
+            eq(listed(), '201,202,203,204,205', 'no list: as before')
+            C:hidePreferred()
+        end)
         C:onSoulsealsData(soulEntries())
     end)
     step(function()

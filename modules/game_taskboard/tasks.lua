@@ -41,7 +41,30 @@ TaskBoardController.selectedRaceId        = 0
 -- Elite Bounty Tasks: not sent by the 15.25 protocol
 
 -- LuaFormatter on
+
+-- Extended opcode (EXTENSION of our server): "<race ids of the Preferred List>|<race ids of the Soulpit>", so the two
+-- windows do not list creatures the server would refuse. The official packets carry no such list.
+local OPCODE_CREATURES = 230
+
+local function readRaceSet(text)
+    local set = {}
+    for id in (text or ''):gmatch('%d+') do
+        set[tonumber(id)] = true
+    end
+    return next(set) and set or nil
+end
+
+local function onCreatureLists(_, _, buffer)
+    local preferred, soulpit = buffer:match('^([%d,]*)|([%d,]*)$')
+    if not preferred then
+        return
+    end
+    TaskBoardController:setAcceptedPreferredRaces(readRaceSet(preferred))
+    TaskBoardController:setAcceptedSoulsealRaces(readRaceSet(soulpit))
+end
+
 function TaskBoardController:resetSessionState()
+    self:setAcceptedSoulsealRaces(nil)
     self.activeTab = self.TAB_BOUNTY
 
     self.bountyTasks = {}
@@ -79,6 +102,7 @@ function TaskBoardController:onInit()
     g_ui.importStyle('template/taskboard')
     g_ui.importStyle('template/soulseals')
     Tracker.Prey.connect()
+    ProtocolGame.registerExtendedOpcode(OPCODE_CREATURES, onCreatureLists)
 
     -- Configurable in Options, no default key
     Keybind.new("Windows", "Show/hide Task Board", "", "")
@@ -165,6 +189,7 @@ function TaskBoardController:onGameEnd()
 end
 
 function TaskBoardController:onTerminate()
+    ProtocolGame.unregisterExtendedOpcode(OPCODE_CREATURES)
     Keybind.delete("Windows", "Show/hide Task Board")
     if TaskBoardButton then
         TaskBoardButton:destroy()

@@ -13,6 +13,8 @@ local HELP_UNWANTED = 'Will never be rolled.'
 
 local cachedRaceIds = {}
 local cachedSlots = {}
+-- set of the creatures the server accepts; nil when it did not tell (then the Bestiary stars decide)
+local acceptedRaceIds = nil
 
 -- Drawing a creature for the first time reads its sprites on the spot, which stalls the
 -- scrolling. New ones are therefore filled in a few at a time, once the list rests.
@@ -179,7 +181,15 @@ function TaskBoardController:onPreferredServerData(slots, removeCost, availableR
     end
 end
 
+function TaskBoardController:setAcceptedPreferredRaces(raceIds)
+    acceptedRaceIds = raceIds
+    if self:isPreferredOpen() then
+        self:rebuildAvailableMonsters()
+    end
+end
+
 function TaskBoardController:resetPreferredData()
+    acceptedRaceIds = nil
     cachedSlots = {}
     cachedRaceIds = {}
     self.allAvailableMonsters = {}
@@ -200,10 +210,17 @@ function TaskBoardController:rebuildAvailableMonsters()
         used[tonumber(slot.unwanted) or 0] = true
     end
 
+    local function isRollable(raceId)
+        if acceptedRaceIds then
+            return acceptedRaceIds[raceId] == true
+        end
+        return getRaceInfo(raceId).rollable
+    end
+
     -- Only creatures the board can roll; assets without Bestiary data list them all
-    local anyRollable = false
+    local anyRollable = acceptedRaceIds ~= nil
     for _, raceId in ipairs(cachedRaceIds) do
-        if getRaceInfo(raceId).rollable then
+        if isRollable(raceId) then
             anyRollable = true
             break
         end
@@ -213,7 +230,7 @@ function TaskBoardController:rebuildAvailableMonsters()
     local monsters = {}
     for _, raceId in ipairs(cachedRaceIds) do
         local info = getRaceInfo(raceId)
-        if not used[raceId] and (info.rollable or not anyRollable) then
+        if not used[raceId] and (isRollable(raceId) or not anyRollable) then
             if filter == '' or info.lower:find(filter, 1, true) then
                 table.insert(monsters, { raceId = raceId, name = info.name, outfit = info.outfit })
             end
