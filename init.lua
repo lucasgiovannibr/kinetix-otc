@@ -6,9 +6,13 @@ Services = {
     --updater = "http://localhost/api/updater.php", --./updater
     status = "http://127.0.0.1:8000/api/login", --./client_entergame | ./client_topmenu
     hints = "http://127.0.0.1:8000/hints.json", --./client_bottommenu, left window of the login screen
-    --websites = "http://localhost/?subtopic=accountmanagement", --./client_topmenu (account manager button)
+    --websites = "http://localhost/?subtopic=accountmanagement", --used where manageAccount or recoverAccount is missing
     recoverAccount = "http://127.0.0.1:8000/recover", --./client_entergame "Forgot password and/or email"
-    manageAccount = "http://127.0.0.1:8000/account", --./client_entergame "Manage Account" (Select Character)
+    manageAccount = "http://127.0.0.1:8000/account", --./client_entergame and client_topmenu "Manage Account"
+    manageClients = "http://127.0.0.1:8000/download", --./client_topmenu "Manage Clients" (the official opens the launcher)
+    --twitch = "https://www.twitch.tv/...", --./client_topmenu: channel of the Twitch logo (default: the official one)
+    --youtube = "https://www.youtube.com/...", --./client_topmenu: channel of the YouTube logo (default: the official one)
+    --discord = "https://discord.gg/...", --./client_topmenu: shows the Discord logo, which the official bar does not have
     createAccount = "http://127.0.0.1:8000/api/accountcreation", --./client_entergame: Start Your Journey and Create a new Character
     getCoinsUrl = "http://127.0.0.1:8000/shop", --./game_store, game_market and character list
     clientAssets = {

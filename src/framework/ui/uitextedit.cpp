@@ -1202,7 +1202,13 @@ int UITextEdit::getTextPos(const Point& pos)
 
 void UITextEdit::updateDisplayedText()
 {
-    std::string src = getProp(PropTextHidden) ? std::string(m_text.length(), '*') : m_text;
+    std::string src = m_text;
+    if (getProp(PropTextHidden)) {
+        // the official client (Qt) hides the text with a filled circle; '*' only for a font without it
+        constexpr uint8_t bullet = 0x95; // cp1252
+        const bool hasBullet = m_font && m_font->getGlyphsSize()[bullet].width() > 0;
+        src.assign(m_text.length(), hasBullet ? static_cast<char>(bullet) : '*');
+    }
     const auto& srcColors = m_textColors;
 
     std::string vis = src;

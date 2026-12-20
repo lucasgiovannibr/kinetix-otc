@@ -65,7 +65,7 @@ TibiaStaticMainDialog
   // official caption of the login window (journey_onwards_caption, 15.40)
   !text: tr('Journey Onwards')
   width: 280
-  @onEnter: EnterGame.doLogin()
+  @onEnter: EnterGame.loginPressed()
   // official Keys.onEscapePressed: clearLoginMask (gamewindow.qml:140-143)
   @onEscape: EnterGame.clearLoginMask()
   @onSetup: EnterGame.setupWindow(self)
@@ -106,25 +106,29 @@ TibiaStaticMainDialog
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         text-auto-resize: true
-      TibiaPasswordField
+      // o oficial nao tem o olho na senha; aqui tem, igual ao do e-mail
+      TibiaRevealTextField
         id: accountPasswordTextEdit
-        height: $button-height-default
         // official passwordLength (TibiaStyle.qml:244)
         max-length: 29
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
 
+    // altura do texto no oficial: 13. As linhas tem 14 e 15 para nao cortar a perna das letras e o sublinhado; a margem
+    // negativa devolve a diferenca
     TibiaColumnLayoutGroup
       id: rememberGroup
 
       UIWidget
         height: 14
+        margin-bottom: -1
         phantom: true
 
         TibiaTextCheckBox
           id: rememberEmailBox
-          !text: tr('Remember Email')
+          // oficial: "Remember Email", que guarda so o e-mail
+          !text: tr('Remember Email and Password')
           text-horizontal-auto-resize: true
           anchors.left: parent.left
           anchors.top: parent.top
@@ -132,8 +136,8 @@ TibiaStaticMainDialog
 
         TibiaGuiHelp
           id: rememberEmailTip
-          // official remember_email_help names clientoptions.json; this client keeps the data in config.otml
-          !tooltip: tr('Be aware that your email address will be stored in your configuration file "config.otml" if you activate this option.')
+          // official remember_email_help names clientoptions.json and only the e-mail
+          !tooltip: tr('Be aware that your email address and password will be stored in your configuration file "config.otml" if you activate this option.')
           anchors.right: parent.right
           anchors.top: parent.top
           visible: false
@@ -141,6 +145,7 @@ TibiaStaticMainDialog
       UIWidget
         id: forgotRow
         height: 15
+        margin-bottom: -2
         phantom: true
 
         TibiaClickableLink
@@ -151,11 +156,19 @@ TibiaStaticMainDialog
           @onClick: g_platform.openUrl(Services.recoverAccount or Services.websites)
           @onSetup: self:getParent():setVisible(Services ~= nil and (Services.recoverAccount or Services.websites) ~= nil)
 
-      TibiaTextCheckBox
-        id: autoLoginBox
-        enabled: false
-        !text: tr('Auto login')
-        !tooltip: tr('Open charlist automatically when starting client')
+      UIWidget
+        height: 14
+        margin-bottom: -1
+        phantom: true
+
+        TibiaTextCheckBox
+          id: autoLoginBox
+          enabled: false
+          !text: tr('Auto login')
+          !tooltip: tr('Open charlist automatically when starting client')
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.top: parent.top
 
     TibiaColumnLayoutGroup
       id: serverOptions
@@ -233,7 +246,7 @@ TibiaStaticMainDialog
         width: $button-width-wide
         anchors.right: parent.right
         anchors.top: parent.top
-        @onClick: EnterGame.doLogin()
+        @onClick: EnterGame.loginPressed()
 
   // caps_lock_warning, embaixo da senha
   TibiaTooltipTemplate

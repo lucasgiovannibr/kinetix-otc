@@ -346,7 +346,7 @@ function onClickStartPlaying()
             g_settings.set('last-used-world', info.selectedWorld)
             destroyCreateAccount()
             EnterGame.show()
-            EnterGame.setAccountName(g_crypt.encrypt(info.email))
+            EnterGame.setAccountName(g_crypt.encrypt(info.email), true)
             EnterGame.setPassword(g_crypt.encrypt(info.password))
             EnterGame.doLogin()
         elseif data.IsRecaptcha2Requested then

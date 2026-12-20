@@ -67,11 +67,9 @@ local function run()
         eq(background:getImageSource() ~= '', true, 'title image')
     end)
 
-    test('15-18 build label: TibiaTextWhite, lines at 13 px', function()
-        local label = modules.client_background.getBackground():getChildById('clientVersionLabel')
-        eq(label:getStyleName(), 'TibiaTextWhite', 'style')
-        eq(label:getFont(), 'Verdana Bold-11px-13line', 'font')
-        eq(colorOf(label), '#ffffff', 'colour')
+    test('start screen has no project title nor build label, as the official one', function()
+        eq(modules.client_background.getBackground():getChildCount(), 0, 'texts over the image')
+        assert(not read('/modules/client_bottommenu/bottommenu.otui'):find('OTClient', 1, true), 'title')
     end)
 
     -- 01-18 --------------------------------------------------------------------------------------------------------
@@ -183,9 +181,10 @@ local function run()
 
     -- 15-4 / 15-18 -------------------------------------------------------------------------------------------------
     test('15-4 top bar texts are TibiaText (Dialog)', function()
-        for _, id in ipairs({ 'topLeftOnlinePlayersLabel', 'topLeftDiscordStreamersLabel', 'topLeftYoutubeStreamersLabel',
-            'topLeftYoutubeViewersLabel' }) do
-            local widget = rootWidget:recursiveGetChildById(id)
+        local bar = modules.client_topmenu.getTopMenu()
+        for id, widget in pairs({ players = bar:recursiveGetChildById('playersOnlineLabel'),
+            twitch = bar:getChildById('twitchInfo'):getChildById('streams'),
+            youtube = bar:getChildById('youtubeInfo'):getChildById('viewers') }) do
             assert(widget, id .. ' not found')
             eq(widget:getStyleName(), 'TibiaText', id .. ' style')
             isDialogText(widget, id)

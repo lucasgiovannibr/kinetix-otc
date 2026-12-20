@@ -269,10 +269,8 @@ end)
 
 -- 14-27: top menu
 step(function()
-    test('14-27 terminate of the top menu cancels fpsEvent', function()
-        local body = functionBody(source('/modules/client_topmenu/topmenu.lua'), 'function terminate(')
-        assert(body:find('removeEvent(fpsEvent)', 1, true), 'removeEvent(fpsEvent)')
-        assert(body:find('fpsEvent = nil', 1, true), 'fpsEvent = nil')
+    test('14-27 the top menu keeps no pending event (the FPS of the login bar and its fpsEvent are gone)', function()
+        assert(not source('/modules/client_topmenu/topmenu.lua'):find('fpsEvent', 1, true), 'fpsEvent')
     end)
 end)
 

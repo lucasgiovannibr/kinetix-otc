@@ -71,25 +71,3 @@ MainToggleButton < UIButton
   TibiaRectangleHighlight
     id: highlight
     visible: false
-
-TopMenuButtonsPanel < Panel
-  layout:
-    type: horizontalBox
-    spacing: 4
-    fit-children: true
-  padding: 6 4
-
-TopMenuPanel < Panel
-  height: 36
-  image-source: /images/ui/panel_top
-  image-repeated: true
-  focusable: false
-
-TopMenuFrameCounterLabel < Label
-  font: verdana-11px-rounded
-  color: white
-  margin-top: 4
-  margin-left: 5
-
-TopMenuPingLabel < Label
-  font: verdana-11px-rounded

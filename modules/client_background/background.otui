@@ -10,15 +10,3 @@ Panel
   anchors.bottom: parent.bottom
   margin-top: 1
   focusable: false
-
-  // build info of this project (no official counterpart): TibiaText "White" on a dark plate
-  TibiaTextWhite
-    id: clientVersionLabel
-    font: $font-default-lines
-    background-color: #00000099
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    text-align: center
-    text-auto-resize: true
-    width: 120
-    padding: 2

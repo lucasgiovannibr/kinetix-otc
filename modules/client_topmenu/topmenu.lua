@@ -1,25 +1,6 @@
 -- private variables
 local topMenu
-local rightButtonsPanel
-local leftButtonsPanel
-local rightGameButtonsPanel
-local topLeftTogglesPanel
-local topLeftButtonsPanel
-local topLeftOnlinePlayersLabel
-
-local topLeftDiscordStreamersLabel
-local topLeftYoutubeViewersLabel
-local topLeftYoutubeStreamersLabel
-local fpsLabel
-local pingLabel
-local topLeftYoutubeLink
-local topLeftDiscordLink
-local url_discord = ""
-local url_youtube = ""
-local lastSyncValue = -1
-local fpsEvent = nil
-local fpsMin = -1;
-local fpsMax = -1;
+local extraButtonsPanel
 local PingWidget
 local pingImg
 local pingText
@@ -29,7 +10,13 @@ local zoomInButton = nil
 local zoomOutButton = nil
 local zoomLevel = 2
 
-local managerAccountsButton = nil
+-- [URLS] of the official client (twitchTibiaUrl, youTubeTibiaUrl); Services.twitch and Services.youtube of init.lua or
+-- twitch_link and youtube_link of the "cacheinfo" answer replace them
+local liveUrls = {
+    twitch = 'https://www.twitch.tv/directory/game/Tibia',
+    youtube = 'https://www.youtube.com/channel/UCg5vFOB3tN8KGcJDyk6QQzQ/home',
+    discord = nil
+}
 -- private functions
 local function addButton(id, description, icon, callback, panel, toggle, front)
     local class
@@ -93,23 +80,12 @@ function init()
     })
 
     topMenu = g_ui.displayUI('topmenu')
+    extraButtonsPanel = topMenu:getChildById('extraButtonsPanel')
 
-    topLeftButtonsPanel = topMenu:getChildById('topLeftButtonsPanel')
-    topLeftTogglesPanel = topMenu:getChildById('topLeftTogglesPanel')
-    rightButtonsPanel = topMenu:getChildById('rightButtonsPanel')
-    leftButtonsPanel = topMenu:getChildById('leftButtonsPanel')
-    rightGameButtonsPanel = topMenu:getChildById('rightGameButtonsPanel')
-    pingLabel = topMenu:getChildById('pingLabel')
-    fpsLabel = topMenu:getChildById('fpsLabel')
-
-    topLeftOnlinePlayersLabel = topMenu:recursiveGetChildById('topLeftOnlinePlayersLabel')
-
-    topLeftDiscordStreamersLabel = topMenu:recursiveGetChildById('topLeftDiscordStreamersLabel')
-    topLeftYoutubeViewersLabel = topMenu:recursiveGetChildById('topLeftYoutubeViewersLabel')
-    topLeftYoutubeStreamersLabel = topMenu:recursiveGetChildById('topLeftYoutubeStreamersLabel')
-
-    topLeftYoutubeLink = topMenu:recursiveGetChildById('youtubeIcon')
-    topLeftDiscordLink = topMenu:recursiveGetChildById('discordIcon')
+    setPlayersOnline(0)
+    for name in pairs({ twitch = true, youtube = true, discord = true }) do
+        setLiveUrl(name, Services and Services[name])
+    end
 
     Keybind.new("UI", "Toggle Top Menu", "Ctrl+Shift+T", "")
     Keybind.bind("UI", "Toggle Top Menu", {
@@ -118,10 +94,6 @@ function init()
         callback = toggle,
       }
     })
-    if Services.websites and not managerAccountsButton then
-        managerAccountsButton = modules.client_topmenu.addTopRightRegularButton('hotkeysButton', tr('Manage Account'),
-            nil, openManagerAccounts)
-    end
     if g_platform.isMobile() then
         zoomInButton = modules.client_topmenu.addLeftToggleButton('zoomInButton', 'Zoom In',
             '/images/topbuttons/zoomin', function()
@@ -148,17 +120,11 @@ function terminate()
     disconnect(g_app, {
         onFps = updateFps
     })
-    removeEvent(fpsEvent)
-    fpsEvent = nil
 
     topMenu:destroy()
     if PingWidget and not PingWidget:isDestroyed() then
         PingWidget:destroy()
         PingWidget = nil
-    end
-    if managerAccountsButton and not managerAccountsButton:isDestroyed() then
-        managerAccountsButton:destroy()
-        managerAccountsButton = nil
     end
     if g_platform.isMobile() then
         if zoomInButton and not zoomOutButton:isDestroyed() then
@@ -189,7 +155,7 @@ function show()
 end
 
 function online()
-    showGameButtons()
+    topMenu:getChildById('logoutButton'):setTooltip(tr('Logout'))
 
     addEvent(function()
         if modules.game_interface.currentViewMode ~= 2 and g_game.isOnline() then
@@ -216,7 +182,6 @@ function online()
         end
 
         local pingVisible = showPing
-        pingLabel:setVisible(pingVisible)
         pingText:setVisible(pingVisible)
         pingImg:setVisible(pingVisible)
 
@@ -225,49 +190,14 @@ function online()
 end
 
 function offline()
-    hideGameButtons()
-    pingLabel:hide()
+    topMenu:getChildById('logoutButton'):setTooltip(tr('Quit'))
     if pingText then
         pingText:hide()
         pingImg:hide()
     end
-    fpsMin = -1
 end
 
 function updateFps(fps, exactFps)
-    if fpsLabel:isVisible() then -- for the time being retained for the extended view
-        local text = 'FPS ' .. fps
-        if g_game.isOnline() then
-            local vsync = modules.client_options.getOption('vsync')
-            if fpsEvent == nil and lastSyncValue ~= vsync then
-                fpsEvent = scheduleEvent(function()
-                    fpsMin = -1
-                    lastSyncValue = vsync
-                    fpsEvent = nil
-                end, 2000)
-            end
-
-            if fpsMin == -1 then
-                fpsMin = fps
-                fpsMax = fps
-            end
-
-            if fps > fpsMax then
-                fpsMax = fps
-            end
-
-            if fps < fpsMin then
-                fpsMin = fps
-            end
-
-            local midFps = math.floor((fpsMin + fpsMax) / 2)
-            fpsLabel:setTooltip(tr('Min: %s\nMid: %s\nMax: %s', fpsMin, midFps, fpsMax))
-        else
-            fpsLabel:removeTooltip()
-        end
-        fpsLabel:setText(text)
-    end
-
     if fpsText and fpsText:isVisible() and g_game.isOnline() then
         fpsText:setText(string.format('%.2f fps', exactFps or fps))
     end
@@ -325,33 +255,12 @@ function applyLatency(icon, label, ping)
 end
 
 function updatePing(ping)
-    if pingLabel:isVisible() then -- for the time being retained for the extended view
-
-        local text = 'Ping: '
-        local color
-        if ping < 0 then
-            text = text .. '??'
-            color = 'yellow'
-        else
-            text = text .. ping .. ' ms'
-            if ping >= 500 then
-                color = 'red'
-            elseif ping >= 250 then
-                color = 'yellow'
-            else
-                color = 'green'
-            end
-        end
-        pingLabel:setColor(color)
-        pingLabel:setText(text)
-    end
     if pingText and pingText:isVisible() then
         applyLatency(pingImg, pingText, ping)
     end
 end
 
 function setPingVisible(enable)
-    pingLabel:setVisible(enable)
     if pingText then
         pingText:setVisible(enable)
         pingImg:setVisible(enable)
@@ -359,62 +268,130 @@ function setPingVisible(enable)
 end
 
 function setFpsVisible(enable)
-    fpsLabel:setVisible(enable)
     if fpsText then
         fpsText:setVisible(enable)
     end
 end
 
-function setPlayersOnline(value)
-    topLeftOnlinePlayersLabel:setText(value .. " " .. tr('players online'))
+local function setLiveCount(section, id, value)
+    topMenu:getChildById(section):getChildById(id):setText(tostring(value or 0))
 end
-function setDiscordStreams(value)
-    topLeftDiscordStreamersLabel:setText(value)
+
+-- live_info_players_online '%1 Players online'; 0 until the server answers
+function setPlayersOnline(value)
+    local section = topMenu:getChildById('playersOnline')
+    local label = section:getChildById('playersOnlineLabel')
+    label:setText(tr('%s Players online', tostring(value or 0)))
+    label:setWidth(label:getTextSize().width)
+    -- icon 11, marginRelated 5 and the text, centred together
+    section:setWidth(16 + label:getWidth())
+end
+
+function setTwitchStreams(value)
+    setLiveCount('twitchInfo', 'streams', value)
+end
+
+function setTwitchViewers(value)
+    setLiveCount('twitchInfo', 'viewers', value)
 end
 
 function setYoutubeStreams(value)
-    topLeftYoutubeStreamersLabel:setText(value)
+    setLiveCount('youtubeInfo', 'streams', value)
 end
+
 function setYoutubeViewers(value)
-    topLeftYoutubeViewersLabel:setText(value)
+    setLiveCount('youtubeInfo', 'viewers', value)
+end
+
+function setDiscordStreams(value)
+    setLiveCount('discordInfo', 'streams', value)
+end
+
+-- name: twitch, youtube or discord. No address keeps the one in use
+function setLiveUrl(name, url)
+    if type(url) == 'string' and url ~= '' then
+        liveUrls[name] = url
+    end
+    if name == 'discord' then
+        topMenu:getChildById('discordInfo'):setVisible(liveUrls.discord ~= nil)
+        topMenu:getChildById('discordInfo'):getChildById('viewers'):hide()
+        topMenu:getChildById('discordInfo'):getChildById('viewersIcon'):hide()
+    end
 end
 
 function setLinkYoutube(value)
-
-    url_youtube = value
-    topLeftYoutubeLink.onClick = function()
-        if url_youtube then
-            g_platform.openUrl(url_youtube)
-        end
-    end
-
+    setLiveUrl('youtube', value)
 end
 
 function setLinkDiscord(value)
+    setLiveUrl('discord', value)
+end
 
-    url_discord = value
-    topLeftDiscordLink.onClick = function()
-        if url_discord then
-            g_platform.openUrl(url_discord)
-        end
+function openTwitch()
+    g_platform.openUrl(liveUrls.twitch)
+end
+
+function openYoutube()
+    g_platform.openUrl(liveUrls.youtube)
+end
+
+function openDiscord()
+    if liveUrls.discord then
+        g_platform.openUrl(liveUrls.discord)
     end
+end
 
+-- the official buttons of the bar empty the login fields (gamewindow.qml clearLoginMask), except "Mute Anthem"
+local function clearLoginMask()
+    if EnterGame and not g_game.isOnline() then
+        EnterGame.clearLoginMask()
+    end
+end
+
+function manageAccountPressed()
+    CharacterList.manageAccount()
+    clearLoginMask()
+end
+
+-- the official button opens the launcher, which this client does not have: the address of init.lua takes its place
+function manageClientsPressed()
+    local url = Services and Services.manageClients
+    if url and url ~= '' then
+        g_platform.openUrl(url)
+    else
+        displayInfoBox(tr('Information'), tr('Client download URL not configured. Please contact the server administrator.'))
+    end
+    clearLoginMask()
+end
+
+function optionsPressed()
+    modules.client_options.toggle()
+    clearLoginMask()
+end
+
+function quitPressed()
+    clearLoginMask()
+    if modules.game_interface then
+        modules.game_interface.tryLogout()
+    else
+        g_app.exit()
+    end
 end
 
 function addLeftButton(id, description, icon, callback, front)
-    return addButton(id, description, icon, callback, leftButtonsPanel, false, front)
+    return addButton(id, description, icon, callback, extraButtonsPanel, false, front)
 end
 
 function addLeftToggleButton(id, description, icon, callback, front)
-    return addButton(id, description, icon, callback, leftButtonsPanel, true, front)
+    return addButton(id, description, icon, callback, extraButtonsPanel, true, front)
 end
 
 function addRightButton(id, description, icon, callback, front)
-    return addButton(id, description, icon, callback, topLeftTogglesPanel, false, front)
+    return addButton(id, description, icon, callback, extraButtonsPanel, false, front)
 end
 
 function addRightToggleButton(id, description, icon, callback, front)
-    return addButton(id, description, icon, callback, rightButtonsPanel, true, front)
+    return addButton(id, description, icon, callback, extraButtonsPanel, true, front)
 end
 
 function addLeftGameButton(id, description, icon, callback, front, index)
@@ -467,21 +444,11 @@ function addRightGameToggleButton(id, description, icon, callback, front, index)
 end
 
 function addTopRightRegularButton(id, description, icon, callback, front)
-    return addButton(id, description, icon, callback, topLeftButtonsPanel, false, front)
+    return addButton(id, description, icon, callback, extraButtonsPanel, false, front)
 end
 
 function addTopRightToggleButton(id, description, icon, callback, front)
-    return addButton(id, description, icon, callback, topLeftTogglesPanel, true, front)
-end
-
-function showGameButtons()
-
-    rightGameButtonsPanel:show()
-end
-
-function hideGameButtons()
-
-    rightGameButtonsPanel:hide()
+    return addButton(id, description, icon, callback, extraButtonsPanel, true, front)
 end
 
 function getButton(id)
@@ -493,7 +460,7 @@ function getTopMenu()
 end
 
 function getRightGameButtonsPanel()
-    return topLeftTogglesPanel
+    return extraButtonsPanel
 end
 
 function toggle()
@@ -508,41 +475,33 @@ function toggle()
     end
 end
 
-function openManagerAccounts()
-    if Services.websites then
-        g_platform.openUrl(Services.websites)
-    end
-
-end
-
 function extendedView(extendedView)
     if not topMenu then
         return
     end
     topMenu:breakAnchors()
+    topMenu:addAnchor(AnchorTop, 'parent', AnchorTop)
     if extendedView then
         topMenu:show()
         topMenu:addAnchor(AnchorLeft, 'parent', AnchorLeft)
         topMenu:addAnchor(AnchorRight, 'parent', AnchorRight)
         modules.game_interface.getRootPanel():addAnchor(AnchorTop, 'topMenu', AnchorBottom)
-        pingLabel:setVisible(false)
-        fpsLabel:setVisible(false)
-        topMenu.topLeftOnlinePlayers:hide()
-        topMenu.topLeftDiscord:setWidth(0)
-        topMenu.topLeftYoutube:setWidth(0)
-        topMenu.topLeftDiscord:hide()
-        topMenu.topLeftYoutube:hide()
     else
         if g_game.isOnline() then
             topMenu:hide()
         end
         topMenu:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
         modules.game_interface.getRootPanel():addAnchor(AnchorTop, 'parent', AnchorTop)
-        topMenu:setWidth(1020)
-        topMenu.topLeftDiscord:setWidth(110)
-        topMenu.topLeftYoutube:setWidth(100)
-        topMenu.topLeftOnlinePlayers:show()
-        topMenu.topLeftDiscord:show()
-        topMenu.topLeftYoutube:show()
+        topMenu:setWidth(1024)
+    end
+    -- in the extended view the bar holds the game buttons: what belongs to the login screen goes away
+    for _, id in ipairs({ 'twitchInfo', 'youtubeInfo', 'playersOnline' }) do
+        topMenu:getChildById(id):setVisible(not extendedView)
+    end
+    topMenu:getChildById('discordInfo'):setVisible(not extendedView and liveUrls.discord ~= nil)
+    for _, id in ipairs({ 'manageAccountButton', 'manageClientsButton' }) do
+        local button = topMenu:getChildById(id)
+        button:setVisible(not extendedView)
+        button:setWidth(extendedView and 0 or 108)
     end
 end

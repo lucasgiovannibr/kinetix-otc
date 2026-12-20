@@ -12,7 +12,6 @@ gameTopPanel = nil
 gameBottomStatsBarPanel = nil
 gameBottomPanel = nil
 showTopMenuButton = nil
-logoutButton = nil
 logOutMainButton = nil
 countWindow = nil
 logoutWindow = nil
@@ -214,9 +213,6 @@ function init()
     end
     panelsRadioGroup:selectWidget(panelsList[1].checkbox)
 
-    logoutButton = modules.client_topmenu.addTopRightToggleButton('logoutButton', tr('Exit'), '/images/topbuttons/logout',
-        tryLogout, true)
-
     gameMapPanel.onClick = toggleInternalFocus
     gameRightPanel.onClick = toggleInternalFocus
     gameRightExtraPanel.onClick = toggleInternalFocus
@@ -315,7 +311,6 @@ function terminate()
         })
     end
 
-    logoutButton:destroy()
     gameRootPanel:destroy()
     Keybind.delete("Movement", "Stop All Actions")
     Keybind.delete("Misc", "Logout")
@@ -352,7 +347,6 @@ function show()
     gameMapPanel:followCreature(g_game.getLocalPlayer())
 
     updateStretchShrink()
-    logoutButton:setTooltip(tr('Logout'))
 
     if g_platform.isMobile() then
         mobileConfig.mobileWidthJoystick = modules.game_joystick.getPanel():getWidth()
@@ -384,7 +378,6 @@ function hide()
     disconnect(g_app, {
         onClose = tryExit
     })
-    logoutButton:setTooltip(tr('Exit'))
 
     if logoutWindow then
         logoutWindow:destroy()

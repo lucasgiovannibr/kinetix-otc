@@ -1,6 +1,27 @@
+-- clientwindow.qml: windowTitle "Tibia", and " - " with windowTitleExtension when there is one (the character in the game)
+function updateWindowTitle(characterName)
+    local title = 'KinetixOTC'
+    if characterName and characterName ~= '' then
+        title = title .. ' - ' .. characterName
+    end
+    g_window.setTitle(title)
+end
+
+local function onGameStart()
+    updateWindowTitle(g_game.getCharacterName())
+end
+
+local function onGameEnd()
+    updateWindowTitle()
+end
+
 function init()
     connect(g_app, {
         onExit = exit
+    })
+    connect(g_game, {
+        onGameStart = onGameStart,
+        onGameEnd = onGameEnd
     })
 
     local platformType = g_window.getPlatformType()
@@ -64,7 +85,7 @@ function init()
     local maximized = g_settings.getBoolean('window-maximized', false)
     if maximized then g_window.maximize() end
 
-    g_window.setTitle(g_app.getName())
+    updateWindowTitle()
     g_window.setIcon('/images/clienticon')
 
     -- poll resize events
@@ -80,6 +101,10 @@ end
 function terminate()
     disconnect(g_app, {
         onExit = exit
+    })
+    disconnect(g_game, {
+        onGameStart = onGameStart,
+        onGameEnd = onGameEnd
     })
 
     local platformType = g_window.getPlatformType()

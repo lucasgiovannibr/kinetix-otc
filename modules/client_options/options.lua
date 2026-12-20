@@ -152,8 +152,6 @@ local buttons = { {
 -- LuaFormatter on
 local extraWidgets = {
     anthemButton = nil,
-    optionsButton = nil,
-    logoutButton = nil,
     optionsButtons = nil
 }
 
@@ -227,6 +225,10 @@ local function toggleOption(key)
     setOption(key, not getOption(key))
 end
 
+function toggleAnthem()
+    toggleOption('soundAnthem')
+end
+
 -- Toggles mute without discarding the user's previously saved master volume
 local function toggleMute()
     local current = getOption('soundMaster')
@@ -251,12 +253,15 @@ function extraWidgets.updateAnthemButton()
     local muted = musicMuted or not getOption('soundAnthem')
     button:setEnabled(not musicMuted)
     button:setOn(muted)
+    -- a disabled widget takes no mouse: the item behind the button shows the reason (gamewindow.qml)
+    button:setPhantom(musicMuted)
     if musicMuted then
-        button:setIcon('/images/topbuttons/button_mute_pressed_disabled')
-        button:setTooltip(tr('The master and/or music volume is currently turned off. Increase the master and/or music volume in the "Sound" menu to be able to listen to the anthem.'))
+        local reason = tr('The master and/or music volume is currently turned off. Increase the master and/or music volume in the "Sound" menu to be able to listen to the anthem.')
+        button:setTooltip(reason)
+        button:getParent():setTooltip(reason)
     else
-        button:setIcon(muted and '/images/topbuttons/button_mute_pressed' or '/images/topbuttons/button_mute_up')
         button:setTooltip(muted and tr('Unmute Anthem') or tr('Mute Anthem'))
+        button:getParent():removeTooltip()
     end
 end
 
@@ -1022,14 +1027,8 @@ function controller:onInit()
         g_settings.setDefault(k, obj.value)
     end
 
-    extraWidgets.anthemButton = modules.client_topmenu.addTopRightToggleButton('muteAnthemButton', tr('Mute Anthem'),
-        '/images/topbuttons/button_mute_up', function() toggleOption('soundAnthem') end)
-
-    extraWidgets.optionsButton = modules.client_topmenu.addTopRightToggleButton('optionsButton', tr('Options'),
-        '/images/topbuttons/button_options', toggle)
-
-    extraWidgets.logoutButton = modules.client_topmenu.addTopRightToggleButton('logoutButton', tr('Exit'),
-        '/images/topbuttons/logout', toggle)
+    -- the buttons are part of the top bar (client_topmenu)
+    extraWidgets.anthemButton = modules.client_topmenu.getButton('muteAnthemButton')
 
     panels.basicPanel = g_ui.loadUI('styles/basic/basic', controller.ui.optionsTabContent)
     panels.generalPanel = g_ui.loadUI('styles/controls/general', controller.ui.optionsTabContent)
@@ -1152,8 +1151,6 @@ function controller:onTerminate()
     disconnect(g_app, { onExit = onAppExit })
     closeInfoBox()
     
-    extraWidgets.optionsButton:destroy()
-    extraWidgets.anthemButton:destroy()
     panels = {}
     extraWidgets = {}
     buttons = {}

@@ -52,22 +52,7 @@ Panel
   anchors.bottom: parent.bottom
   anchors.horizontalCenter: parent.horizontalCenter
   image-source: /images/ui/panel_top
-  
-  // project branding (no official counterpart): ttf font of its own
-  UILabel
-    phantom: true
-    anchors.bottom: parent.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    text-align: center
-    text-auto-resize: true
-    color: $text-dialog
-    margin-bottom: 110
-    text: OTClient Redemption
-    ttf-font: martel
-    ttf-font-size: 90
-    stroke: 2 black
-    shader: Map - Party
-    
+
   MiniQtScrollableWindow
     id: showOffWindow
     anchors.bottom: parent.bottom

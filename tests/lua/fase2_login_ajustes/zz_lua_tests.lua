@@ -1,7 +1,7 @@
 -- Phase 2, group G9 (login, bottom menu, Store button, Stash and Task Board) offline tests:
 --   * 01-3  previewstate of the web login kept as a number; ", Preview" only in worldLabel (worldName is sent to the
 --           game server on connect, so it stays clean);
---   * 01-11 "Remember Email" keeps only the e-mail; the password only with "Auto login";
+--   * 01-11 "Remember Email and Password" keeps both; eye button in the password field; hidden text drawn with dots;
 --   * 01-12 Welcome panel (Login / or / Create New Account, gamewindow.qml:464-530);
 --   * 01-21 password limited to 29, one safeDecrypt (EnterGame.safeDecrypt), ServerList.load passes server.httpLogin;
 --   * L-4   Escape clears the login mask (clearLoginMask);
@@ -186,17 +186,17 @@ local function run(finish)
     end)
 
     -- 01-11
-    test('01-11 Remember Email without Auto login keeps the e-mail and no password', function()
+    test('01-11 the box keeps the e-mail and the password, without Auto login', function()
         local _, calls = fakeLogin(worldsJson(), true, false)
         eq(calls.account, EMAIL, 'account kept')
-        eq(calls.password, '', 'password kept')
+        eq(calls.password, PASSWORD, 'password kept')
         eq(calls.autologin, false, 'autologin')
         eq(child('accountNameTextEdit'):getText(), EMAIL, 'e-mail field')
-        eq(child('accountPasswordTextEdit'):getText(), '', 'password field')
+        eq(child('accountPasswordTextEdit'):getText(), PASSWORD, 'password field')
     end)
 
     test('01-11 reloading the list after Create a new Character logs in with the password of the last login', function()
-        fakeLogin(worldsJson(), true, false)
+        fakeLogin(worldsJson(), false, false)
         eq(child('accountPasswordTextEdit'):getText(), '', 'password field cleared')
         local sentAccount, sentPassword
         local restore = patch({
@@ -223,15 +223,75 @@ local function run(finish)
         eq(calls.account, '', 'account kept')
         eq(calls.password, '', 'password kept')
         eq(child('accountNameTextEdit'):getText(), '', 'e-mail field')
+        eq(child('accountPasswordTextEdit'):getText(), '', 'password field')
     end)
 
-    test('01-11 turning Auto login off drops the stored password', function()
+    test('unchecking the box erases what was stored', function()
+        local calls = withFakeSettings(function()
+            child('accountNameTextEdit'):setText(EMAIL)
+            child('accountPasswordTextEdit'):setText(PASSWORD)
+            child('rememberEmailBox'):setChecked(false)
+            child('rememberEmailBox'):setChecked(true)
+        end)
+        eq(calls.account, EMAIL, 'account stored'); eq(calls.password, PASSWORD, 'password stored')
+        calls = withFakeSettings(function() child('rememberEmailBox'):setChecked(false) end)
+        eq(calls.account, '', 'account'); eq(calls.password, '', 'password')
+    end)
+
+    test('the box follows a stored account, and stays as it was for an account just created', function()
+        withFakeSettings(function()
+            EnterGame.setAccountName(g_crypt.encrypt(''))
+            eq(child('rememberEmailBox'):isChecked(), false, 'erased account')
+            EnterGame.setAccountName(g_crypt.encrypt(EMAIL), true)
+            eq(child('rememberEmailBox'):isChecked(), false, 'account just created')
+            EnterGame.setAccountName(g_crypt.encrypt(EMAIL))
+            eq(child('rememberEmailBox'):isChecked(), true, 'stored account')
+        end)
+    end)
+
+    test('password eye: hidden at first, shows, hides, tooltips and icon', function()
+        local field = child('accountPasswordTextEdit')
+        local eye = field:getChildById('revealButton')
+        eq(eye:isChecked(), false, 'starts'); eq(field:isTextHidden(), true, 'hidden')
+        eq(eye:getTooltip(), tr('Show Password'), 'tooltip')
+        eye:onClick()
+        eq(field:isTextHidden(), false, 'shown'); eq(eye:getTooltip(), tr('Hide Password'), 'tooltip shown')
+        eye:onClick()
+        eq(field:isTextHidden(), true, 'hidden again')
+        local other = child('accountNameTextEdit'):getChildById('revealButton')
+        eq(eye:getX(), other:getX(), 'same column as the e-mail eye')
+        eq(eye:getX() + eye:getWidth(), field:getX() + field:getWidth() - 1, 'inside the frame')
+    end)
+
+    test('Login and Enter do nothing with an empty field', function()
+        local count = 0
+        local restore = patch({ { EnterGame, 'doLogin', function() count = count + 1 end } })
+        local ok, err = pcall(withFakeSettings, function()
+            child('rememberEmailBox'):setChecked(false)
+            child('accountNameTextEdit'):setText(EMAIL)
+            child('accountPasswordTextEdit'):setText('')
+            child('loginButton'):onClick(); window().onEnter(window())
+            eq(count, 0, 'empty password')
+            child('accountPasswordTextEdit'):setText(PASSWORD)
+            child('loginButton'):onClick()
+            eq(count, 1, 'both filled')
+        end)
+        restore()
+        assert(ok, err)
+    end)
+
+    test('the e-mail field takes no spaces', function()
+        child('accountNameTextEdit'):setText('tes ter@exam ple.com')
+        eq(child('accountNameTextEdit'):getText(), EMAIL, 'text')
+    end)
+
+    test('01-11 turning Auto login off keeps the password', function()
         local calls = withFakeSettings(function()
             child('rememberEmailBox'):setChecked(true)
             child('autoLoginBox'):setChecked(true)
             child('autoLoginBox'):setChecked(false)
         end)
-        eq(calls.password, '', 'password kept')
+        assert(calls.password ~= '', 'password erased')
         eq(calls.autologin, false, 'autologin')
     end)
 
@@ -265,7 +325,7 @@ local function run(finish)
     end)
 
     -- L-4
-    test('L-4 Escape clears the password, and the e-mail when it is not remembered', function()
+    test('L-4 Escape clears both fields when they are not remembered, and none when they are', function()
         local w = window()
         assert(type(w.onEscape) == 'function', 'no onEscape on the login window')
         withFakeSettings(function()
@@ -281,7 +341,7 @@ local function run(finish)
             child('accountPasswordTextEdit'):setText(PASSWORD)
             w.onEscape(w)
             eq(child('accountNameTextEdit'):getText(), EMAIL, 'e-mail (remembered)')
-            eq(child('accountPasswordTextEdit'):getText(), '', 'password (remembered)')
+            eq(child('accountPasswordTextEdit'):getText(), PASSWORD, 'password (remembered)')
         end)
     end)
 

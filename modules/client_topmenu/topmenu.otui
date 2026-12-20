@@ -1,152 +1,214 @@
-TopMenuPanel 
+// gamewindow.qml, liveInfoAndButtonsTopBar: TibiaFrame2PixelUpFilled of clientMinWidth (1020) + 2 x borderWidth (2) by 33,
+// 2 px above the screen. The contents are centred 2 px above the middle of the bar (contentVerticalCenterOffset)
+// and start at borderWidth + marginRelated (7) from the sides.
+// The engine overlaps by 1 px a widget anchored to the side of another: a margin of 3 draws marginNarrow (2), 6 draws
+// marginRelated (5) and 11 draws marginUnrelated (10).
+
+// GridLayout of 3 columns, columnSpacing marginRelated, rowSpacing 0: the logo takes the two lines; each line is an
+// icon (11x7) and a number 50 wide (streamerInfoWidth)
+TopMenuLiveInfo < UIButton
+  height: 28
+  anchors.verticalCenter: parent.verticalCenter
+  margin-bottom: 2
+  focusable: false
+  click-sound: 0
+
+  TibiaText
+    id: streams
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 50 14
+    phantom: true
+    text: 0
+
+  TibiaText
+    id: viewers
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    size: 50 14
+    phantom: true
+    text: 0
+
+  UIWidget
+    id: streamsIcon
+    anchors.right: streams.left
+    anchors.verticalCenter: streams.verticalCenter
+    margin-right: 6
+    size: 11 7
+    image-source: /images/icons/icon_streamers
+    phantom: true
+
+  UIWidget
+    id: viewersIcon
+    anchors.right: viewers.left
+    anchors.verticalCenter: viewers.verticalCenter
+    margin-right: 6
+    size: 11 7
+    image-source: /images/icons/icon-viewers
+    phantom: true
+
+TibiaFrame2PixelUpFilled
   id: topMenu
   anchors.top: parent.top
   anchors.horizontalCenter: parent.horizontalCenter
-  width: 1020
-  height: 32
-  image-source: /images/ui/top_bar_login
-  image-border: 5
+  margin-top: -2
+  size: 1024 33
+  focusable: false
 
-  TopMenuButtonsPanel
-    id: topLeftTogglesPanel
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-
-  TopMenuButtonsPanel
-    id: topLeftButtonsPanel
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: topLeftTogglesPanel.left
-    margin-left: 5
-
-  UIWidget
-    id: topLeftOnlinePlayers
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.horizontalCenter: parent.horizontalCenter
-    size: 100 32
-
-    Panel
-      image-source: /images/icons/icon_players
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.left: parent.left
-      size: 11 14
-
-    TibiaText
-      id: topLeftOnlinePlayersLabel
-      !text: '- ' .. tr('players online')
-      anchors.left: prev.right
-      margin-left: 5
-      anchors.verticalCenter: prev.verticalCenter
-      width: 150
-
-  UIWidget
-    id: topLeftDiscord
-    anchors.verticalCenter: parent.verticalCenter
+  // 47 (logo) + 5 + 11 + 5 + 50
+  TopMenuLiveInfo
+    id: twitchInfo
     anchors.left: parent.left
-    margin-left: 10
-    size: 110 32
+    margin-left: 7
+    width: 118
+    @onClick: modules.client_topmenu.openTwitch()
 
     UIWidget
-      id: discordIcon
-      image-source: /images/icons/icon_discord
-      anchors.verticalCenter: parent.verticalCenter
+      id: logo
       anchors.left: parent.left
-      size: 30 34
+      anchors.verticalCenter: parent.verticalCenter
+      size: 47 16
+      image-source: /images/icons/icon-twitch
+      phantom: true
 
-    Panel
-      image-source: /images/icons/icon_streamers
-      anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 5
-      margin-top: 11
-      size: 11 7
-
-    TibiaText
-      id: topLeftDiscordStreamersLabel
-      !text: '-'
-      anchors.left: prev.right
-      margin-left: 5
-      anchors.verticalCenter: prev.verticalCenter
-      width: 50
-
-  UIWidget
-    id: topLeftYoutube
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.left: topLeftDiscord.right
-    margin-left: 10
-    size: 100 32
+  // 71 (logo) + 5 + 11 + 5 + 50
+  TopMenuLiveInfo
+    id: youtubeInfo
+    anchors.left: twitchInfo.right
+    margin-left: 6
+    width: 142
+    @onClick: modules.client_topmenu.openYoutube()
 
     UIWidget
-      id: youtubeIcon
-      image-source: /images/icons/icon_youtube
-      anchors.verticalCenter: parent.verticalCenter
+      id: logo
       anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
       size: 71 16
+      image-source: /images/icons/icon_youtube
+      phantom: true
 
-    Panel
-      image-source: /images/icons/icon_streamers
-      anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 5
-      margin-top: 5
-      size: 11 7
-
-    TibiaText
-      id: topLeftYoutubeStreamersLabel
-      !text: '-'
-      anchors.left: prev.right
-      margin-left: 5
-      anchors.verticalCenter: prev.verticalCenter
-      width: 50
-
-    Panel
-      image-source: /images/icons/icon-viewers
-      anchors.bottom: parent.bottom
-      anchors.left: youtubeIcon.right
-      margin-left: 5
-      margin-bottom: 7
-      size: 11 7
-
-    TibiaText
-      id: topLeftYoutubeViewersLabel
-      !text: '-'
-      anchors.left: prev.right
-      margin-left: 5
-      anchors.verticalCenter: prev.verticalCenter
-      width: 50
-
-  TopMenuButtonsPanel
-    id: leftButtonsPanel
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-
-
-  TopMenuFrameCounterLabel
-    id: fpsLabel
-    phantom: false
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: leftButtonsPanel.right
-
-  TopMenuPingLabel
-    color: $text-white
-    id: pingLabel
-    text-auto-resize: true
-    anchors.top: fpsLabel.bottom
-    anchors.left: fpsLabel.left
-
-  TopMenuButtonsPanel
-    id: rightButtonsPanel
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    padding-left: 0
-
-  TopMenuButtonsPanel
-    id: rightGameButtonsPanel
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: prev.left
+  // project only (no official counterpart): shown when the server sends a Discord address
+  TopMenuLiveInfo
+    id: discordInfo
+    anchors.left: youtubeInfo.right
+    margin-left: 6
+    width: 92
     visible: false
+    @onClick: modules.client_topmenu.openDiscord()
+
+    UIWidget
+      id: logo
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      size: 21 24
+      image-source: /images/icons/icon_discord
+      phantom: true
+
+  // RowLayout centred in the bar: the width follows the text (topmenu.lua)
+  UIWidget
+    id: playersOnline
+    anchors.centerIn: parent
+    margin-bottom: 2
+    size: 116 14
+    phantom: true
+    focusable: false
+
+    UIWidget
+      id: playersOnlineIcon
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      size: 11 14
+      image-source: /images/icons/icon_players
+      phantom: true
+
+    TibiaText
+      id: playersOnlineLabel
+      anchors.left: playersOnlineIcon.right
+      anchors.top: parent.top
+      margin-left: 6
+      height: 14
+      phantom: true
+
+  // buttonsSection: spacing marginNarrow (2), from the right
+  TibiaIconButton
+    id: logoutButton
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 7
+    margin-bottom: 2
+    size: 20 20
+    source: /images/ui/buttons/button-logout
+    !tooltip: tr('Quit')
+    @onClick: modules.client_topmenu.quitPressed()
+
+  TibiaIconButton
+    id: optionsButton
+    anchors.right: logoutButton.left
+    anchors.top: logoutButton.top
+    margin-right: 3
+    size: 20 20
+    source: /images/ui/buttons/button-options
+    !tooltip: tr('Open options')
+    @onClick: modules.client_topmenu.optionsPressed()
+
+  // the official tooltip of the disabled button belongs to the item around it: a disabled widget takes no mouse
+  UIWidget
+    id: muteAnthemItem
+    anchors.right: optionsButton.left
+    anchors.top: logoutButton.top
+    margin-right: 3
+    size: 20 20
+    focusable: false
+
+    TibiaButton
+      id: muteAnthemButton
+      anchors.fill: parent
+      icon: /images/topbuttons/button_mute_up
+      icon-align: center
+      @onClick: modules.client_options.toggleAnthem()
+
+      $pressed:
+        icon: /images/topbuttons/button_mute_pressed
+        icon-offset: 1 1
+
+      $on:
+        icon: /images/topbuttons/button_mute_pressed
+        icon-offset: 1 1
+
+      $disabled:
+        icon: /images/topbuttons/button_mute_pressed_disabled
+
+      $on disabled:
+        icon: /images/topbuttons/button_mute_pressed_disabled
+        icon-offset: 1 1
+
+  TibiaButton
+    id: manageClientsButton
+    anchors.right: muteAnthemItem.left
+    anchors.top: logoutButton.top
+    margin-right: 3
+    width: $button-width-wider
+    !text: tr('Manage Clients')
+    @onClick: modules.client_topmenu.manageClientsPressed()
+
+  TibiaButton
+    id: manageAccountButton
+    anchors.right: manageClientsButton.left
+    anchors.top: logoutButton.top
+    margin-right: 3
+    width: $button-width-wider
+    !text: tr('Manage Account')
+    @onClick: modules.client_topmenu.manageAccountPressed()
+
+  // project only: Terminal and the buttons other modules add, at the left of the official ones
+  Panel
+    id: extraButtonsPanel
+    anchors.right: manageAccountButton.left
+    anchors.top: logoutButton.top
+    margin-right: 11
+    height: 20
+    focusable: false
+    layout:
+      type: horizontalBox
+      spacing: 2
+      fit-children: true

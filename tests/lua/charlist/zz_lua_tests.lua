@@ -630,7 +630,7 @@ step(function()
     test('login window official texts', function()
         eq(t.caption, 'Journey Onwards', 'caption')
         eq(t.email, 'Email:', 'email label')
-        eq(t.remember, 'Remember Email', 'remember')
+        eq(t.remember, 'Remember Email and Password', 'remember')
         eq(t.stay, 'Stay Logged In for Session', 'stay logged')
         eq(w:getWidth(), 280, 'official width')
         local a, b = w:recursiveGetChildById('accountNameTextEdit'), w:recursiveGetChildById('accountPasswordTextEdit')
@@ -769,6 +769,9 @@ step(function()
     -- init.lua now has a single server (phase 1, N-1): the window may already open without the server fields
     saved.loginWasUnique = not saved.login:recursiveGetChildById('serverOptions'):isExplicitlyVisible()
     EnterGame.setUniqueServer('127.0.0.1', 7171, 1540)
+    -- only on the screen: the settings are written by the login and by the box, not by the text
+    saved.login:recursiveGetChildById('accountNameTextEdit'):setText('player@example.com')
+    saved.login:recursiveGetChildById('accountPasswordTextEdit'):setText('password10')
 end)
 
 step(function()
@@ -783,6 +786,12 @@ step(function()
     end)
     g_app.doScreenshot('wtest_login_unique.png')
 end)
+
+step(function()
+    saved.login:recursiveGetChildById('accountPasswordTextEdit'):getChildById('revealButton'):setChecked(true)
+end)
+
+step(function() g_app.doScreenshot('wtest_login_reveal.png') end)
 
 step(function()
     if saved.locale then modules.client_locales.setLocale(saved.locale) end

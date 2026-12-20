@@ -114,7 +114,7 @@ local function onError(protocol, message, errorCode)
         loadBox = nil
     end
 
-    if not errorCode then
+    if not errorCode and not enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
         EnterGame.clearAccountFields()
     end
 
@@ -139,22 +139,18 @@ local function onCharacterList(protocol, characters, account, otui)
     end
     g_settings.set('httpLogin', httpLogin)
 
-    -- official remember_email (gamewindow.qml) keeps only the e-mail. The password is kept only for "Auto login"
-    -- (not in the official client), which cannot log in without it
+    -- the official box (gamewindow.qml, remember_email) keeps only the e-mail; here it keeps the password too
     g_settings.remove('password')
     if enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
         local autoLogin = enterGame:recursiveGetChildById('autoLoginBox'):isChecked()
         g_settings.set('account', g_crypt.encrypt(G.account))
 
         ServerList.setServerAccount(G.host, G.account)
-        ServerList.setServerPassword(G.host, autoLogin and G.password or '')
+        ServerList.setServerPassword(G.host, G.password)
         ServerList.setServerAutologin(G.host, autoLogin)
 
         g_settings.set('autologin', autoLogin)
         ServerList.save()
-        if not autoLogin then
-            enterGame:recursiveGetChildById('accountPasswordTextEdit'):clearText()
-        end
     else
         -- reset server list account/password
         ServerList.setServerAccount(G.host, '')
@@ -256,23 +252,11 @@ function EnterGame.init()
     end
 
     local servers = g_settings.getNode("ServerList") or {}
-    -- older versions kept the password with "Remember Email": only "Auto login" keeps it now
-    local purged = false
-    for _, data in pairs(servers) do
-        if type(data) == 'table' and data.autologin ~= true and data.password and data.password ~= '' then
-            data.password = ''
-            purged = true
-        end
-    end
-    if purged then
-        g_settings.setNode('ServerList', servers)
-    end
     g_settings.remove('password')
     local serverData = servers[host] or {}
     if serverData and serverData.account then
         EnterGame.setAccountName(serverData.account)
-        EnterGame.setPassword(serverData.autologin == true and serverData.password or '')
-        enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(true)
+        EnterGame.setPassword(serverData.password)
     else
         EnterGame.setAccountName('')
         EnterGame.setPassword('')
@@ -294,7 +278,7 @@ function EnterGame.init()
             if checked and #account > 0 then
                 local autoLogin = enterGame:recursiveGetChildById('autoLoginBox'):isChecked() or false
                 ServerList.setServerAccount(host, account)
-                ServerList.setServerPassword(host, autoLogin and password or '')
+                ServerList.setServerPassword(host, password)
                 ServerList.setServerAutologin(host, autoLogin)
                 g_settings.set('host', host)
             else
@@ -308,14 +292,13 @@ function EnterGame.init()
         end
     })
 
-    -- "Auto login" off: the stored password goes away at once
+    -- "Auto login" off: the e-mail and the password stay while the box to remember them is checked
     connect(enterGame:recursiveGetChildById('autoLoginBox'), {
         onCheckChange = function(self, checked)
             if checked or not ServerList then
                 return
             end
             local host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
-            ServerList.setServerPassword(host, '')
             ServerList.setServerAutologin(host, false)
             g_settings.set('autologin', false)
             ServerList.save()
@@ -486,12 +469,15 @@ function EnterGame.postCacheInfo()
         end
 
         modules.client_topmenu.setPlayersOnline(response.playersonline)
-        modules.client_topmenu.setDiscordStreams(response.discord_online)
+        modules.client_topmenu.setTwitchStreams(response.twitchstreams)
+        modules.client_topmenu.setTwitchViewers(response.twitchviewer)
         modules.client_topmenu.setYoutubeStreams(response.gamingyoutubestreams)
         modules.client_topmenu.setYoutubeViewers(response.gamingyoutubeviewer)
-        modules.client_topmenu.setLinkYoutube(response.youtube_link)
-        modules.client_topmenu.setLinkDiscord(response.discord_link)
-
+        -- not in the official answer: addresses of the server's own channels
+        modules.client_topmenu.setDiscordStreams(response.discord_online)
+        modules.client_topmenu.setLiveUrl('twitch', response.twitch_link)
+        modules.client_topmenu.setLiveUrl('youtube', response.youtube_link)
+        modules.client_topmenu.setLiveUrl('discord', response.discord_link)
     end
 
     HTTP.post(Services.status, json.encode({
@@ -581,6 +567,7 @@ function EnterGame.show()
     enterGame:show()
     enterGame:raise()
     enterGame:focus()
+    EnterGame.focusLoginField()
     hasAttemptedAuthenticator = false
 end
 
@@ -627,13 +614,28 @@ function EnterGame.goToCreateNewAccount()
     createWidgetAccount()
 end
 
--- official clearLoginMask (gamewindow.qml:93-99), on Escape: the password always, the e-mail only when it is not
--- remembered
+-- official clearLoginMask (gamewindow.qml:93-99), on Escape and on the buttons of the top bar. The official client always
+-- clears the password; here the box remembers both fields, so both stay while it is checked
 function EnterGame.clearLoginMask()
     if not enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
         enterGame:recursiveGetChildById('accountNameTextEdit'):clearText()
+        enterGame:recursiveGetChildById('accountPasswordTextEdit'):clearText()
     end
-    enterGame:recursiveGetChildById('accountPasswordTextEdit'):clearText()
+end
+
+-- official loginClicked (gamewindow.qml:108-114): nothing happens while one of the two fields is empty
+function EnterGame.loginPressed()
+    if #enterGame:recursiveGetChildById('accountNameTextEdit'):getText() == 0 or
+        #enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText() == 0 then
+        return
+    end
+    EnterGame.doLogin()
+end
+
+-- official setFocusToLoginTextField (gamewindow.qml:84-91)
+function EnterGame.focusLoginField()
+    local email = enterGame:recursiveGetChildById('accountNameTextEdit')
+    focusField(#email:getText() == 0 and email or enterGame:recursiveGetChildById('accountPasswordTextEdit'))
 end
 
 function EnterGame.openWindow()
@@ -644,11 +646,14 @@ function EnterGame.openWindow()
     end
 end
 
-function EnterGame.setAccountName(account)
+-- keepRemember: leaves the box as the user put it (an account just created is not stored without being asked)
+function EnterGame.setAccountName(account, keepRemember)
     local decrypted = safeDecrypt(account or '')
     enterGame:recursiveGetChildById('accountNameTextEdit'):setText(decrypted)
     enterGame:recursiveGetChildById('accountNameTextEdit'):setCursorPos(-1)
-    enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(#decrypted > 0)
+    if not keepRemember then
+        enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(#decrypted > 0)
+    end
 end
 
 function EnterGame.setPassword(password)
@@ -1074,7 +1079,7 @@ function EnterGame.doLogin()
 end
 
 -- the character list again with the data of the last login (after Create a new Character). The password field may
--- be empty by now (Remember Email without Auto login clears it), so nothing is read from the login window
+-- be empty by now (cleared when the box to remember it is off), so nothing is read from the login window
 function EnterGame.reloadCharacterList()
     if g_game.isOnline() then
         return
@@ -1138,9 +1143,11 @@ end
 
 -- The email and password fields have the same width and start after the longest label (with room for the red help)
 local function alignFields(window)
-    local email = window:recursiveGetChildById('emailLabel'):getWidth() + 3 + 12
+    -- marginNarrow (2) of the two rows, and 1 px that the label of Qt has after the last letter
+    local spacing = 3
+    local email = window:recursiveGetChildById('emailLabel'):getWidth() + spacing + 12
     local password = window:recursiveGetChildById('passwordLabel'):getWidth()
-    local left = math.max(email, password) + 3
+    local left = math.max(email, password) + spacing
     window:recursiveGetChildById('accountNameTextEdit'):setMarginLeft(left)
     window:recursiveGetChildById('accountPasswordTextEdit'):setMarginLeft(left)
 end
@@ -1152,11 +1159,23 @@ function EnterGame.setupWindow(window)
     local capsLock = window:getChildById('capsLockTooltip')
     alignFields(window)
     email:setRevealTooltips(tr('Show e-mail address'), tr('Hide e-mail address'))
+    password:setRevealTooltips(tr('Show Password'), tr('Hide Password'))
+    -- official showEmailAsPlainText: the choice for the e-mail is kept; the password always starts hidden
+    local reveal = email:getChildById('revealButton')
+    reveal:setChecked(g_settings.getBoolean('showEmailAsPlainText'))
+    connect(reveal, { onCheckChange = function(_, checked) g_settings.set('showEmailAsPlainText', checked) end })
     bindTabOrder({ email, password, window:recursiveGetChildById('serverHostTextEdit'),
         window:recursiveGetChildById('serverPortTextEdit') })
 
     -- official validEMailOrNothingEntered: the red help while the text has no @
     email.onTextChange = function(_, text)
+        local clean = text:gsub('[ \t]', '') -- official allowSpaces: false
+        if clean ~= text then
+            local cursor = email:getCursorPos()
+            email:setText(clean)
+            email:setCursorPos(math.max(cursor - (#text - #clean), 0))
+            return
+        end
         window:recursiveGetChildById('emailHelp'):setVisible(#text > 0 and not text:find('@', 1, true))
     end
 
@@ -1190,7 +1209,7 @@ end
 function EnterGame.onRememberEmailChange(box)
     local checked = box:isChecked()
     box:getParent():getChildById('rememberEmailTip'):setVisible(checked)
-    box:getParent():getParent():getChildById('autoLoginBox'):setEnabled(checked)
+    box:getParent():getParent():recursiveGetChildById('autoLoginBox'):setEnabled(checked)
 end
 
 function EnterGame.disableMotd()

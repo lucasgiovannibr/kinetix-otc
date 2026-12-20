@@ -76,8 +76,14 @@ TibiaTextFieldRevealButton < UICheckBox
   icon-source: /images/icons/icon-viewers
   change-cursor-image: false
   focusable: false
+  click-sound: 2774
+  // pressionado ou marcado, o icone anda 1 px para a direita e para baixo (TibiaButton do QML)
+  $pressed:
+    image-source: /images/ui/buttons/button-grey-down
+    icon-offset: 1 1
   $checked:
     image-source: /images/ui/buttons/button-grey-down
+    icon-offset: 1 1
   $disabled:
     opacity: 0.5
 
