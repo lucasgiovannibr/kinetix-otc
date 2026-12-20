@@ -1503,6 +1503,7 @@ function onBrowseForgeHistory(page, lastPage, currentCount, historyList)
             local outcome = entry.description:match('^(.-)%s*<br>') or entry.description
             entry.description = outcome:gsub('<[^>]*>', ''):gsub('^%s+', ''):gsub('%s+$', '')
         end
+        entry.description = trServer(entry.description)
         -- shown translated; the comparison above uses the English label
         entry.actionType = tr(entry.actionType)
     end

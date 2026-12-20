@@ -914,7 +914,22 @@ local function bankBalance()
     return player and player:getResourceBalance(ResourceTypes.BANK_BALANCE) or 0
 end
 
--- the guild balance also counts for a guildhall, but the server does not send it: no warning there
+-- nil for a character without a guild: the server sends this balance only to the members
+local function guildBankBalance()
+    local player = g_game.getLocalPlayer()
+    if player and player:hasResourceBalance(ResourceTypes.GUILD_BANK_BALANCE) then
+        return player:getResourceBalance(ResourceTypes.GUILD_BANK_BALANCE)
+    end
+end
+
+-- official rule: the balance of the guild also counts for a guildhall, so it warns only when both are too low
+local function cannotPayBid(entry, value, own)
+    if value <= bankBalance() + own then
+        return false
+    end
+    return not entry.static.guildhall or value > (guildBankBalance() or 0) + own
+end
+
 local function checkBid(entry, edit, row)
     local value = tonumber(edit:getText())
     local highest = entry.bidder ~= "" and entry.highestBid or 0
@@ -922,7 +937,7 @@ local function checkBid(entry, edit, row)
     local color, text
     if not value then
         color, text = "red", tr("Field must be completed.")
-    elseif not entry.static.guildhall and value > bankBalance() + own then
+    elseif cannotPayBid(entry, value, own) then
         color, text = "red", tr("Your account balance is too low to pay the bid and the rent for the first month.")
     elseif value > MAX_BID then
         color, text = "red", tr("Possible maximum bid: %s gold", comma_value(MAX_BID))
@@ -1116,6 +1131,13 @@ local function createFooter()
     balance:addAnchor(AnchorBottom, "parent", AnchorBottom)
     balance:addAnchor(AnchorLeft, "parent", AnchorLeft)
 
+    -- the balance of the guild beside it, also followed by itself
+    local guildBalance = g_ui.createWidget("HouseGuildBankBalance", window)
+    guildBalance:addAnchor(AnchorBottom, "parent", AnchorBottom)
+    guildBalance:addAnchor(AnchorLeft, "parent", AnchorLeft)
+    guildBalance:setMarginLeft(balance:getWidth() + 5)
+    guildBalance:setVisible(guildBankBalance() ~= nil)
+
     local refresh = g_ui.createWidget("TibiaButton", window)
     refresh:addAnchor(AnchorBottom, "BackButton", AnchorBottom)
     refresh:addAnchor(AnchorRight, "BackButton", AnchorLeft)
@@ -1124,7 +1146,7 @@ local function createFooter()
     refresh:setText(tr("Refresh"))
     refresh.onClick = Cyclopedia.houseRefresh
 
-    footer = { balance, refresh }
+    footer = { balance, guildBalance, refresh }
 end
 
 local function setupFilters()

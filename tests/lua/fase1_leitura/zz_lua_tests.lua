@@ -180,9 +180,9 @@ local function run()
         eq(calls.onParseStoreGetCoin[1][2], 250, 'transferable')
         local byType = {}
         for _, call in ipairs(calls.onResourcesBalanceChange) do byType[call[3]] = call[1] end
-        eq(byType[90], 1000, 'normal coins')
-        eq(byType[91], 250, 'transferable coins')
-        eq(byType[92], 75, 'reserved coins')
+        eq(byType[ResourceTypes.COIN_NORMAL], 1000, 'normal coins')
+        eq(byType[ResourceTypes.COIN_TRANSFERRABLE], 250, 'transferable coins')
+        eq(byType[ResourceTypes.COIN_AUCTION], 75, 'reserved coins')
         sentinelArrived(calls, 17, 18)
     end)
 
@@ -233,16 +233,18 @@ local function run()
     end)
 
     -- 03-1 ---------------------------------------------------------------------------------------------------------
-    test('03-1: 0xEE reads 0x3C, 0x50, 0x58 and 0x5A as 4 bytes; 0x5A is not stored as Tibia Coins', function()
+    test('03-1: 0xEE reads 0x3C, 0x50, 0x58 and 0x5A as 4 bytes, 0x02 as 8', function()
         local bytes = b8(0xEE) .. b8(0x3C) .. b32(111) .. b8(0xEE) .. b8(0x50) .. b32(222) ..
-            b8(0xEE) .. b8(0x58) .. b32(333) .. b8(0xEE) .. b8(0x5A) .. b32(444)
+            b8(0xEE) .. b8(0x58) .. b32(333) .. b8(0xEE) .. b8(0x5A) .. b32(444) ..
+            b8(0xEE) .. b8(0x02) .. b32(555) .. b32(0)
         local calls = parse(bytes .. sentinel(23, 24), { 'onResourcesBalanceChange' })
         local byType = {}
         for _, call in ipairs(calls.onResourcesBalanceChange) do byType[call[3]] = call[1] end
         eq(byType[0x3C], 111, 'npc storage trade')
         eq(byType[0x50], 222, 'wheel points')
-        eq(byType[0x58], 333, 'elite bounty points')
-        eq(byType[0x5A], nil, '0x5A not stored')
+        eq(byType[ResourceTypes.BOUNTY_REROLL_TOKENS], 333, 'bounty reroll tokens')
+        eq(byType[ResourceTypes.ELITE_BOUNTY_POINTS], 444, 'elite bounty points')
+        eq(byType[ResourceTypes.GUILD_BANK_BALANCE], 555, 'guild bank')
         sentinelArrived(calls, 23, 24)
     end)
 

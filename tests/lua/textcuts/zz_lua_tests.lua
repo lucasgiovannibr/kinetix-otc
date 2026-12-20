@@ -92,6 +92,76 @@ end, function()
     assert(info:getX() >= bar:getX() + bar:getWidth(), 'the next bonus runs over the bar')
 end)
 
+-- texts that come ready in English from the server, translated by trServer
+case('anniversary_cards', function()
+    local anniversary = modules.game_anniversary
+    local window = anniversary.anniversaryController.ui
+    window:show()
+    window:raise()
+    local list = window.content.area.list
+    list:destroyChildren()
+    for index, text in ipairs({ 'Presents from Santa Claus', 'Extra Bestiary Progress Chance for 2h', 'Weapon Proficiency XP for 2h',
+        'Bounty Task XP for 2h' }) do
+        local card = g_ui.createWidget('AnniversaryCard', list)
+        card.title:setText('Dezembro 0' .. index)
+        card.amount:setText('+100%')
+        -- as anniversary.lua does: the text starts after the amount
+        local left = 52 + card.amount:getTextSize().width + 4
+        card.text:setMarginLeft(left)
+        card.text:setWidth(278 - left)
+        card.text:setText(trServer(text))
+        assert(card.text:getText() ~= text, 'not translated: ' .. text)
+    end
+    -- the last day has every bonus in one text
+    local parts = {}
+    for _, text in ipairs({ 'Bonus Loot', 'Bounty Task XP', 'Weapon Proficiency XP', 'Extra Bestiary Progress Chance', 'Onslaught',
+        'Ruse', 'Momentum', 'Transcendence', 'Amplification for 2h' }) do
+        parts[#parts + 1] = '+100% ' .. trServer(text)
+    end
+    local last = list:getChildByIndex(4)
+    last.amount:setText('')
+    last.text:setMarginLeft(52)
+    last.text:setWidth(226)
+    last.text:setText(table.concat(parts, ', '))
+end, function()
+    local window = modules.game_anniversary.anniversaryController.ui
+    for _, card in ipairs(window.content.area.list:getChildren()) do
+        inside(card.text, card.inner, 'reward')
+        assert(card.text:getY() + card.text:getTextSize().height <= card.claim:getY() or
+            card.text:getX() + card.text:getTextSize().width <= card.claim:getX(), 'the reward runs over the button')
+    end
+    window:hide()
+end)
+
+case('store_description', function()
+    local store = modules.game_store
+    local ui = store.controllerShop.ui
+    ui:show()
+    ui:raise()
+    local text = '<i>Sleep in a bed to restore soul, mana and hit points and to train your skills!</i>\n\n' ..
+        '{house}\n{boxicon}comes in 2 boxes which can only be unwrapped by purchasing character, put the 2 parts together ' ..
+        'to get a functional bed\n{useicon}use it to sleep in it\n' ..
+        '{usablebyallicon}if not already occupied, it can be used by every Premium character that has access to the house'
+    store.onParseStoreCreateProducts({ categoryName = 'Extra Services', menuFilter = {}, offers = {
+        { name = 'Character Name Change', itemId = 3288, description = text, subOffers = { { id = 1, price = 100,
+            basePrice = 100, count = 1, state = 0, validUntil = 0, coinType = 1, disabled = false } } } } })
+    store.onParseStoreOfferDescriptions(1, text)
+    ui.panelItem.listProduct:focusChild(ui.panelItem.listProduct:getFirstChild())
+end, function()
+    local ui = modules.game_store.controllerShop.ui
+    assert(ui.panelItem.lblName:getText() == 'Troca de Nome do Personagem', 'name: ' .. ui.panelItem.lblName:getText())
+    local all = {}
+    for _, line in ipairs(ui.panelItem.descriptionPanel.descriptionScrollArea:getChildren()) do
+        all[#all + 1] = line.text:getText()
+        fits(line.text, 'description line')
+    end
+    all = table.concat(all, '|')
+    assert(all:find('Durma em uma cama', 1, true), all)
+    assert(all:find('vem em 2 caixas', 1, true), all)
+    assert(not all:find('Premium character', 1, true), 'English left: ' .. all)
+    ui:hide()
+end)
+
 case('magical_archive', function()
     modules.game_cyclopedia.SelectWindow('magicalArchives', false)
 end, function()

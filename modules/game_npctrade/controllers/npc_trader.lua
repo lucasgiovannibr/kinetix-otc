@@ -606,12 +606,11 @@ function controllerNpcTrader:resolveCurrencyName(currencyId, currencyName)
     return name
 end
 
--- amount of a non-gold currency the player carries: the custom currency resource (type 2, sent with the
--- goods), else the count of the currency item in the last 0x7B goods list
--- ASSUMED(15.40): resource 2 holds the custom currency stock (Canary RESOURCE_INVENTORY_CURRENCY_CUSTOM)
+-- amount of a non-gold currency the player carries: the count of the currency item in the inventory list (0xF5),
+-- else in the last 0x7B goods list
 function controllerNpcTrader:getCurrencyStock()
     local player = g_game.getLocalPlayer()
-    local stock = player and player:getResourceBalance(ResourceTypes.NPC_TRADE) or 0
+    local stock = player and player:getInventoryCount(self.currencyId, 0) or 0
     if stock > 0 then
         return stock
     end

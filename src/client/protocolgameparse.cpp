@@ -1037,16 +1037,9 @@ void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
 
 void ProtocolGame::parseResourceBalance(const InputMessagePtr& msg) const
 {
-    auto type = static_cast<Otc::ResourceTypes_t>(msg->getU8());
+    const auto type = static_cast<Otc::ResourceTypes_t>(msg->getU8());
     uint64_t value;
     switch (type) {
-        // 15.40 (client.exe): 0x59 is read as s32 and belongs to the reward wall storage, next to the Instant
-        // Reward Access and the jokers. ASSUMED(15.40): that it is the Cosmetic Tokens balance. The Lua modules
-        // keep reading it under the id the fork used before 15.40.
-        case Otc::RESOURCE_COSMETIC_TOKENS_1540:
-            value = msg->getU32();
-            type = Otc::RESOURCE_COSMETIC_TOKENS;
-            break;
         // 14.10+
         case Otc::RESOURCE_CHARM:
         case Otc::RESOURCE_MINOR_CHARM:
@@ -1055,17 +1048,15 @@ void ProtocolGame::parseResourceBalance(const InputMessagePtr& msg) const
         // 15.13+
         case Otc::RESOURCE_BOUNTY_POINTS:
         case Otc::RESOURCE_SOULSEALS:
-        // 15.40 (client.exe 14066c630): 0x3C, 0x50 and 0x58 are s32 as well
+        // 15.40 (client.exe 14066c630): 0x3C, 0x50 and 0x58 to 0x5A are s32 as well; the names come from the
+        // resource table of the same executable
         case Otc::RESOURCE_NPC_STORAGE_TRADE:
         case Otc::RESOURCE_WHEEL_POINTS:
+        case Otc::RESOURCE_BOUNTY_REROLL_TOKENS:
+        case Otc::RESOURCE_COSMETIC_TOKENS:
         case Otc::RESOURCE_ELITE_BOUNTY_POINTS:
             value = msg->getU32();
             break;
-        // 15.40 (client.exe 14066c630): 0x5A is an s32 resource of the server. ASSUMED(15.40): its meaning is not
-        // known; the id 0x5A is used inside this client for the normal Tibia Coins of 0xDF, so it is not stored.
-        case Otc::RESOURE_COIN_NORMAL:
-            msg->getU32();
-            return;
         default:
             value = msg->getU64();
             break;

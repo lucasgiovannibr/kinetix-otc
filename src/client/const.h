@@ -805,11 +805,10 @@ namespace Otc
     {
         RESOURCE_BANK_BALANCE = 0, // 0x00
         RESOURCE_GOLD_EQUIPPED = 1, // 0x01
-        RESOURCE_NPC_TRADE = 2, // 0x02
+        RESOURCE_GUILD_BANK_BALANCE = 2, // 0x02
         RESOURCE_PREY_WILDCARDS = 10, // 0x0A
         RESOURCE_DAILYREWARD_STREAK = 20, // 0x14
         RESOURCE_DAILYREWARD_JOKERS = 21, // 0x15
-        RESOURCE_COSMETIC_TOKENS = 22, // 0x16, Canary fork (before 15.40)
         RESOURCE_CHARM = 30, // 0x1E
         RESOURCE_MINOR_CHARM = 31, // 0x1F
         RESOURCE_MAX_CHARM = 32, // 0x20
@@ -819,6 +818,7 @@ namespace Otc
         RESOURCE_FORGE_DUST = 70, // 0x46
         RESOURCE_FORGE_SLIVER = 71, // 0x47
         RESOURCE_FORGE_CORES = 72, // 0x48
+        RESOURCE_LUNAR_ASCENSION_ORBS = 73, // 0x49
         RESOURCE_WHEEL_POINTS = 80, // 0x50
         RESOURCE_LESSER_GEMS = 81, // 0x51
         RESOURCE_REGULAR_GEMS = 82, // 0x52
@@ -827,12 +827,14 @@ namespace Otc
         RESOURCE_GREATER_FRAGMENT = 85, // 0x55
         RESOURCE_BOUNTY_POINTS = 86, // 0x56
         RESOURCE_SOULSEALS = 87, // 0x57
-        RESOURCE_ELITE_BOUNTY_POINTS = 88, // 0x58 (15.40)
-        RESOURCE_COSMETIC_TOKENS_1540 = 89, // 0x59 (15.40), kept as RESOURCE_COSMETIC_TOKENS
-        RESOURE_COIN_NORMAL = 90, // 0x5A
-        RESOURE_COIN_TRANSFERRABLE = 91, // 0x5B
-        RESOURE_COIN_AUCTION = 92, // 0x5C
-        RESOURE_COIN_TOURNAMENT = 93, // 0x5D
+        RESOURCE_BOUNTY_REROLL_TOKENS = 88, // 0x58
+        RESOURCE_COSMETIC_TOKENS = 89, // 0x59
+        RESOURCE_ELITE_BOUNTY_POINTS = 90, // 0x5A
+        // not resources of 0xEE: the coins of 0xDF, kept here out of the range the server uses
+        RESOURE_COIN_NORMAL = 240,
+        RESOURE_COIN_TRANSFERRABLE = 241,
+        RESOURE_COIN_AUCTION = 242,
+        RESOURE_COIN_TOURNAMENT = 243,
     };
 
     enum ExperienceRate_t : uint8_t

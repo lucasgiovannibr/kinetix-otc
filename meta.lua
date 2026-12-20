@@ -3686,6 +3686,11 @@ function LocalPlayer:autoWalk(destination, retry) end
 ---@return number
 function LocalPlayer:getResourceBalance(resource) end
 
+---Whether the server sent this balance, 0 included
+---@param resource integer
+---@return boolean
+function LocalPlayer:hasResourceBalance(resource) end
+
 ---@param resource integer
 ---@param value number
 function LocalPlayer:setResourceBalance(resource, value) end

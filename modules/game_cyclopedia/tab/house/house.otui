@@ -180,6 +180,11 @@ HouseBankBalance < TibiaCurrentBalanceView
   width: 130
   balance-type: BankGoldCoin
 
+// only for a character of a guild: the server sends this balance to no one else
+HouseGuildBankBalance < TibiaCurrentBalanceView
+  width: 130
+  balance-type: GuildBankGoldCoin
+
 HouseOwnerField < TibiaTextField
   !placeholder: tr('Name of new owner')
 

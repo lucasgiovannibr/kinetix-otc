@@ -183,14 +183,14 @@ local function createCards()
         card.title:setText(string.format('%s %02d', tr(MONTHS[date.month] or ''), date.day))
         local reward = day.rewards[1]
         if reward then
-            local amount, text = rewardAmount(reward), reward.text
+            local amount, text = rewardAmount(reward), trServer(reward.text)
             local index = ICON_INDEX[reward.kind]
             if #day.rewards > 1 then
                 -- several rewards in one day (forge combo, last day): one line with all of them. ASSUMED(15.40):
                 -- how the official card shows it
                 local parts = {}
                 for _, entry in ipairs(day.rewards) do
-                    parts[#parts + 1] = rewardAmount(entry) .. ' ' .. entry.text
+                    parts[#parts + 1] = rewardAmount(entry) .. ' ' .. trServer(entry.text)
                 end
                 amount, text, index = '', table.concat(parts, ', '), ICON_COMBO
                 card:setTooltip(table.concat(parts, '\n'))

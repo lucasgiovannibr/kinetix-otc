@@ -25,7 +25,7 @@ local function eq(actual, expected, label)
 end
 
 local sent = {}
-local balances = { [86] = 500, [87] = 20, [88] = 300 }
+local balances = { [86] = 500, [87] = 20, [90] = 300 }
 local function resetSent()
     sent = {}
 end
@@ -304,13 +304,13 @@ local function run(finish)
             eq(sent[#sent][2], 3)
         end)
         test('shop: not enough points blocks the button', function()
-            balances[88] = 10
+            balances[90] = 10
             C.eliteData.points = 10
             C:updateShopBalance()
             local card = list:getChildren()[4]
             eq(card.buy:isEnabled(), false)
             C.eliteData.points = 300
-            balances[88] = 300
+            balances[90] = 300
         end)
     end)
 

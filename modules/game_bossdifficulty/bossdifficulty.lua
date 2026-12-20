@@ -70,7 +70,7 @@ local function fillList(list, lines, icon)
     for _, line in ipairs(lines) do
         local widget = g_ui.createWidget('BossDifficultyLine', list)
         widget.icon:setImageSource(icon)
-        widget.text:setText(line)
+        widget.text:setText(trServer(line))
         widget:setHeight(widget.text:getHeight() - TEXT_EXTRA_HEIGHT)
     end
 end

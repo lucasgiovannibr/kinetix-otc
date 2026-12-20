@@ -233,3 +233,24 @@ function _G.tr(text, ...)
     end
     return text
 end
+
+-- translates a text that came ready from the server: the numbers become the %s of the entry ("Converted %s dust to %s
+-- slivers."), and a text without an entry stays as it came. Not for names written by players.
+function _G.trServer(text)
+    if type(text) ~= 'string' or text == '' or not currentLocale or currentLocale.name == defaultLocaleName then
+        return text
+    end
+    local key = text:gsub('%%', '%%%%')
+    local translation = currentLocale.translation[key]
+    if translation then
+        return (translation:gsub('%%%%', '%%'))
+    end
+    local numbers = {}
+    key = key:gsub('%d[%d.,]*', function(number)
+        local tail = number:match('[.,]+$') or ''
+        numbers[#numbers + 1] = number:sub(1, #number - #tail)
+        return '%s' .. tail
+    end)
+    translation = #numbers > 0 and currentLocale.translation[key]
+    return translation and string.format(translation, unpack(numbers)) or text
+end

@@ -634,8 +634,9 @@ void LocalPlayer::openMultiOfflineTrainingDialog()
 
 void LocalPlayer::setResourceBalance(const Otc::ResourceTypes_t type, const uint64_t value)
 {
+    // the first balance is announced even when it is 0: some are only sent to who has them (guild bank)
     const uint64_t oldBalance = getResourceBalance(type);
-    if (value == oldBalance)
+    if (value == oldBalance && hasResourceBalance(type))
         return;
 
     m_resourcesBalance[type] = value;

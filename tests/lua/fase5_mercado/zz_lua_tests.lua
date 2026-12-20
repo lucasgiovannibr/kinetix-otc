@@ -185,7 +185,7 @@ local function run()
         getName = function() return 'Tester' end,
         getLevel = function() return 500 end,
         getVocation = function() return 1 end,
-        getResourceBalance = function(_, kind) return kind == 91 and 250 or 0 end,
+        getResourceBalance = function(_, kind) return kind == ResourceTypes.COIN_TRANSFERRABLE and 250 or 0 end,
         getOutfit = function() return { type = 128, head = 1, body = 2, legs = 3, feet = 4 } end,
     }
     g_game.getLocalPlayer = function() return player end

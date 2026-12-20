@@ -151,6 +151,7 @@ local function runHouses()
     local sent = {}
     local online, send, getPlayer = g_game.isOnline, g_game.sendCyclopediaHouseAuction, g_game.getLocalPlayer
     local balance = 50000000
+    local guildBalance -- nil: a character without a guild
     local box
     local makeBox = displayGeneralBox
     local env = getfenv(cy.Cyclopedia.loadHouseList)
@@ -160,7 +161,14 @@ local function runHouses()
     end)
     g_game.isOnline = function() return true end
     g_game.getLocalPlayer = function()
-        return { getResourceBalance = function() return balance end }
+        return {
+            getResourceBalance = function(_, kind)
+                return kind == ResourceTypes.GUILD_BANK_BALANCE and (guildBalance or 0) or balance
+            end,
+            hasResourceBalance = function(_, kind)
+                return kind ~= ResourceTypes.GUILD_BANK_BALANCE or guildBalance ~= nil
+            end
+        }
     end
     g_game.sendCyclopediaHouseAuction = function(...) sent[#sent + 1] = { ... } end
 
@@ -324,6 +332,38 @@ local function runHouses()
         eq(ok, false); eq(tip, 'Field must be completed.')
         balance = 50000000
         cy.Cyclopedia.houseCloseAction()
+    end)
+    test('guildhall bid: warns only when neither the own bank nor the bank of the guild can pay', function()
+        choose(5)
+        local entry = page.ListBase.AuctionList:getChildByIndex(5).entry
+        entry.static.guildhall = true
+        press(1)
+        local line = row('Set bid limit:')
+        local edit = line:getChildByIndex(4)
+        local function state(text)
+            edit:setText(text)
+            return action.Confirm.button:isEnabled()
+        end
+        guildBalance = nil
+        eq(state('50000000'), true, 'own bank')
+        eq(state('50000001'), false, 'no guild')
+        guildBalance = 80000000
+        eq(state('80000000'), true, 'guild bank')
+        eq(state('80000001'), false, 'neither')
+        entry.static.guildhall = false
+        eq(state('60000000'), false, 'a house does not count the guild')
+        entry.static.guildhall = nil
+        guildBalance = nil
+        cy.Cyclopedia.houseCloseAction()
+    end)
+    test('footer: the bank of the guild shows only when the server sent it', function()
+        local view = g_ui.createWidget('HouseGuildBankBalance', rootWidget)
+        guildBalance = 1234567
+        view:refreshBalance()
+        eq(view:getText(), '1,234,567', 'balance')
+        eq(view:getIconId(), 'GuildBankGoldCoin', 'icon')
+        guildBalance = nil
+        view:destroy()
     end)
     test('guildhall: the information must be read', function()
         choose(1)

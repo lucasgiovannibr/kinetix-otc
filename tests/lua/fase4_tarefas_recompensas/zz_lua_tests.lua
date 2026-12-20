@@ -100,7 +100,7 @@ end)
 -- Task Board driven by the controller (shop and weekly), as tests/lua/taskboard
 local C
 local saved = {}
-local balances = { [86] = 500, [87] = 20, [88] = 300 }
+local balances = { [86] = 500, [87] = 20, [90] = 300 }
 
 local function shopOffer(id, offerType, extra)
     local offer = { id = tostring(id), offerType = tostring(offerType), title = '', description = '', price = '100',

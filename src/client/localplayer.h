@@ -122,6 +122,9 @@ public:
         return it != m_resourcesBalance.end() ? it->second : 0;
     }
 
+    // whether the server sent this balance, 0 included
+    bool hasResourceBalance(const Otc::ResourceTypes_t type) { return m_resourcesBalance.contains(type); }
+
     uint64_t getTotalMoney()
     {
         const uint64_t bankBalance = getResourceBalance(Otc::RESOURCE_BANK_BALANCE);

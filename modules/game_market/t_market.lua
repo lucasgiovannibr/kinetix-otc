@@ -595,7 +595,7 @@ function onResourcesBalanceChange(value, oldBalance, resourceType)
     end
     -- the money or the transferable coins changed: what can be accepted and created changes too
     if resourceType == ResourceTypes.BANK_BALANCE or resourceType == ResourceTypes.GOLD_EQUIPPED
-        or resourceType == 91 then
+        or resourceType == ResourceTypes.COIN_TRANSFERRABLE then
         refreshOffers()
         requestMaximumOfferCreationAmount()
         updateSummaryValues()

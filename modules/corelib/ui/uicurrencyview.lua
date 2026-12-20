@@ -269,6 +269,7 @@ BalanceSources = {
         return cash + bank, tr('Cash: %s\nBank: %s', groupThousands(cash), groupThousands(bank))
     end,
     BankGoldCoin = function() return resource(ResourceTypes.BANK_BALANCE) end,
+    GuildBankGoldCoin = function() return resource(ResourceTypes.GUILD_BANK_BALANCE) end,
     TibiaCoin = function()
         -- ASSUMED(15.40): COIN_NORMAL is the total, the transferable ones included (as the Store reads it)
         local total, transferable = resource(ResourceTypes.COIN_NORMAL), resource(ResourceTypes.COIN_TRANSFERRABLE)
@@ -294,6 +295,7 @@ BalanceSources = {
     DailyRewardJoker = function() return resource(ResourceTypes.DAILYREWARD_JOKERS) end,
     BountyPoints = function() return resource(ResourceTypes.BOUNTY_POINTS) end,
     SoulSeals = function() return resource(ResourceTypes.SOULSEALS) end,
+    TaskReroll = function() return resource(ResourceTypes.BOUNTY_REROLL_TOKENS) end,
     EliteBountyPoints = function() return resource(ResourceTypes.ELITE_BOUNTY_POINTS) end,
     -- an item (53695, "lunar ascension orb"), not a resource: the amount comes from the inventory list of 0xF5
     LunarAscensionOrbs = function()

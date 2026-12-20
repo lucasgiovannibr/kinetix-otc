@@ -328,8 +328,10 @@ local function addDescriptionLine(container, lineText, style)
             iconWidget:setImageClip(info.clip)
         end
         local tagText = (cap and tr(info.text, cap)) or (info.text ~= '' and tr(info.text) or '')
-        local rest = lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$")
+        local rest = trServer(lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$"))
         lineText = ICON_INDENT .. (tagText ~= "" and (tagText .. " " .. rest) or rest)
+    else
+        lineText = trServer(lineText)
     end
 
     if style.italic then
@@ -453,7 +455,7 @@ local function addBundleContents(container, product)
         -- same font and colour as the description ("Default" TibiaText)
         name:setFont(captionText:getFont())
         name:setColor(captionText:getColor())
-        name:setText(entry.name or '')
+        name:setText(trServer(entry.name or ''))
     end
 end
 
@@ -837,7 +839,7 @@ end
 local function createProductRow(list, product, offers)
     local row = g_ui.createWidget('StoreProductRow', list)
     row.product, row.type, row.offers = product, product.type, offers
-    row:getChildById('lblName'):setText(product.name)
+    row:getChildById('lblName'):setText(trServer(product.name))
 
     local stack = row:getChildById('StackOffers')
     stack:setHeight(#offers * 22 - 2)
@@ -1554,6 +1556,7 @@ function onParseStoreGetHistory(currentPage, pageCount, historyData)
 
     for _, data in ipairs(historyData) do
         local time, mode, balance, coinType, description, transactionId, hasDetails = unpack(data, 1, 7)
+        description = trServer(description)
         local text, style, hasCoin = getHistoryBalance(mode, balance)
         local row = historyTable:addRow({
             convert_timestamp(time),
@@ -1682,7 +1685,7 @@ function onParseStoreError(errorMessage)
     if searched then
         return showStoreMessage(tr('Information'), tr("There are no search results for '%s'.", searched))
     end
-    showStoreMessage(controllerShop.ui:getText(), errorMessage)
+    showStoreMessage(controllerShop.ui:getText(), trServer(errorMessage))
 end
 
 -- /*=============================================
@@ -1864,7 +1867,7 @@ end
 local function showPurchaseConfirmation(product, offer, data, accept, useTokens, amounts)
     local window = g_ui.displayUI('style/confirmpurchase')
     local count = offer.count and offer.count > 0 and offer.count or 1
-    local name = product.name
+    local name = trServer(product.name)
     if not isChargeOffer(product, offer) and (count > 1 or amounts > 1) then
         name = count .. "x " .. name
     end
@@ -1977,7 +1980,7 @@ local function getUnavailableReasons(offer, product, useTokens)
     if offer.disabled and offer.reasonIdDisable then
         local text = reasonCategory[offer.reasonIdDisable + 1]
         for reason in tostring(text or ""):gmatch("[^\n]+") do
-            reasons[#reasons + 1] = reason
+            reasons[#reasons + 1] = trServer(reason)
         end
     end
     if useTokens then
@@ -2036,7 +2039,7 @@ function chooseOffert(self, focusedChild)
 
     local product = focusedChild.product
     local panel = controllerShop.ui.panelItem
-    panel:getChildById('lblName'):setText(product.name)
+    panel:getChildById('lblName'):setText(trServer(product.name))
     local description = product.description or ""
     local subOffers = product.subOffers or {}
     if not table.empty(subOffers) then

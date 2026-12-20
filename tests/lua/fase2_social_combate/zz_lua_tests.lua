@@ -41,10 +41,11 @@ local function withStub(name, stub, fn)
     withField(g_game, name, stub, fn)
 end
 
-local function fakePlayer(premium, resources)
+local function fakePlayer(premium, resources, stock)
     return {
         isPremium = function() return premium end,
         getResourceBalance = function(_, kind) return (resources or {})[kind] or 0 end,
+        getInventoryCount = function() return stock or 0 end,
         getLevel = function() return 100 end,
         getExperience = function() return 0 end
     }
@@ -87,9 +88,9 @@ local function run()
                 eq(npc:getPlayerMoney(), 9, 'balance is the stock, not the gold')
                 eq(npc:getBalanceTooltip(), '', 'no cash/bank tooltip')
             end)
-            withStub('getLocalPlayer', function() return fakePlayer(true, { [ResourceTypes.NPC_TRADE] = 40 }) end,
+            withStub('getLocalPlayer', function() return fakePlayer(true, nil, 40) end,
                 function()
-                    eq(npc:getCurrencyStock(), 40, 'stock from the custom currency resource')
+                    eq(npc:getCurrencyStock(), 40, 'stock from the inventory list')
                 end)
             npc.currencyId = 3031
             eq(npc:getBalanceLabel(), tr('Gold:'), 'gold label')

@@ -294,7 +294,7 @@ function PurchaseData.fillTransactionDetails(details)
         local gold = details.gold or 0
         fillGrid({
             { label = 'Date:', value = GameStore.convertTimestamp(details.date) },
-            { label = 'Description:', value = details.description },
+            { label = 'Description:', value = trServer(details.description) },
             { label = 'Character:', value = details.character },
             { label = gold < 0 and 'Purchased Tibia Coins:' or 'Sold Tibia Coins:', value = amount(details.coins), icon = COIN_ICON },
             { label = 'Piece Price:', value = amount(details.piecePrice), icon = GOLD_ICON },
@@ -329,7 +329,7 @@ function PurchaseData.fillTransactionDetails(details)
         local balance = part.balance or 0
         local row = historyTable:addRow({
             GameStore.convertTimestamp(part.date),
-            part.description,
+            trServer(part.description),
             { text = (balance > 0 and '+' or '') .. formatNumber(balance),
               style = balance < 0 and 'StoreHistoryBalanceNegative' or 'StoreHistoryBalancePositive' },
         })

@@ -24,6 +24,12 @@ function controllerNpcTrader:onGameStart()
         onPlayerGoods = function(money, items)
             self:onPlayerGoods(money, items)
         end,
+        -- 0xF5: a currency that is an item follows the inventory
+        updateInventoryItems = function()
+            if self.isTradeOpen and not self:isGoldCurrency() then
+                self:refreshPlayerGoods()
+            end
+        end,
         onUpdateImbuementTracker = function(items)
             self:onUpdateEquippedImbuements(items)
         end,
