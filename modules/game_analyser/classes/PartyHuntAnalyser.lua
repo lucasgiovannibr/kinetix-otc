@@ -471,6 +471,13 @@ function onPartyHuntExtra(mousePosition)
 		return end)
 		local nextPriceType = PartyHuntAnalyser.lootType == PriceTypeEnum.Market and PriceTypeEnum.Leader or PriceTypeEnum.Market
 		menu:addOption(tr('Use %s Prices', lootType), function()
+			-- Leader prices: the party uses the values the leader chose in Cyclopedia > Items
+			if nextPriceType == PriceTypeEnum.Leader then
+				local cyclopedia = modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia
+				if cyclopedia and cyclopedia.Items and cyclopedia.Items.getChosenPrices then
+					g_game.sendPartyAnalyzerPriceValue(cyclopedia.Items.getChosenPrices())
+				end
+			end
 			g_game.sendPartyAnalyzerPriceType(nextPriceType)
 		return end)
 		menu:addSeparator()

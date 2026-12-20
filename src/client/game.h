@@ -226,7 +226,7 @@ public:
     void partyShareExperience(bool active);
     void sendPartyAnalyzerReset();
     void sendPartyAnalyzerPriceType(uint8_t priceType);
-    void sendPartyAnalyzerPriceValue(); // action 2 (PRICEVALUE): u16 count + {u16 item, u64 price}
+    void sendPartyAnalyzerPriceValue(const std::map<uint16_t, uint64_t>& prices); // action 2 (PRICEVALUE): u16 count + {u16 item, u64 price}
     void sendPartyAnalyzerAction(uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items = {}, uint8_t priceType = 0);
 
     // outfit related

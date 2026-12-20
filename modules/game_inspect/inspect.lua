@@ -137,10 +137,6 @@ function InspectController:onGameStart()
                 data.creatureId = g_game.getLocalPlayer():getId()
                 self:onInspection(data)
             end
-        end,
-        onInspectionState = function(creatureId, state)
-            g_logger.info(string.format("[InspectController] onInspectionState: creatureId=%s, state=%s TODO: forward state to UI when behavior is defined" ,
-                tostring(creatureId), tostring(state)))
         end
     })
 end
@@ -184,7 +180,7 @@ function InspectController:onInspection(data)
     self:show()
 end
 
--- Canary answers the character inspection through the Cyclopedia, and only for yourself
+-- your own character is inspected through the Cyclopedia request
 function inspectOwnCharacter()
     InspectController.awaitingOwnInspection = true
     -- without an answer, a later request of the Cyclopedia must not open this window

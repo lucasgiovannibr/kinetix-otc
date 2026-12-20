@@ -682,9 +682,34 @@ function removeMenuHook(category, name)
     end
 end
 
-local function unavailableMenuOption(message)
-    return function()
-        modules.game_textmessage.displayFailureMessage(message)
+-- inspection of another character (menu of the 15.40 client.exe): see it or ask for it, then what it may do with mine
+-- (hidden while "Allow All to Inspect Me" is on)
+function addInspectPlayerOptions(menu, creature)
+    local id, name, state = creature:getId(), creature:getName(), creature:getInspectionState()
+    local function has(flag)
+        return bit.band(state, flag) ~= 0
+    end
+    local function add(text, action)
+        menu:addOption(text, function()
+            g_game.inspectCharacter(id, action)
+        end)
+    end
+
+    if has(InspectPlayerState.CanInspect) then
+        add(tr('Inspect %s', name), InspectPlayerAction.Inspect)
+    else
+        add(tr('Ask to inspect %s', name), InspectPlayerAction.Ask)
+    end
+
+    if modules.client_options.getOption('allowAllToInspectPlayer') then
+        return
+    end
+    if has(InspectPlayerState.CanInspectMe) then
+        add(tr("Revoke %s's allowance to inspect me", name), InspectPlayerAction.Revoke)
+    elseif has(InspectPlayerState.AskedMe) then
+        add(tr('Allow %s to inspect me', name), InspectPlayerAction.Allow)
+    else
+        add(tr('Invite %s to inspect me', name), InspectPlayerAction.Invite)
     end
 end
 
@@ -1111,10 +1136,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     end)
                 end
 
-                -- Canary reads and discards these requests
-                local unavailable = unavailableMenuOption(tr('Character inspection is not available on this server.'))
-                menu:addOption(tr('Ask to inspect %s', creatureName), unavailable)
-                menu:addOption(tr('Invite %s to inspect me', creatureName), unavailable)
+                addInspectPlayerOptions(menu, creatureThing)
 
                 if modules.game_console.getOwnPrivateTab() then
                     menu:addOption(tr('Invite to private chat'), function()

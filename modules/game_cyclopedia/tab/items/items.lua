@@ -296,6 +296,25 @@ function Cyclopedia.Items.getLootValueChoice(itemId)
 	return custom, isMarket
 end
 
+-- item id -> value of every item whose loot value the player chose (own value or Market price)
+function Cyclopedia.Items.getChosenPrices()
+	local prices = {}
+	for key in pairs(itemsData["primaryLootValueSources"] or {}) do
+		local id = tonumber(key)
+		local price = id and ItemsDatabase.getMarketPrice(id) or 0
+		if price > 0 then
+			prices[id] = price
+		end
+	end
+	for key, value in pairs(itemsData["customSalePrices"] or {}) do
+		local id, price = tonumber(key), tonumber(value)
+		if id and price and price >= 0 then
+			prices[id] = math.floor(price)
+		end
+	end
+	return prices
+end
+
 -- "Average Market Price": the Market price the server sent for the item (0 when unknown)
 function Cyclopedia.Items.getMarketOfferAverages(itemId)
     return itemId and ItemsDatabase.getMarketPrice(itemId) or 0

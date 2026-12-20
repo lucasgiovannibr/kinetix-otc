@@ -61,6 +61,9 @@ local function run()
     test('api (arity only): 0x2B price type takes the requested type', function()
         local ok, err = pcall(g_game.sendPartyAnalyzerPriceType, PriceTypeEnum.Leader)
         assert(ok, err)
+        -- the price list goes from a Lua table to the std::map of the binding
+        ok, err = pcall(g_game.sendPartyAnalyzerPriceValue, { [3031] = 1, [3035] = 100 })
+        assert(ok, err)
     end)
 
     test('api: 0xF3 requestItemInfo takes only the item', function()

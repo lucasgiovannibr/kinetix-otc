@@ -8,6 +8,9 @@ locale = {
   thousandsSeperator = '.',
 
   translation = {
+    ["Revoke %s's allowance to inspect me"] = "Retirar a permissão de %s para me inspecionar",
+    ["Allow %s to inspect me"] = "Permitir que %s me inspecione",
+    ["Improved respawn rate."] = "Respawn melhorado.",
     ["Select export folder..."] = "Escolha a pasta para exportar...",
     ["Select import folder..."] = "Escolha a pasta do backup...",
     ["\n- Anniversary Calendar bonus: +%d%%"] = "\n- Bônus do Calendário de Aniversário: +%d%%",
@@ -1662,7 +1665,6 @@ locale = {
     ["If you have saved a little fortune, you can go to King Tibianus, Queen Eloise or Emperor Kruzak to buy this precious suit of armor directly out of their royal treasury."] = "Se você juntou uma pequena fortuna, procure o King Tibianus, a Queen Eloise ou o Emperor Kruzak para comprar esta preciosa armadura direto do tesouro real.",
     ["If you have saved quantities of gold and silver tokens, you can go to Alyxo or Percybald to buy this magnificent costume directly out of their stage equipment."] = "Se você juntou bastante gold e silver tokens, procure o Alyxo ou o Percybald para comprar este traje magnífico direto do guarda-roupa deles.",
     ["Note that you won't be able to use the parts of this preset that you do not own."] = "Você não poderá usar as partes deste preset que não possui.",
-    ["Character inspection is not available on this server."] = "A inspeção de personagens não está disponível neste servidor.",
     ["Prey Creatures"] = "Criaturas Presa",
     ["Prey Dialog"] = "Janela de Presa",
     ["Select your prey creature"] = "Escolha a criatura presa",

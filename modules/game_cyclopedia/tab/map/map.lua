@@ -461,6 +461,13 @@ refreshAssetWidgets = function()
             else
                 widget:setColor(SUBAREA_COLORS[Cyclopedia.subareaState(area)])
             end
+            -- icon in front of the name of an area with the Improved Respawn Rate
+            local donation = exploration.donations and exploration.donations.areas[area.id]
+            if donation and donation.won then
+                widget:setIcon('/game_cyclopedia/images/map/icon-map-improvedrespawn')
+                widget:setIconSize({ width = 24, height = 24 })
+                widget:setIconOffset({ x = math.floor((widget:getWidth() - widget:getTextSize().width) / 2) - 26, y = -5 })
+            end
         end
     end
 
@@ -817,8 +824,13 @@ refreshSubareaBox = function()
     -- donations: only with the data of the server (subtype 9)
     local donations = exploration.donations
     local donation = donations and parent and donations.areas[parent.id]
-    base.Amount:setEnabled(donation ~= nil)
-    if donation then
+    -- an area that is already improved takes no donation
+    local canDonate = donation ~= nil and not donation.won
+    base.Amount:setEnabled(canDonate)
+    if donation and donation.won then
+        setBar(base.RespawnBar, 100, comma_value(donation.donated))
+        base.RespawnBar:setTooltip(tr('Improved respawn rate.'))
+    elseif donation then
         local threshold = donations.threshold
         setBar(base.RespawnBar, threshold > 0 and donation.donated * 100 / threshold or 0, comma_value(donation.donated))
         base.RespawnBar:setTooltip(tr('%s of %s gold donated -', comma_value(donation.donated), comma_value(threshold)) .. '\n' ..
@@ -830,7 +842,7 @@ refreshSubareaBox = function()
         base.Amount:setText('')
     end
     local amount = tonumber(base.Amount:getText()) or 0
-    base.DonateButton:setEnabled(donation ~= nil and amount > 0 and totalGold() >= amount)
+    base.DonateButton:setEnabled(canDonate and amount > 0 and totalGold() >= amount)
 
     -- points of interest
     local button = base.ResetPointsButton

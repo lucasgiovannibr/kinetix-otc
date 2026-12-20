@@ -1881,6 +1881,8 @@ void ProtocolGame::parseInspectionState(const InputMessagePtr& msg)
 {
     const auto creatureId = msg->getU32();
     const auto state = msg->getU8();
+    if (const auto& creature = g_map.getCreatureById(creatureId))
+        creature->setInspectionState(state);
     g_game.processInspectionState(creatureId, state);
 }
 
@@ -4178,7 +4180,9 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
             }
         }
 
-        msg->getU8(); // inspection type
+        const uint8_t inspectionState = msg->getU8();
+        if (creature)
+            creature->setInspectionState(inspectionState);
 
         unpass = static_cast<bool>(msg->getU8());
 

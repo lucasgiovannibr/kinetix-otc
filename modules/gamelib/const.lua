@@ -551,6 +551,23 @@ FlipDirection = {
     Vertical = 2,
 }
 
+-- 0xCE INSPECTPLAYER (15.40 client.exe)
+InspectPlayerAction = {
+    Invite = 1,
+    Ask = 2,
+    Revoke = 3,
+    Inspect = 4,
+    Allow = 5
+}
+
+-- flags of Creature:getInspectionState()
+InspectPlayerState = {
+    AskedMe = 1,    -- it asked to inspect me
+    IAsked = 2,     -- ASSUMED(15.40): I asked to inspect it
+    CanInspect = 4, -- I may inspect it
+    CanInspectMe = 8
+}
+
 InspectObjectTypes = {
     INSPECT_NORMALOBJECT = 0,
     INSPECT_NPCTRADE = 1,

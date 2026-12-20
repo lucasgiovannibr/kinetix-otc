@@ -1178,14 +1178,13 @@ void Game::sendPartyAnalyzerPriceType(const uint8_t priceType)
     m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_PRICETYPE, {}, priceType);
 }
 
-void Game::sendPartyAnalyzerPriceValue()
+void Game::sendPartyAnalyzerPriceValue(const std::map<uint16_t, uint64_t>& prices)
 {
     if (!canPerformGameAction())
         return;
 
-    // For now, send empty items vector - the server will handle getting the prices
-    // This matches what the server code expects for PARTYANALYZERACTION_PRICEVALUE
-    m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_PRICEVALUE);
+    const std::vector<std::tuple<uint16_t, uint64_t>> items(prices.begin(), prices.end());
+    m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_PRICEVALUE, items);
 }
 
 void Game::sendPartyAnalyzerAction(const uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items, const uint8_t priceType)

@@ -911,7 +911,8 @@ function g_game.sendPartyAnalyzerReset() end
 ---@param priceType integer 0 Market, 1 Leader (PriceTypeEnum)
 function g_game.sendPartyAnalyzerPriceType(priceType) end
 
-function g_game.sendPartyAnalyzerPriceValue() end
+---@param prices table<integer, integer> item id -> price the leader chose for it
+function g_game.sendPartyAnalyzerPriceValue(prices) end
 
 ---@param outfit Outfit
 ---@param randomMount? boolean the server picks one of the owned mounts (12.81+)
@@ -1499,7 +1500,7 @@ function g_game.inspectionNormalObject(position) end
 function g_game.inspectionObject(inspectionType, itemId, itemCount) end
 
 ---@param creatureId integer
----@param tab integer
+---@param tab integer InspectPlayerAction
 function g_game.inspectCharacter(creatureId, tab) end
 
 function g_game.requestBestiary() end
@@ -2332,6 +2333,12 @@ function Creature:getShield() end
 
 ---@return integer
 function Creature:getEmblem() end
+
+---@param state integer flags of InspectPlayerState
+function Creature:setInspectionState(state) end
+
+---@return integer flags of InspectPlayerState
+function Creature:getInspectionState() end
 
 ---@return integer
 function Creature:getType() end

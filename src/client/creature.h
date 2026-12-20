@@ -95,6 +95,10 @@ public:
     void clearPvpFrame() { m_showPvpFrame = false; }
     bool hasPvpFrame() const { return m_showPvpFrame; }
     Color getPvpFrameColor() const { return m_pvpFrameColor; }
+    // inspection permissions (0x77 and the byte of the creature data): 1 it asked to inspect me, 4 I may inspect it,
+    // 8 it may inspect me (client.exe 140297f80 to 140297fb0). ASSUMED(15.40): 2 I asked to inspect it
+    void setInspectionState(const uint8_t state) { m_inspectionState = state; }
+    uint8_t getInspectionState() const { return m_inspectionState; }
 
     // walk related
     void turn(Otc::Direction direction);
@@ -349,6 +353,7 @@ private:
     uint8_t m_icon{ Otc::NpcIconNone };
     uint8_t m_shield{ Otc::ShieldNone };
     uint8_t m_emblem{ Otc::EmblemNone };
+    uint8_t m_inspectionState{ 0 };
 
     // walk related
     uint8_t m_walkAnimationPhase{ 0 };
