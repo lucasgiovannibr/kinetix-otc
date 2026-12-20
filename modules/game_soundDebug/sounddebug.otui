@@ -1,5 +1,7 @@
 SoundDebugWindow < MainWindow
   id: soundDebugWindow
+  // developer tool: stays beside the other windows
+  &dialogStack: false
   size: 960 620
   !text: tr('Sound Debug')
   @onClose: modules.game_soundDebug.onMiniWindowClose()

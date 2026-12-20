@@ -195,6 +195,9 @@ function hide()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(hotkeysWindow) then
+        return
+    end
     if not hotkeysWindow:isVisible() then
         show()
     else

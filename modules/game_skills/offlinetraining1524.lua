@@ -186,10 +186,11 @@ function skillController:showOfflineTrainingDialog()
         mode = 'html'
     })
     if self.offlineTrainingModal and self.offlineTrainingModal.ui then
-        -- Widget is created from our HTML, so overwriting onDestroy is safe here.
-        self.offlineTrainingModal.ui.onDestroy = function()
-            self:onOfflineTrainingModalDestroy()
-        end
+        connect(self.offlineTrainingModal.ui, {
+            onDestroy = function()
+                self:onOfflineTrainingModalDestroy()
+            end
+        })
     end
 
     self:bindOfflineTrainingEvents()

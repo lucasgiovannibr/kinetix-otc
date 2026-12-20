@@ -38,6 +38,8 @@ OtuiGalleryRow < UIWidget
 
 MainWindow
   id: otuiGalleryWindow
+  // developer tool: stays beside the other windows
+  &dialogStack: false
   size: 720 613
   !text: 'Style gallery'
 

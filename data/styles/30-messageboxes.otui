@@ -6,6 +6,7 @@ MessageBoxWindow < UIMessageBox
   image-border-top: 17
   image-border-bottom: 4
   &minimizedHeight: 17
+  &dialogStack: true
   anchors.centerIn: parent
   draggable: false
 
@@ -71,6 +72,7 @@ MessageBoxShopWindow < UIMessageBox
   image-border-top: 17
   image-border-bottom: 4
   &minimizedHeight: 17
+  &dialogStack: true
   anchors.centerIn: parent
   draggable: false
 

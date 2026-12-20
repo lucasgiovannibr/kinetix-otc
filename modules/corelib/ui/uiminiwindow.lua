@@ -475,6 +475,7 @@ function UIMiniWindow:setupOnStart()
 end
 
 function UIMiniWindow:onVisibilityChange(visible)
+    UIWindow.onVisibilityChange(self, visible)
     self:fitOnParent()
 end
 

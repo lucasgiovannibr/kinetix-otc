@@ -172,6 +172,9 @@ function ForgeController:hide(keepItems)
 end
 
 function ForgeController:toggle()
+    if UIDialogStack.bringToFront(self.ui) then
+        return
+    end
     ForgeController:toggleConversionMenu()
     resetInfo()
     if ForgeController.rawData then

@@ -332,6 +332,9 @@ function TaskBoardController:hide()
 end
 
 function TaskBoardController:toggle()
+    if UIDialogStack.bringToFront(self.ui) then
+        return
+    end
     if self:isShown() then
         self:hide()
     else

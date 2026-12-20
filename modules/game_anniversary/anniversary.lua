@@ -264,6 +264,9 @@ function anniversaryController:toggle()
     if not window or not data then
         return
     end
+    if UIDialogStack.bringToFront(window) then
+        return
+    end
     if window:isVisible() then
         self:close()
     else

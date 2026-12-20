@@ -634,6 +634,9 @@ function toggle()
     if not isUiAlive() then
         return
     end
+    if UIDialogStack.bringToFront(compendiumController.ui) then
+        return
+    end
 
     if compendiumController.ui:isVisible() then
         hide()

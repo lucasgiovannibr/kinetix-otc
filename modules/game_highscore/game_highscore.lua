@@ -409,6 +409,9 @@ function toggle()
     if not highscoreController.ui then
         return
     end
+    if UIDialogStack.bringToFront(highscoreController.ui) then
+        return
+    end
 
     if highscoreController.ui:isVisible() then
         return hide()

@@ -557,6 +557,9 @@ function QuickLoot.Define()
         if not quickLootController.ui then
             return
         end
+        if UIDialogStack.bringToFront(quickLootController.ui) then
+            return
+        end
 
         if quickLootController.ui:isVisible() then
             return QuickLoot.hide()

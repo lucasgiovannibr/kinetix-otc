@@ -236,6 +236,7 @@ end
 
 function ShaderController:open()
     self:loadHtml('shaders.html', modules.game_interface.getMapPanel())
+    self.ui.dialogStack = false -- developer tool: stays beside the other windows
 
     for _, opts in ipairs(CLIENT_SHADERS) do
         self.ui.clientComboBox:addOption(opts.name, opts)

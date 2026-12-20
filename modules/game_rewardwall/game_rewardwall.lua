@@ -786,6 +786,9 @@ function toggle()
     if not window then
         return
     end
+    if UIDialogStack.bringToFront(window) then
+        return
+    end
 
     if window:isVisible() then
         closeWindow()

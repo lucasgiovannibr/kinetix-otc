@@ -26,6 +26,9 @@ function toggle(defaultWindow)
     if not controllerCyclopedia.ui then
         return
     end
+    if UIDialogStack.bringToFront(controllerCyclopedia.ui) then
+        return
+    end
     if controllerCyclopedia.ui:isVisible() then
         return hide()
     end

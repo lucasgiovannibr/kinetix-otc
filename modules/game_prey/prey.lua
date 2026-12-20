@@ -1172,6 +1172,9 @@ function show()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(preyWindow) then
+        return
+    end
     if preyWindow:isVisible() then
         return hide()
     end

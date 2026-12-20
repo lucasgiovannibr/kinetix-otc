@@ -965,6 +965,9 @@ function show()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(window) then
+        return
+    end
     if window then
         hide()
     else

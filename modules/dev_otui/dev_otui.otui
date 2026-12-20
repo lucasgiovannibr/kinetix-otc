@@ -100,6 +100,8 @@ OtuiLuaReferenceEmpty < UILabel
 
 OtuiLuaReferencesWindow < Window
   id: otuiLuaReferencesWindow
+  // developer tool: stays beside the other windows
+  &dialogStack: false
   size: 620 540
   padding: 8
   @onEscape: modules.dev_otui.closeLuaReferences()
@@ -368,6 +370,8 @@ OtuiPropRow < UIWidget
 
 Window
   id: otuiEditorWindow
+  // developer tool: stays beside the other windows
+  &dialogStack: false
   size: 360 653
   !text: 'OTUI Editor'
   anchors.left: parent.left

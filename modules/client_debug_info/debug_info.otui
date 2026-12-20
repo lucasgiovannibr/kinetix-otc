@@ -17,6 +17,8 @@ DebugLabel < Label
 
 MainWindow
   id: debugWindow
+  // developer tool: stays beside the other windows
+  &dialogStack: false
   size: 550 600
   !text: tr('Debug Info')
   @onClose: modules.client_debug_info.onMiniWindowClose()

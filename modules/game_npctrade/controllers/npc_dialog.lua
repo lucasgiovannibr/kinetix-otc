@@ -359,6 +359,7 @@ function controllerNpcTrader:setupWindowDragBehavior()
     end
 
     -- opacity: hasFocus ? 1.0 : 0.90
+    self.ui.dialogStack = true -- a dialog like the others: hidden while another one is open
     self.ui.onFocusChange = function(widget, focused)
         if focused then
             widget:raise()

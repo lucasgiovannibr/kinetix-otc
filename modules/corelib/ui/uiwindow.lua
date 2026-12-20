@@ -1,3 +1,7 @@
+if not UIDialogStack then
+    dofile 'uidialogstack'
+end
+
 -- @docclass
 UIWindow = extends(UIWidget, 'UIWindow')
 
@@ -106,3 +110,6 @@ function UIWindow:onDestroy()
         self.hotkeyBlock = false
     end
 end
+
+-- only one dialog on the screen at a time
+UIDialogStack.install(UIWindow)

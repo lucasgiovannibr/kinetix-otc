@@ -13,6 +13,8 @@ OtuiPickerItem < UILabel
 
 MainWindow
   id: otuiPickerWindow
+  // developer tool: stays beside the other windows
+  &dialogStack: false
   size: 620 453
   !text: 'Select'
 

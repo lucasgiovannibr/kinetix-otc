@@ -119,6 +119,9 @@ function hide()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(window) then
+        return
+    end
     if window and window:isVisible() then
         hide()
     else

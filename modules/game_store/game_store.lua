@@ -1711,6 +1711,9 @@ function toggle()
         return
     end
 
+    if UIDialogStack.bringToFront(controllerShop.ui) then
+        return
+    end
     if controllerShop.ui:isVisible() then
         return hide()
     end

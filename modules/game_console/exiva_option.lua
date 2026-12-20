@@ -307,6 +307,9 @@ function consoleController:closeWindowExiva()
 end
 
 function consoleController:toggle()
+    if UIDialogStack.bringToFront(self.ui) then
+        return
+    end
     if self.ui then
         self:closeWindowExiva()
     else

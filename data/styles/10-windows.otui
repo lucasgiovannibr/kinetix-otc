@@ -25,6 +25,7 @@ NewWindow < TibiaDialog
   padding-bottom: $dialog-frame-width
 
 NewHeadlessWindow < UIWindow
+  &dialogStack: true
   image-source: /images/ui/3pixel-frame-borderimage
   image-border: 5
   anchors.centerIn: parent

@@ -643,7 +643,7 @@ local steps = {
         test('result: Close lines up with the end of the separator and stays inside the frame', function()
             local win = forge().ui:querySelector('.result-window')
             local sep = forge().ui:querySelector('.result-separator')
-            local button = forge().ui:querySelector('.close-btn')
+            local button = win:querySelector('.close-btn') -- the hidden main window has one too
             eq(button:getX() + button:getWidth(), sep:getX() + sep:getWidth(), 'right edge')
             assert(button:getY() > sep:getY() + sep:getHeight(), 'button over the separator')
             assert(win:getY() + win:getHeight() - (button:getY() + button:getHeight()) >= 10, 'button on the bottom frame')

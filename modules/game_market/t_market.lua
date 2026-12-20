@@ -316,6 +316,9 @@ function terminate()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(marketWindow) then
+        return
+    end
     if marketWindow:isVisible() then
         closeMarket()
     else

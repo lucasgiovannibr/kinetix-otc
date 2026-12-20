@@ -266,6 +266,9 @@ function InspectController:hide()
 end
 
 function InspectController:toggle()
+    if UIDialogStack.bringToFront(self.ui) then
+        return
+    end
     if self.ui and self.ui:isVisible() then
         self:hide()
     else

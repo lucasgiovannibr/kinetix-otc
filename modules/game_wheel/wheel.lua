@@ -119,7 +119,8 @@ function init()
     wheelButton:setOn(false)
   end
   -- the button follows the window: the server may not answer the open request (level, promotion, premium)
-  wheelWindow.onVisibilityChange = function(_, visible)
+  wheelWindow.onVisibilityChange = function(window, visible)
+    UIWindow.onVisibilityChange(window, visible)
     if wheelButton then
       wheelButton:setOn(visible)
     end
@@ -149,6 +150,9 @@ end
 function toggle()
   if GemAtelier.isReshapeOpen() then
     return -- the Reshape dialog must be answered first
+  end
+  if UIDialogStack.bringToFront(wheelWindow) then
+    return
   end
   if wheelWindow:isVisible() then
     wheelWindow:hide()

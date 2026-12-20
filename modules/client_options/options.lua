@@ -1352,6 +1352,9 @@ function okOptions()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(controller.ui) then
+        return
+    end
     if controller.ui:isVisible() then
         cancelOptions()
         return

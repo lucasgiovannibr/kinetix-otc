@@ -889,6 +889,9 @@ function WeaponProficiency:onCloseWindow()
 end
 
 function toggle()
+    if UIDialogStack.bringToFront(WeaponProficiency.window) then
+        return
+    end
     if WeaponProficiency.window and WeaponProficiency.window:isVisible() then
         WeaponProficiency:onCloseWindow()
     else

@@ -17,6 +17,9 @@ function terminate()
 end
 
 function toggle()
+  if UIDialogStack.bringToFront(lootsplitter) then
+    return
+  end
   if lootsplitter:isVisible() then
       lootsplitter:hide()
   else

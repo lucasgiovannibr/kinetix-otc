@@ -691,6 +691,9 @@ local function toggle()
     if not questLogController.ui then
         return
     end
+    if UIDialogStack.bringToFront(questLogController.ui) then
+        return
+    end
     if questLogController.ui:isVisible() then
         return hide()
     end

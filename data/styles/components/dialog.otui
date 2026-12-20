@@ -28,6 +28,8 @@ TibiaDialog < UIWindow
   display-sound: 2785
   // arrasta so pela faixa do titulo (mouseAreaDrag, dialogHeaderLineHeight): modules/corelib/ui/uiwindow.lua
   &dragByHeader: true
+  // so o dialogo aberto por ultimo aparece; ao fechar, volta o anterior: modules/corelib/ui/uidialogstack.lua
+  &dialogStack: true
 
 TibiaMainDialog < TibiaDialog
   anchors.centerIn: parent
