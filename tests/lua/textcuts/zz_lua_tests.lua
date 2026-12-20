@@ -132,6 +132,125 @@ end, function()
     end
 end)
 
+-- the Store is asked for the right page; nothing is sent
+local storePage
+local function watchStore()
+    storePage = nil
+    modules.game_store.openCategory = function(category, product) storePage = category .. '/' .. tostring(product) end
+end
+
+case('blessings', function()
+    watchStore()
+    local blesses = {}
+    for i, flag in ipairs({ 2, 4, 8, 16, 32, 64, 128, 256 }) do
+        blesses[i] = { blessBitwise = flag, playerBlessCount = i % 2, store = 0 }
+    end
+    g_game.requestBless = function() end
+    modules.game_blessing.show()
+    modules.game_blessing.onUpdateBlessDialog({ blesses = blesses, premium = 1, promotion = 30, pvpMinXpLoss = 5, pvpMaxXpLoss = 8,
+        pveExpLoss = 8, equipPvpLoss = 70, equipPveLoss = 7, skull = 0, aol = 0, logs = {} })
+end, function()
+    local window = modules.game_blessing.getWindow()
+    window.record.entries:getChildren()[2].store.onClick()
+    assert(storePage == 'Blessings/Wisdom of Solitude', 'store page: ' .. tostring(storePage))
+    modules.game_blessing.hide()
+end)
+
+for _, premium in ipairs({ false, true }) do
+    case('imbuing_' .. (premium and 'premium' or 'free'), function()
+        watchStore()
+        g_game.getLocalPlayer().isPremium = function() return premium end
+        local imbuements = {}
+        for tier, group in ipairs({ 'Basic', 'Intricate', 'Powerful' }) do
+            imbuements[tier] = { id = tier, name = group .. ' Strike', group = group, imageId = 1, description = 'x',
+                cost = 7500, duration = 72000, sources = {}, successRate = 100, protectionCost = 0, premiumOnly = tier > 1 }
+        end
+        signalcall(g_game.onImbuementItem, 3364, 0, 2, {}, imbuements, {})
+    end, function()
+        local tier = rootWidget:recursiveGetChildById('tier3')
+        fits(tier:getChildById('label'), 'tier')
+        assert(tier:isChecked() == not premium, 'blue look')
+        tier.onClick()
+        assert((storePage == 'Premium Time/nil') == not premium, 'store page: ' .. tostring(storePage))
+        g_game.getLocalPlayer().isPremium = function() return true end
+        modules.game_imbuing.hide()
+    end)
+end
+
+case('death', function()
+    modules.game_playerdeath.openWindow(0, 60, true)
+end, function()
+    modules.game_playerdeath.deathController.ui:destroy()
+end)
+
+case('highscore', function()
+    local vocations = { { 0xFFFFFFFF, '(all)' }, { 1, 'Knights' }, { 2, 'Paladins' } }
+    local categories = { { 0, 'Experience Points' }, { 1, 'Fist Fighting' }, { 4, 'Axe Fighting' } }
+    modules.game_highscore.onProcessHighscores({ 'Canary' }, 'Canary', {}, 0, vocations, categories, 1, 1,
+        { { 1, 'Fenrir Vox', '', 8, 'Canary', 250, true, 123456 } }, os.time() - 300, 0xFFFFFFFF, 4, false)
+    modules.game_highscore.highscoreController.ui:show()
+    modules.game_highscore.highscoreController.ui:raise()
+end, function()
+    local ui = modules.game_highscore.highscoreController.ui
+    assert(ui.filters.categoryBox:getText() == tr('Axe Fighting'), 'category: ' .. ui.filters.categoryBox:getText())
+    assert(ui.filters.categoryBox:getCurrentOption().data == 4, 'category id')
+    fits(ui.last_update, 'last update')
+    ui:hide()
+end)
+
+case('imbuement_countdown', function()
+    modules.game_imbuementtracker.onUpdateImbuementTracker({ { slot = 1, totalSlots = 2, item = Item.create(3364), slots = {
+        [1] = { id = 0, iconId = 1, name = 'Basic Void', duration = 50, state = true },
+        [2] = { id = 1, iconId = 1, name = 'Basic Strike', duration = 50, state = false } } } })
+    modules.game_imbuementtracker.imbuementTracker:show()
+end, function()
+    local cells = modules.game_imbuementtracker.imbuementTracker.contentsPanel:getFirstChild().imbuementSlots
+    local running, paused = cells:getChildById('slot0').remainingTime:getText(), cells:getChildById('slot1').remainingTime:getText()
+    assert(running == '49s' or running == '48s', 'running: ' .. running)
+    assert(paused == '50s', 'paused: ' .. paused)
+    modules.game_imbuementtracker.imbuementTracker:hide()
+end)
+
+case('unjustified', function()
+    local window = modules.game_unjustifiedpoints.unjustifiedPointsWindow
+    modules.game_interface.getRightPanel():addChild(window)
+    window:open()
+end, function()
+    local title = modules.game_unjustifiedpoints.unjustifiedPointsWindow:getChildById('miniwindowTitle')
+    g_logger.info('LUATEST SIZE title ' .. title:getText())
+    assert(title:getText() ~= 'Unjustified Points', 'title in English')
+end)
+
+for _, tab in ipairs({ 'friends', 'badges', 'assemble', 'config' }) do
+    case('social_' .. tab, function()
+        local social = modules.game_social
+        social.requestTeamList = function() end
+        social.sendFriendAction = function() end
+        g_game.isOnline = function() return true end
+        social.show()
+        social.selectTab(tab)
+    end, function()
+        modules.game_social.hide()
+    end)
+end
+
+for _, page in ipairs({ 'items', 'charms', 'bestiary' }) do
+    case('cyclopedia_' .. page, function()
+        modules.game_cyclopedia.show(page)
+        modules.game_cyclopedia.SelectWindow(page, false)
+    end, function()
+        modules.game_cyclopedia.controllerCyclopedia.ui:hide()
+    end)
+end
+
+case('client_help', function()
+    modules.client_options.show()
+    modules.client_options.startClientHelp()
+end, function()
+    assert(modules.game_lenshelp.isLensHelpActive(), 'lens off')
+    modules.game_lenshelp.stopLensHelp()
+end)
+
 local function finish(locale)
     modules.client_locales.setLocale(locale)
     g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))

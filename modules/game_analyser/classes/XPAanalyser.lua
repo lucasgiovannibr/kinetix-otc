@@ -488,7 +488,7 @@ end
 function XPAnalyser:openTargetConfig()
 	local window = configPopupWindow["xpButton"]
 	window:show()
-	window:setText('Set XP Per Hour Target')
+	window:setText(tr('Set XP Per Hour Target'))
 	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/xp')
 
 	window.onEnter = function()

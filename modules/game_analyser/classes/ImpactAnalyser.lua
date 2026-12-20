@@ -492,7 +492,7 @@ end
 function ImpactAnalyser:openTargetConfig(isDps)
 	local window = configPopupWindow["impactButton"]
 	window:show()
-	window:setText('Set '.. (isDps and 'DPS' or 'HPS') ..' Target')
+	window:setText(tr(isDps and 'Set DPS Target' or 'Set HPS Target'))
 	window.contentPanel.dps.target:setText(ImpactAnalyser.targetDPS)
 	window.contentPanel.hps.target:setText(ImpactAnalyser.targetHPS)
 	window.contentPanel.dps:setVisible(isDps)

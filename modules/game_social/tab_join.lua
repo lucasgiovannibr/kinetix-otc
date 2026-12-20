@@ -354,7 +354,7 @@ local function createFilters(panel)
     local positions = { { 101, 98 }, { 181, 98 }, { 101, 113 }, { 181, 113 } }
     for i, kind in ipairs({ ActivityType.Boss, ActivityType.Hunt, ActivityType.Quest, ActivityType.Other }) do
         local check = create('SocialCheck', box, positions[i][1], positions[i][2], 70)
-        check:setText(ActivityNames[kind])
+        check:setText(tr(ActivityNames[kind]))
         check.onCheckChange = function(_, checked)
             filters.types[kind] = checked
             applyFilters()

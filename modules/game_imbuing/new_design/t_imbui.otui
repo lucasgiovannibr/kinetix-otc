@@ -98,8 +98,8 @@ ImbuingButton < UIButton
     border-color-right: #757575
     border-color-bottom: #757575
 
-  // Blue look of the options that need a Premium Account.
-  $disabled:
+  // Blue look of the options that need a Premium Account: a click opens the Store.
+  $checked:
     background-color: #17446ae0
     border-color-top: #2d699c
     border-color-left: #2d699c

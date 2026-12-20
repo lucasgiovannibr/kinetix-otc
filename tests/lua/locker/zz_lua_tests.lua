@@ -120,7 +120,7 @@ local function run(finish)
 
     local function categoryLabel(text)
         for _, label in ipairs(id('categoryList'):getChildren()) do
-            if label:getText() == text then return label end
+            if label:getText() == tr(text) then return label end
         end
         error('no category ' .. text)
     end
@@ -136,8 +136,9 @@ local function run(finish)
     end)
 
     test('1H and 2H: weapon categories or a text, not All nor Ammunition', function()
-        for text, expected in pairs({ ['All'] = false, ['Boots'] = false, ['Ammunition'] = false,
+        for key, expected in pairs({ ['All'] = false, ['Boots'] = false, ['Ammunition'] = false,
             ['Axes'] = true, ['Weapons: All'] = true }) do
+            local text = tr(key)
             local found
             for _, label in ipairs(id('categoryList'):getChildren()) do
                 if label:getText():lower():find(text:lower(), 1, true) == 1 and #label:getText() - #text < 4 then

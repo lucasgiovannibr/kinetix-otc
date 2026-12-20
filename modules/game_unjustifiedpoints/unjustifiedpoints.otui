@@ -17,7 +17,7 @@ UnjustifiedPointsRow < UIWidget
 MiniWindow
   id: unjustifiedPointsWindow
   height: 74
-  // nome do oficial, sem tr: a traducao nao cabe no cabecalho
+  // a traducao entra pelo Lua (setTranslatedCaption), com uma forma curta para o cabecalho
   caption: Unjustified Points
   caption-icon: /images/icons/icon-unjustified-points-widget
   header-buttons: none

@@ -113,7 +113,7 @@ function createTable(parent, x, y, width, height, columns, listOptions)
     create('SocialHeader', frame, 1, 1, width - 2, 15)
     create('SocialHeaderLine', frame, 1, 16, width - 2, 1)
     for index, column in ipairs(columns) do
-        label(frame, column.x + 3, 2, column.title, column.width - 4)
+        label(frame, column.x + 3, 2, tr(column.title), column.width - 4)
         if index > 1 then
             create('SocialColumnLine', frame, column.x - 1, 1, 2, listOptions.fullColumns and height - 2 or 15)
         end

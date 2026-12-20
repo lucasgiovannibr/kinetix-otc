@@ -124,6 +124,29 @@ local function run()
         eq(information.tabContent.hint:getText(), tr('Fill or empty a slice with a right-click.'))
     end)
 
+    test('information panel: large perk under the mouse, and back to the slice', function()
+        local content = information.tabContent
+        W.passivePoints[4], W.extraPassivePoints[4] = 600, 0
+        W.onLargePerkHover(4, true)
+        eq(content:isExplicitlyVisible(), true, 'panel')
+        eq(content.dedicationTitle2:getText(), tr('Revelation Perk'))
+        eq(content.dedicationPB2.label:getText(), '600 / 1000')
+        eq(content.convictionTitle2:getText(), tr('Stage 2'))
+        eq(content.conviction2:isExplicitlyVisible(), false, 'conviction text')
+        -- leaving another icon late does not clear the panel of this one
+        W.onLargePerkHover(1, false)
+        eq(content:isExplicitlyVisible(), true, 'panel after another icon')
+        W.onLargePerkHover(4, false)
+        eq(content:isExplicitlyVisible(), false, 'panel after leaving')
+        local real = W.getSliceIndex
+        W.getSliceIndex = function() return SLICE end
+        W.onMouseMove(nil, { x = 0, y = 0 })
+        W.getSliceIndex = real
+        eq(content.dedicationTitle2:getText(), tr('Dedication Perk'))
+        eq(content.conviction2:isExplicitlyVisible(), true)
+        eq(content.dedication2:getHeight(), 26)
+    end)
+
     test('premium notice in the warning colour', function()
         premium = false
         wheel.showInformationIdle(true)
@@ -334,6 +357,16 @@ function init()
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
         end
         g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
-        scheduleEvent(function() g_app.exit() end, 300)
+        -- last screen: the large perk under the mouse
+        pcall(function()
+            local W = modules.game_wheel.WheelOfDestiny
+            W.passivePoints[4], W.extraPassivePoints[4] = 600, 0
+            modules.game_wheel.wheelWindow:show()
+            modules.game_wheel.wheelWindow:raise()
+            modules.game_wheel.loadMenu('wheelMenu')
+            W.onLargePerkHover(4, true)
+        end)
+        scheduleEvent(function() g_app.doScreenshot('wheel_perk_hover.png') end, 600)
+        scheduleEvent(function() g_app.exit() end, 1600)
     end, 2500)
 end

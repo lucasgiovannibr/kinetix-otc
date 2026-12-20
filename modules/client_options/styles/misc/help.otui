@@ -23,7 +23,7 @@ OptionPage
         HelpButton
           id: clientHelpButton
           !text: tr('Client Help')
-          enabled: false
+          @onClick: modules.client_options.startClientHelp()
         OptionInfo
           !tooltip: tr('The "Client Help" allows you to identify most elements of the interface, including any notable items or areas on the map. If you click on it, your mouse pointer will turn into a magnifying glass. To learn more about an element of the interface, all you need to do is to hover the magnifying glass over it. If there is some information available on the selected element, an info box will be displayed which will provide you with additional information. Any mouse click will stop the "Client Help" and you can continue to play.')
       UIWidget

@@ -21,6 +21,7 @@ function init()
     })
 
     unjustifiedPointsWindow = g_ui.loadUI('unjustifiedpoints')
+    unjustifiedPointsWindow:setTranslatedCaption('Unjustified Points', 'Unjustified Kills')
     unjustifiedPointsWindow:disableResize()
     unjustifiedPointsWindow:setup()
 

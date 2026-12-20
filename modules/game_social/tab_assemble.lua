@@ -39,7 +39,7 @@ local function filterActivities(keepPosition)
 end
 
 local function renderActivity(row, entry)
-    row.kind:setText(ActivityNames[entry.type] .. ':')
+    row.kind:setText(tr(ActivityNames[entry.type]) .. ':')
     row.name:setText(entry.name)
     local isSelected = selected and selected.type == entry.type and selected.id == entry.id or false
     row:setChecked(isSelected)
@@ -464,7 +464,7 @@ local function createSettings(panel)
     for i, kind in ipairs({ ActivityType.Boss, ActivityType.Hunt, ActivityType.Quest, ActivityType.Other }) do
         local check = create('SocialCheck', box, positions[i][1], positions[i][2], 70)
         table.insert(ui.choiceWidgets, check)
-        check:setText(ActivityNames[kind])
+        check:setText(tr(ActivityNames[kind]))
         check:setChecked(true)
         types[kind] = true
         check.onCheckChange = function(_, checked)

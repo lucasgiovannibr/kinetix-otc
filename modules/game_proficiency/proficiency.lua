@@ -943,7 +943,7 @@ function requestOpenWindow(redirectItem)
     show()
 
     if WeaponProficiency.optionFilter and category then
-        WeaponProficiency.optionFilter:setCurrentOption(category, true)
+        WeaponProficiency.optionFilter:setCurrentOptionByData(category, true)
         WeaponProficiency:refreshItemList()
     end
 
@@ -1120,13 +1120,13 @@ function createWindow()
     -- Setup category dropdown options
     if WeaponProficiency.optionFilter then
         WeaponProficiency.optionFilter:clearOptions()
-        WeaponProficiency.optionFilter:addOption("Weapons: All")
-        WeaponProficiency.optionFilter:addOption("Weapons: Swords")
-        WeaponProficiency.optionFilter:addOption("Weapons: Axes")
-        WeaponProficiency.optionFilter:addOption("Weapons: Clubs")
-        WeaponProficiency.optionFilter:addOption("Weapons: Distance")
-        WeaponProficiency.optionFilter:addOption("Weapons: Wands")
-        WeaponProficiency.optionFilter:addOption("Weapons: Fist")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: All"), "Weapons: All")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: Swords"), "Weapons: Swords")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: Axes"), "Weapons: Axes")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: Clubs"), "Weapons: Clubs")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: Distance"), "Weapons: Distance")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: Wands"), "Weapons: Wands")
+        WeaponProficiency.optionFilter:addOption(tr("Weapons: Fist"), "Weapons: Fist")
         WeaponProficiency.optionFilter.onOptionChange = function(widget, option)
             WeaponProficiency:refreshItemList()
         end
@@ -1448,8 +1448,8 @@ function WeaponProficiency:refreshItemList(keepScroll)
     local currentCategory = MarketCategory.WeaponsAll
 
     if categoryDropdown then
-        local selectedText = categoryDropdown:getText()
-        currentCategory = WeaponStringToCategory[selectedText] or MarketCategory.WeaponsAll
+        local option = categoryDropdown:getCurrentOption()
+        currentCategory = WeaponStringToCategory[option and option.data] or MarketCategory.WeaponsAll
     end
 
     -- Sort items by experience (highest first)

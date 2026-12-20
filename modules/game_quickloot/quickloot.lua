@@ -36,11 +36,23 @@ function quickLootController:onInit()
         callback = function() g_game.sendQuickLoot(2) end,
       }
     })
+    Keybind.new("Dialogs", "Manage Containers", "", "")
+    Keybind.bind("Dialogs", "Manage Containers", {
+      {
+        type = KEY_DOWN,
+        callback = function()
+            if g_game.isOnline() then
+                QuickLoot.toggle()
+            end
+        end,
+      }
+    })
 
 end
 
 function quickLootController:onTerminate()
     Keybind.delete("Loot", "Quick Loot Nearby Corpses")
+    Keybind.delete("Dialogs", "Manage Containers")
     if QuickLoot.closeClearConfirm then
         QuickLoot.closeClearConfirm()
     end

@@ -178,7 +178,7 @@ local function loadActivities()
         table.sort(lists[kind], function(a, b)
             return a.name:lower() < b.name:lower()
         end)
-        table.insert(lists[kind], 1, { type = kind, id = 0, name = '-- unspecified --' })
+        table.insert(lists[kind], 1, { type = kind, id = 0, name = tr('-- unspecified --') })
         for _, entry in ipairs(lists[kind]) do
             table.insert(all, entry)
             byKey[kind .. ':' .. entry.id] = entry
@@ -196,7 +196,7 @@ end
 
 function activityName(kind, id)
     local entry = getActivities().byKey[kind .. ':' .. id]
-    local prefix = ActivityNames[kind] or 'Other'
+    local prefix = tr(ActivityNames[kind] or 'Other')
     return prefix, entry and entry.name or ('#' .. id)
 end
 
@@ -205,17 +205,19 @@ local function badge(id, name, description)
 end
 
 local function ageBadge(id, name, years)
-    return badge(id, name, string.format('The account is older than %d year%s.', years, years == 1 and '' or 's'))
+    return badge(id, name, years == 1 and tr('The account is older than 1 year.') or
+        tr('The account is older than %d years.', years))
 end
 
 local function graded(first, name, text, amounts)
     local list = {}
     for grade, amount in ipairs(amounts) do
-        table.insert(list, badge(first + grade - 1, string.format('%s (Grade %d)', name, grade), string.format(text, amount)))
+        table.insert(list, badge(first + grade - 1, tr('%s (Grade %d)', name, grade), tr(text, amount)))
     end
     return list
 end
 
+-- built while the screen loads, so already in the language of the client; the names of the badges stay in English
 -- ids are the server's and the position in friend-badge-icons.png
 AccountBadges = {
     ageBadge(5, 'Exalted Hero', 20),
@@ -228,11 +230,11 @@ table.insertall(AccountBadges, graded(6, 'Tibia Loyalist', 'The account has over
 table.insertall(AccountBadges, graded(9, 'Global Player', 'All character levels add up to %d or more.', { 500, 1000, 2000 }))
 table.insertall(AccountBadges, graded(12, 'Master Class', 'All vocations have reached level %d.', { 100, 250, 500 }))
 table.insertall(AccountBadges, {
-    badge(15, 'Freshman of the Tournament', 'Participated in 1 Tournament.'),
-    badge(16, 'Regular of the Tournament', 'Participated in 5 Tournaments.'),
-    badge(17, 'Hero of the Tournament', 'Participated in 10 Tournaments.'),
-    badge(18, 'Tournament Competitor', 'Earned at least 1000 Tournament points.'),
-    badge(19, 'Tournament Challenger', 'Earned at least 2500 Tournament points.'),
-    badge(20, 'Tournament Master', 'Earned at least 5000 Tournament points.'),
-    badge(21, 'Tournament Champion', 'Earned at least 10000 Tournament points.'),
+    badge(15, 'Freshman of the Tournament', tr('Participated in 1 Tournament.')),
+    badge(16, 'Regular of the Tournament', tr('Participated in 5 Tournaments.')),
+    badge(17, 'Hero of the Tournament', tr('Participated in 10 Tournaments.')),
+    badge(18, 'Tournament Competitor', tr('Earned at least 1000 Tournament points.')),
+    badge(19, 'Tournament Challenger', tr('Earned at least 2500 Tournament points.')),
+    badge(20, 'Tournament Master', tr('Earned at least 5000 Tournament points.')),
+    badge(21, 'Tournament Champion', tr('Earned at least 10000 Tournament points.')),
 })

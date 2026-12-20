@@ -296,7 +296,7 @@ local function charmDescription(id, tier)
     local info = charms[id]
     local value = info.chance and info.chance[math.max(1, tier)]
     if tierDescriptions[id] and value then
-        return string.format(tierDescriptions[id], value)
+        return tr(tierDescriptions[id], value)
     end
     return info.description
 end
@@ -421,11 +421,11 @@ local function selectModernCharm(card)
     local cost = entry.points[tier + 1]
     local balance = player:getResourceBalance(major and ResourceTypes.CHARM or ResourceTypes.MINOR_CHARM)
     if not cost then
-        info.UpgradeButton:setText("Fully Unlocked")
+        info.UpgradeButton:setText(tr("Fully Unlocked"))
     elseif tier == 0 then
-        info.UpgradeButton:setText("Unlock")
+        info.UpgradeButton:setText(tr("Unlock"))
     else
-        info.UpgradeButton:setText(string.format("Upgrade to %s%%", entry.chance[tier + 1]))
+        info.UpgradeButton:setText(tr("Upgrade to %s%%", entry.chance[tier + 1]))
     end
     info.UpgradeButton:setEnabled(cost ~= nil and cost <= balance)
     info.PointsPrice:setIconId(major and "MonsterBonusPoints" or "MinorCharmEchoes")
@@ -497,7 +497,7 @@ local function loadModernCharms(charmsData, formattedData)
 
     modern.slots = charmsData.availableCharmSlots or 0
     local panel = UI.anotherPanel
-    panel.AssignLabel:setText(string.format("You can assign\n%d more Charms", modern.slots))
+    panel.AssignLabel:setText(tr("You can assign\n%d more Charms", modern.slots))
     local canReset = charmsData.resetAllCharmsCost <= player:getTotalMoney()
     showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, canReset)
     panel.resetAllButton:setEnabled(canReset)
@@ -592,9 +592,9 @@ function Cyclopedia.upgradeCharm()
     end
     local locked = (data.tier or 0) == 0
     confirmCharmAction(tr("Confirm Unlocking of Charm"),
-        string.format("Do you want to %s the Charm %s? This will cost you %s %s.", locked and "unlock" or "upgrade",
-            entry.name, comma_value(cost),
-            entry.category == charmCategory_t.CHARM_MAJOR and "Charm Points" or "Minor Charm Echoes"), function()
+        tr(locked and "Do you want to unlock the Charm %s? This will cost you %s %s." or
+            "Do you want to upgrade the Charm %s? This will cost you %s %s.", entry.name, comma_value(cost),
+            tr(entry.category == charmCategory_t.CHARM_MAJOR and "Charm Points" or "Minor Charm Echoes")), function()
             Cyclopedia.Charms.redirect = data.id
             g_game.BuyCharmRune(0, data.id, 0)
         end)
@@ -607,7 +607,7 @@ function Cyclopedia.assignCharm()
         return
     end
     confirmCharmAction(tr("Confirm Selected Charm"),
-        string.format("Do you want to use the Charm %s for this creature?", charms[data.id].name), function()
+        tr("Do you want to use the Charm %s for this creature?", charms[data.id].name), function()
             Cyclopedia.Charms.redirect = data.id
             g_game.BuyCharmRune(1, data.id, raceId)
         end)
@@ -769,15 +769,15 @@ function Cyclopedia.clearCharm()
     end
 
     if not confirmWindow then
-        confirmWindow = displayGeneralBox("Confirm Charm Removal",
-            string.format("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
+        confirmWindow = displayGeneralBox(tr("Confirm Charm Removal"),
+            tr("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
                 charm.name, comma_value(data.removeRuneCost)), {
                 {
-                    text = "Yes",
+                    text = tr("Yes"),
                     callback = yesCallback
                 },
                 {
-                    text = "No",
+                    text = tr("No"),
                     callback = noCallback
                 },
                 anchor = AnchorHorizontalCenter
@@ -795,8 +795,8 @@ function Cyclopedia.resetAllCharms()
         return
     end
 
-    local title = "Confirm Reset of Charms"
-    local text = string.format("Do you want to reset all Charms? This will cost you %s gold?",
+    local title = tr("Confirm Reset of Charms")
+    local text = tr("Do you want to reset all Charms? This will cost you %s gold?",
         comma_value(UI.resetAllCharmsCost))
 
     local yesCallback = function()

@@ -457,7 +457,7 @@ function HuntingAnalyser:updateWindow(ignoreVisible)
 
 	-- kill
 	if table.empty(HuntingAnalyser.killedMonsters) then
-		contentsPanel.killedMonsters.monster:setText('None')
+		contentsPanel.killedMonsters.monster:setText(tr('None'))
 		contentsPanel.killedMonsters.monster:setHeight(20)
 		contentsPanel.killedMonsters:setHeight(20)
 	else
@@ -478,7 +478,7 @@ function HuntingAnalyser:updateWindow(ignoreVisible)
 
 	-- looted
 	if table.empty(HuntingAnalyser.lootedItemsName) then
-		contentsPanel.lootedItems.loot:setText('None')
+		contentsPanel.lootedItems.loot:setText(tr('None'))
 		contentsPanel.lootedItems.loot:setHeight(20)
 		contentsPanel.lootedItems:setHeight(20)
 	else

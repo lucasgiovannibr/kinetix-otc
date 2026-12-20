@@ -166,6 +166,7 @@ function skillController:onInit()
                                                                    '/images/options/button_skills', toggle, false, 1)
     skillsButton:setOn(true)
     skillsWindow = g_ui.loadUI('skills')
+    skillsWindow:setTranslatedCaption('Skills')
     skillsWindow:setContentMinimumHeight(80)
 
     Keybind.new("Windows", "Show/hide skills windows", "Alt+S", "")
@@ -500,7 +501,7 @@ function resetExperienceCounter()
         player.lastExps = nil
         player.expSpeed = 0
         onExperienceChange(player, player:getExperience())
-        modules.game_textmessage.displayGameMessage('Experience counter has been reset.')
+        modules.game_textmessage.displayGameMessage(tr('Experience counter has been reset.'))
     end
 end
 

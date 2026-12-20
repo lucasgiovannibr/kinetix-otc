@@ -495,6 +495,15 @@ function refreshHelpPage()
     end
 end
 
+-- controller.activateLensehelp: the window leaves the screen, so that the lens can reach what is behind it
+function startClientHelp()
+    if not g_game.isOnline() or not modules.game_lenshelp then
+        return
+    end
+    hide()
+    modules.game_lenshelp.startLensHelp()
+end
+
 function showCompendium()
     if modules.game_compendium and modules.game_compendium.show then
         modules.game_compendium.show()

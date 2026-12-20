@@ -327,7 +327,7 @@ local function addDescriptionLine(container, lineText, style)
             iconWidget:setImageSource(STORE_ICON_PATH)
             iconWidget:setImageClip(info.clip)
         end
-        local tagText = (cap and info.text:format(cap)) or info.text
+        local tagText = (cap and tr(info.text, cap)) or (info.text ~= '' and tr(info.text) or '')
         local rest = lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$")
         lineText = ICON_INDENT .. (tagText ~= "" and (tagText .. " " .. rest) or rest)
     end
@@ -964,7 +964,7 @@ local function showSearchEntry()
     widget:setId(SEARCH_ID)
     widget.open = SEARCH_ID
     widget.Button:setIcon("/game_store/images/icon-store-search-result")
-    widget.Button:setText("Search Results")
+    widget.Button:setText(tr("Search Results"))
     setSelected(widget.Button, true)
     controllerShop.ui.openedCategory = widget
 end
@@ -998,7 +998,7 @@ local function createSubWidget(parent, subId, subButton)
     if subButton.icon then
         setImagenHttp(subWidget.Button, subButton.icon, true)
     end
-    subWidget.Button:setText(subButton.text)
+    subWidget.Button:setText(tr(subButton.text))
     subWidget.open = subButton.open
 
     subWidget:addAnchor(AnchorLeft, "parent", AnchorLeft)
@@ -1093,7 +1093,7 @@ function controllerShop:onInit()
 
     local combos = controllerShop.ui.panelItem.comboBoxContainer
     for _, name in ipairs({ 'Most Popular First', 'Alphabetically', 'Newest First' }) do
-        combos.MostPopularFirst:addOption(name)
+        combos.MostPopularFirst:addOption(tr(name), name)
     end
     combos.MostPopularFirst.onOptionChange = function()
         renderProductList()
@@ -1284,6 +1284,11 @@ local currentPage = { kind = "home" }
 local lastSearchText = ""
 local reselectProduct = nil -- name of the product to focus when that page arrives
 
+-- the Store writes "The Wisdom of Solitude" where the blessings window has "Wisdom of Solitude"
+local function sameProductName(a, b)
+    return a:lower():gsub('^the ', '') == b:lower():gsub('^the ', '')
+end
+
 -- asking the page again also refreshes its buttons (an XP Boost cannot be bought twice in a row)
 local function reloadCurrentPage()
     if currentPage.kind == "category" then
@@ -1350,14 +1355,14 @@ local currentProducts = {}
 local function sortedProducts()
     local products = {}
     local group = controllerShop.ui.panelItem.comboBoxContainer.showAll:getCurrentOption()
-    group = group and group.text
+    group = group and (group.data or group.text)
     for index, product in ipairs(currentProducts) do
         if group == nil or group == 'Show All' or product.collectionName == group then
             products[#products + 1] = { product = product, index = index }
         end
     end
     local option = controllerShop.ui.panelItem.comboBoxContainer.MostPopularFirst:getCurrentOption()
-    local order = option and option.text or 'Most Popular First'
+    local order = option and option.data or 'Most Popular First'
     if order == 'Alphabetically' then
         table.sort(products, function(a, b)
             return a.product.name:lower() < b.product.name:lower()
@@ -1420,7 +1425,7 @@ function onParseStoreCreateProducts(storeProducts)
     openingShortcut = false
     local comboBox = controllerShop.ui.panelItem.comboBoxContainer.showAll
     comboBox:clearOptions()
-    comboBox:addOption("Show All")
+    comboBox:addOption(tr("Show All"), "Show All")
     local filters = storeProducts.menuFilter or {}
     for _, filter in ipairs(filters) do
         comboBox:addOption(filter)
@@ -1447,7 +1452,7 @@ function onParseStoreCreateProducts(storeProducts)
         reselectProduct = nil
         if boughtName then
             for _, child in ipairs(listProduct:getChildren()) do
-                if child.product.name == boughtName then
+                if sameProductName(child.product.name, boughtName) then
                     listProduct:focusChild(child)
                     listProduct:ensureChildVisible(child)
                     return
@@ -1638,7 +1643,7 @@ function onParseStoreGetCategories(buttons)
             setImagenHttp(widget.Button, "13/" .. category.icons[1], true)
         end
 
-        widget.Button:setText(category.name)
+        widget.Button:setText(tr(category.name))
         widget.open = category.name
 
         if #category.subCategories > 0 then
@@ -1752,8 +1757,17 @@ function openShortcut(request)
         return
     end
     openingShortcut = true
+    reselectProduct = nil
     show()
     request()
+end
+
+-- opens a category; with a product name, that product comes chosen when the page arrives
+function openCategory(category, productName)
+    openShortcut(function()
+        reselectProduct = productName
+        g_game.requestStoreOffers(category, "", 0, 1)
+    end)
 end
 
 function show()
@@ -2138,8 +2152,8 @@ function chooseOffert(self, focusedChild)
                         GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
                     local closeWindow = function() destroyWindow(processingWindow) end
                     processingWindow = displayGeneralBox(
-                        'Processing purchase.',
-                        'Your purchase is being processed',
+                        tr('Processing purchase.'),
+                        tr('Your purchase is being processed'),
                         {
                           { text = tr('ok'),  callback = closeWindow },
                           anchor = 50

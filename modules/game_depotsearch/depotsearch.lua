@@ -238,7 +238,7 @@ local function readFilters()
         lockerOnly = widgetOf('lockerOnly'):isChecked()
     }
 
-    local trader = widgetOf('traderCombo'):getCurrentOption().text
+    local trader = widgetOf('traderCombo'):getCurrentOption().data
     if trader ~= ALL_TRADERS then
         filters.trader = trader
     end
@@ -815,7 +815,7 @@ local function setupCategories()
 
     for _, option in ipairs(options) do
         local label = g_ui.createWidget('DepotSearchCategory', list)
-        label:setText(option.name)
+        label:setText(tr(option.name))
         -- row colours and the chosen one come from DepotSearchCategory < TibiaListRow ($alternate, $checked)
         label.onClick = function(self)
             clearCategory()
@@ -832,7 +832,7 @@ end
 
 local function setupFilters()
     local traderCombo = widgetOf('traderCombo')
-    traderCombo:addOption(ALL_TRADERS)
+    traderCombo:addOption(tr(ALL_TRADERS), ALL_TRADERS)
     local traders, seen = {}, {}
     for _, entry in ipairs(catalogue) do
         for trader in pairs(entry.traders) do
@@ -844,16 +844,16 @@ local function setupFilters()
     end
     table.sort(traders)
     for _, trader in ipairs(traders) do
-        traderCombo:addOption(trader)
+        traderCombo:addOption(trader, trader)
     end
 
     local classCombo = widgetOf('classCombo')
     for _, text in ipairs({ 'All', 'None', 'Class 1', 'Class 2', 'Class 3', 'Class 4' }) do
-        classCombo:addOption(text)
+        classCombo:addOption(tr(text))
     end
     local tierCombo = widgetOf('tierCombo')
     for tier = 0, 10 do
-        tierCombo:addOption('Tier ' .. tier)
+        tierCombo:addOption(tr('Tier %d', tier))
     end
 
     for _, combo in ipairs({ traderCombo, classCombo, tierCombo }) do
@@ -893,6 +893,7 @@ end
 
 local function createWindow()
     window = g_ui.createWidget('DepotSearchWindow')
+    window:setTranslatedCaption('Search Locker')
 
     for _, id in ipairs({ 'toggleFilterButton', 'contextMenuButton', 'newWindowButton', 'lockButton' }) do
         local button = window:recursiveGetChildById(id)

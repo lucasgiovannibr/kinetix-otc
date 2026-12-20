@@ -305,7 +305,7 @@ function fillReportList(list, entries, selected, onSelect)
     rows:destroyChildren()
     for i, entry in ipairs(entries) do
         local row = g_ui.createWidget('ReportRow', rows)
-        row:setText(entry.text)
+        row:setText(tr(entry.text))
         row:setChecked(entry.value == selected)
         row.onClick = function()
             for _, other in ipairs(rows:getChildren()) do
@@ -394,9 +394,9 @@ local function showStep(step)
         updateDetails()
     else
         text = tr('Please verify your %s report. If everything is correct, click on "Send" to forward the report ' ..
-            'to customer support.', TITLES[report.type].summary)
+            'to customer support.', tr(TITLES[report.type].summary))
         widget('name'):setText(report.name)
-        widget('reason'):setText(REASONS[report.type][report.reason][1])
+        widget('reason'):setText(tr(REASONS[report.type][report.reason][1]))
         setReadOnlyText('statementView', report.statement or '')
         setReadOnlyText('translationView', report.translation)
         setReadOnlyText('commentView', report.comment)

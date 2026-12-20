@@ -53,6 +53,10 @@ local function isPremium()
     return player ~= nil and player:isPremium()
 end
 
+local function openPremiumStore()
+    modules.game_store.openCategory('Premium Time')
+end
+
 local function getItemName(itemId)
     local thingType = g_things.getThingType(itemId, ThingCategoryItem)
     local name = thingType and thingType.getName and thingType:getName() or ''
@@ -228,7 +232,7 @@ local function layoutPickPanel()
     child(panel, 'pickItem'):setMarginTop(buttonTop)
 
     local premium = isPremium()
-    child(panel, 'imbueScroll'):setEnabled(premium)
+    child(panel, 'imbueScroll'):setChecked(not premium)
 
     slots:destroyChildren()
     slots:setVisible(state.mode == 'item')
@@ -337,9 +341,13 @@ local function layoutTierButtons(panel)
             crown:setVisible(tier.premium)
             crown:setImageSource(IMAGES .. (premium and 'imbuing-icon-premium' or 'imbuing-icon-nopremium'))
 
-            button:setEnabled(not tier.premium or premium)
+            local locked = tier.premium and not premium
+            button:setChecked(locked) -- blue
             button:setOn(index == state.selectedTier)
             button.onClick = function()
+                if locked then
+                    return openPremiumStore()
+                end
                 state.selectedTier = index
                 state.selectedId = nil
                 refresh()
@@ -580,6 +588,9 @@ local function ensureWindow()
     child(pickPanel, 'pickItem').onClick = startPicking
     child(child(pickPanel, 'imbueScroll'), 'icon'):setItemId(BLANK_SCROLL_ID)
     child(pickPanel, 'imbueScroll').onClick = function()
+        if not isPremium() then
+            return openPremiumStore()
+        end
         g_game.selectImbuementScroll()
     end
 end

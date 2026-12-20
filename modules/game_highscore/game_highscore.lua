@@ -45,7 +45,7 @@ local function getLastUpdateText(t1, t2)
         amount, unit = seconds / 60, "minute"
     end
     amount = math.floor(amount)
-    return string.format("Last Update: %d %s%s ago", amount, unit, amount == 1 and "" or "s")
+    return tr("Last Update: %d " .. unit .. (amount == 1 and "" or "s") .. " ago", amount)
 end
 
 local function getCategory(arg)
@@ -303,8 +303,13 @@ function onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye
     uiFilters.PanelWorld.isFilled = true
 
     local vocationId = selectedVocation ~= nil and normalizeVocationId(selectedVocation) or nil
-    fillCombo(uiFilters.vocationBox, vocationList, vocationId, allLabel or "All Vocations", ALL_VOCATIONS)
-    fillCombo(uiFilters.categoryBox, categories, tonumber(selectedCategory))
+    fillCombo(uiFilters.vocationBox, vocationList, vocationId, tr(allLabel or "All Vocations"), ALL_VOCATIONS)
+    -- the names come from the server in English; the requests go by id
+    local categoryEntries = {}
+    for _, entry in ipairs(categories or {}) do
+        table.insert(categoryEntries, { entry[1], tr(entry[2]) })
+    end
+    fillCombo(uiFilters.categoryBox, categoryEntries, tonumber(selectedCategory))
 
     -- ASSUMED(15.40): the s8 after the world types is the selected BattlEye type (indexOfSelectedBattlEyeType);
     -- the 0xB1 carries no BattlEye list and the id of each name is unknown, so only the default option is shown
@@ -436,7 +441,7 @@ function createHighscores(list)
         applyRowColumns(row)
         setCell(row.rank, entry[1])
         setCell(row.name, entry[2])
-        setCell(row.voc, entry[4] == 0 and "None" or getVocation(entry[4]))
+        setCell(row.voc, entry[4] == 0 and tr("None") or tr(getVocation(entry[4])))
         setCell(row.world, entry[5])
         setCell(row.level, entry[6])
         if showLoyaltyTitle then

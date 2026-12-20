@@ -766,7 +766,7 @@ local function showQuestTracker()
         contextMenuButton.onClick = function(widget, mousePos)
             local menu = g_ui.createWidget('PopupMenu')
             menu:setGameMenu(true)
-            menu:addOption('Remove all quests', function()
+            menu:addOption(tr('Remove all quests'), function()
                 if settings[namePlayer] then
                     -- Store the mission IDs that are being removed for checkbox updates
                     local removedMissionIds = {}
@@ -805,7 +805,7 @@ local function showQuestTracker()
                     trackerMiniWindow.contentsPanel.list:getLayout():update()
                 end
             end)
-            menu:addOption('Remove completed quests', function()
+            menu:addOption(tr('Remove completed quests'), function()
                 if not settings[namePlayer] then
                     return
                 end
@@ -854,12 +854,12 @@ local function showQuestTracker()
                 sendQuestTracker(settings[namePlayer])
             end)
             menu:addSeparator()
-            menu:addCheckBox('Automatically track new quests', settings.autoTrackNewQuests or false, function(widget, checked)
+            menu:addCheckBox(tr('Automatically track new quests'), settings.autoTrackNewQuests or false, function(widget, checked)
                 settings.autoTrackNewQuests = checked
                 save()
                 sendQuestTracker(settings[namePlayer] or {})
             end)
-            menu:addCheckBox('Automatically untrack completed quests', settings.autoUntrackCompleted or false, function(widget, checked)
+            menu:addCheckBox(tr('Automatically untrack completed quests'), settings.autoUntrackCompleted or false, function(widget, checked)
                 settings.autoUntrackCompleted = checked
                 save()
                 sendQuestTracker(settings[namePlayer] or {})

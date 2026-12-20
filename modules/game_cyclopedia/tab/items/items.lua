@@ -769,7 +769,7 @@ function showItems()
         local ItemCat = g_ui.createWidget("ItemCategory", UI.CategoryFrame.List)
 
         ItemCat:setId(data.id)
-        ItemCat:setText(data.name)
+        ItemCat:setText(tr(data.name))
         ItemCat:setFocusable(true)
         ItemCat:setPhantom(false)
 
@@ -1001,9 +1001,9 @@ function Cyclopedia.internalCreateItem(data)
         widget:setChecked(true)
        
         if modules.game_quickloot.QuickLoot.data.filter == 2 then
-            UI.InfoBase.quickLootCheck:setText("Loot when Quick Looting")
+            UI.InfoBase.quickLootCheck:setText(tr("Loot when Quick Looting"))
         else
-            UI.InfoBase.quickLootCheck:setText('Skip when Quick Looting')
+            UI.InfoBase.quickLootCheck:setText(tr('Skip when Quick Looting'))
         end
         UI.InfoBase.quickLootCheck.onCheckChange = function(self, checked)
             if checked then
@@ -1159,11 +1159,11 @@ function Cyclopedia.selectItemCategory(id)
 
     if Cyclopedia.hasClassificationFilter(id) then
         UI.ItemFilter:clearOptions()
-        UI.ItemFilter:addOption("All", 0, true)
-        UI.ItemFilter:addOption("None", -1, true)
+        UI.ItemFilter:addOption(tr("All"), 0, true)
+        UI.ItemFilter:addOption(tr("None"), -1, true)
 
         for class = 1, 4 do
-            UI.ItemFilter:addOption("Class " .. class, class, true)
+            UI.ItemFilter:addOption(tr("Class %d", class), class, true)
         end
 
         UI.ItemFilter:enable()
@@ -1247,7 +1247,7 @@ function Cyclopedia.loadItemDetail(data)
 
     local function addRow(key, value)
         local row = g_ui.createWidget("ItemsDetailRow", UI.InfoBase.DetailsBase.List)
-        row.key:setText(key .. ":")
+        row.key:setText(tr(key) .. ":")
         row.value:setText(value)
         local height = math.max(15, row.value:getTextSize().height)
         row.value:setHeight(height)

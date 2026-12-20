@@ -355,6 +355,41 @@ function WheelOfDestiny.onMouseRelease(self, mousePosition, mouseButton)
   return true
 end
 
+-- The Information panel serves the slice and the large perk under the mouse: titles and heights of each one
+local function layoutHoverPanel(largePerk)
+  local content = wheelOfDestinyWindow.info.tabContent.information.tabContent
+  content.dedicationTitle2:setText(tr(largePerk and "Revelation Perk" or "Dedication Perk"))
+  content.convictionTitle2:setText(tr("Conviction Perk"))
+  content.convictionTitle2:setTextAlign(largePerk and AlignLeft or AlignCenter)
+  content.dedication2:setHeight(26)
+  content.conviction2:setVisible(not largePerk)
+  content.hint:setVisible(not largePerk)
+  return content
+end
+
+-- SkillWheelLargePerkInformation.qml with hoverMode: progress, title, name and text, and the stage
+function WheelOfDestiny.onLargePerkHover(domain, hovered)
+  if not hovered then
+    if WheelOfDestiny.hoveredPerk == domain then
+      WheelOfDestiny.hoveredPerk = nil
+      showInformationIdle(true)
+    end
+    return
+  end
+  WheelOfDestiny.hoveredPerk = domain
+  WheelOfDestiny.mouseIndex = 0
+  wheelPanel.focusSelectedWheel:setVisible(false)
+  showInformationIdle(false)
+
+  local content = layoutHoverPanel(true)
+  local points, maximum, stage = WheelOfDestiny.getLargePerkProgress(domain)
+  WheelOfDestiny.setHoverProgress(points, maximum)
+  content.dedication2:setText(wheelText((getPassiveInfo(domain))))
+  content.dedication2:setHeight(content.dedication2:getTextSize().height)
+  content.dedication2:setOn(points >= 250)
+  content.convictionTitle2:setText(tr(stage))
+end
+
 function WheelOfDestiny.onMouseMove(widget, position, offset)
   local index = WheelOfDestiny.getSliceIndex(position)
   if index == 0 then
@@ -378,7 +413,9 @@ function WheelOfDestiny.onMouseMove(widget, position, offset)
   end
 
   WheelOfDestiny.mouseIndex = index
+  WheelOfDestiny.hoveredPerk = nil
   showInformationIdle(false)
+  layoutHoverPanel(false)
 
   WheelOfDestiny.setHoverProgress(pointInvested, bonus.maxPoints)
 
@@ -1633,9 +1670,13 @@ function WheelOfDestiny.create(playerId, canView, changeState, vocationId, point
   wheelOfDestinyWindow.selection.points:setText("[7]" ..  totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
 
   wheelPanel:recursiveGetChildById("perkIconTopLeft").onClick = function() WheelOfDestiny.onWheelPassiveClick(1) end
+  wheelPanel:recursiveGetChildById("perkIconTopLeft").onHoverChange = function(_, hovered) WheelOfDestiny.onLargePerkHover(1, hovered) end
   wheelPanel:recursiveGetChildById("perkIconTopRight").onClick = function() WheelOfDestiny.onWheelPassiveClick(2) end
+  wheelPanel:recursiveGetChildById("perkIconTopRight").onHoverChange = function(_, hovered) WheelOfDestiny.onLargePerkHover(2, hovered) end
   wheelPanel:recursiveGetChildById("perkIconBottomLeft").onClick = function() WheelOfDestiny.onWheelPassiveClick(3) end
+  wheelPanel:recursiveGetChildById("perkIconBottomLeft").onHoverChange = function(_, hovered) WheelOfDestiny.onLargePerkHover(3, hovered) end
   wheelPanel:recursiveGetChildById("perkIconBottomRight").onClick = function() WheelOfDestiny.onWheelPassiveClick(4) end
+  wheelPanel:recursiveGetChildById("perkIconBottomRight").onHoverChange = function(_, hovered) WheelOfDestiny.onLargePerkHover(4, hovered) end
 
 	WheelOfDestiny.onCreate(vocationId)
 end
@@ -1723,6 +1764,14 @@ function WheelOfDestiny.configurePassives()
   WheelOfDestiny.configureRevelationPerks()
 end
 
+-- points of a domain, points of its next stage and the name of the stage
+function WheelOfDestiny.getLargePerkProgress(domain)
+  local points = math.max(0, WheelOfDestiny.passivePoints[domain] + (WheelOfDestiny.extraPassivePoints[domain] or 0))
+  local nextStage = points >= 500 and 1000 or points >= 250 and 500 or 250
+  local stage = points >= 1000 and "Stage 3" or points >= 500 and "Stage 2" or points >= 250 and "Stage 1" or "Locked"
+  return points, nextStage, stage
+end
+
 function WheelOfDestiny.onWheelPassiveClick(domain)
   if not wheelWindow:recursiveGetChildById('tabContent'):isVisible() then
     wheelWindow:recursiveGetChildById('tabContent'):setVisible(true)
@@ -1740,23 +1789,7 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
     wheelOfDestinyWindow.selection.tabContent.information1:getWidth())
   wheelOfDestinyWindow.selection.tabContent.information:setTooltip(tr("To unlock a Revelation Perk, you need to distribute promotion \npoints in the corresponding domain.\nTo unlock stage 1 of a Revelation Perk, you need 250 promotion \npoints. Stage 2 requires 500 promotion points. As soon as you have \ndistributed 1000 promotion points, stage 3 is unlocked.\nRevelation Mastery, which can be found on some gems, provides \nadditional points to unlock Revelation Perks.\n\nUnlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20"))
 
-  local passive = WheelOfDestiny.passivePoints[domain]
-  local maximum = 250
-  
-  local extraPoints = WheelOfDestiny.extraPassivePoints[domain] or 0
-  passive = passive + extraPoints
-
-  if passive >= 1000 then
-    maximum = 1000
-  elseif passive >= 500 then
-    maximum = 1000
-  elseif passive >= 250 then
-    maximum = 500
-  end
-
-  if passive < 0 then
-    passive = 0
-  end
+  local passive, maximum, stage = WheelOfDestiny.getLargePerkProgress(domain)
 
   WheelOfDestiny.setSliceProgress(passive, maximum)
   wheelPanel.borderSelectedWheel:setVisible(false)
@@ -1773,7 +1806,6 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
   perkText:setOn(passive >= 250)
   setPerkTooltip(wheelOfDestinyWindow.selection.tabContent.information1, m2)
 
-  local stage = passive >= 1000 and "Stage 3" or passive >= 500 and "Stage 2" or passive >= 250 and "Stage 1" or "Locked"
   wheelOfDestinyWindow.selection.tabContent.conviction:setText(tr(stage))
   wheelOfDestinyWindow.selection.tabContent.conviction:setTooltip("")
   wheelOfDestinyWindow.selection.tabContent.conviction:parseColoreDisplayToolTip(nil)

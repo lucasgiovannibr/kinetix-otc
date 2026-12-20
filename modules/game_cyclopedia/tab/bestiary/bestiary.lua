@@ -465,8 +465,8 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
 
     local info = UI.ListBase.CreatureInfo
     local reasons = {
-        CharmMajor = data.currentLevel >= 4 and "No Major Charms usable" or "Bestiary Stage 3 needed",
-        CharmMinor = "No Minor Charms usable"
+        CharmMajor = tr(data.currentLevel >= 4 and "No Major Charms usable" or "Bestiary Stage 3 needed"),
+        CharmMinor = tr("No Minor Charms usable")
     }
     local slotNames = { CharmMajor = "Major Charm Slot", CharmMinor = "Minor Charm Slot" }
     local assigned = Cyclopedia.getAssignedCharms(data.id)
@@ -617,8 +617,8 @@ function Cyclopedia.CreateBestiaryCategoryItem(Data)
     widget:setText(#Data.name > 15 and Data.name:sub(1, 14) .. "..." or Data.name)
     widget.ClassIcon:setImageSource("/game_cyclopedia/images/bestiary/creatures/" .. Data.name:lower():gsub(" ", "_"))
     widget.Category = Data.name
-    widget.TotalValue:setText(string.format("Total: %d", Data.amount))
-    widget.KnownValue:setText(string.format("Known: %d", Data.know))
+    widget.TotalValue:setText(tr("Total: %d", Data.amount))
+    widget.KnownValue:setText(tr("Known: %d", Data.know))
 
     function widget.ClassBase:onClick()
         UI.BackPageButton:setEnabled(true)

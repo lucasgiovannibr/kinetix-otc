@@ -199,17 +199,20 @@ end
 local function blessingName(flag)
     for _, blessing in ipairs(BLESSINGS_LIST) do
         if blessing.flag == flag then
-            return blessing.name
+            return tr(blessing.name)
         end
     end
     return ""
 end
 
-local function openStoreBlessings()
-    -- official requestOpenStoreWithBlessingOffer: here the Store opens on the Blessings category
-    modules.game_store.openShortcut(function()
-        g_game.requestStoreOffers("Blessings", "", 0, 1)
-    end)
+local function openStoreBlessings(flag)
+    -- official requestOpenStoreWithBlessingOffer: the Blessings category with the offer of that blessing chosen
+    for _, blessing in ipairs(BLESSINGS_LIST) do
+        if blessing.flag == flag then
+            return modules.game_store.openCategory("Blessings", blessing.name)
+        end
+    end
+    modules.game_store.openCategory("Blessings")
 end
 
 local function fillEntries(blesses)
@@ -230,7 +233,7 @@ local function fillEntries(blesses)
             widget.count:setText(string.format(TEXTS.chargesValue, charges, entry.store))
             widget.count:setTooltip(tr(TEXTS.chargesTooltip, charges, entry.store))
         end
-        widget.store.onClick = openStoreBlessings
+        widget.store.onClick = function() openStoreBlessings(entry.blessBitwise) end
     end
 end
 
@@ -315,9 +318,7 @@ function onUpdateBlessDialog(data)
 end
 
 function BlessingController:onClickSendStore()
-    modules.game_store.openShortcut(function()
-        g_game.requestStoreOffers("Premium Time", "", 0, 1)
-    end)
+    modules.game_store.openCategory("Premium Time")
 end
 
 function onBlessingsChange(player, blessings, oldBlessings, blessVisualState)
@@ -335,7 +336,7 @@ function onBlessingsChange(player, blessings, oldBlessings, blessVisualState)
         local lines = {tr('You are protected by the following blessings:')}
         for _, blessing in ipairs(BLESSINGS_LIST) do
             if Bit.hasBit(blessings, blessing.flag) then
-                lines[#lines + 1] = '- ' .. blessing.name
+                lines[#lines + 1] = '- ' .. tr(blessing.name)
             end
         end
         blessedButton:setTooltip(table.concat(lines, '\n'))

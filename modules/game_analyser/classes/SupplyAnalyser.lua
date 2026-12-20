@@ -448,7 +448,7 @@ end
 function SupplyAnalyser:openTargetConfig()
 	local window = configPopupWindow["lootButton"]
 	window:show()
-	window:setText('Set Supply Target')
+	window:setText(tr('Set Supply Target'))
 	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/supply')
 
 	window.onEnter = function()

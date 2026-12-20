@@ -93,14 +93,14 @@ end
 function getDeathText(deathType, penalty, canUseDeathRedemption)
     -- ASSUMED(15.40): which store paragraph fills %1 is not in the strings; Death Redemption when the server offers it,
     -- the general Store paragraph otherwise
-    local storeText = canUseDeathRedemption and deathTexts.redemption or deathTexts.store
+    local storeText = tr(canUseDeathRedemption and deathTexts.redemption or deathTexts.store)
     if deathType == DeathType.Blessed then
-        return string.format(deathTexts.blessed, storeText)
+        return tr(deathTexts.blessed, storeText)
     end
     if penalty ~= nil and penalty < 100 then
-        return string.format(deathTexts.unfair, 100 - penalty, storeText)
+        return tr(deathTexts.unfair, 100 - penalty, storeText)
     end
-    return string.format(deathTexts.regular, storeText)
+    return tr(deathTexts.regular, storeText)
 end
 
 function openWindow(deathType, penalty, canUseDeathRedemption)

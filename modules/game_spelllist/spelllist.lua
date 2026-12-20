@@ -356,6 +356,7 @@ end
 
 local function createWindow()
     spelllistWindow = g_ui.createWidget('SpellListWindow')
+    spelllistWindow:setTranslatedCaption('Spell List', 'Spells')
     list = spelllistWindow:recursiveGetChildById('list')
 
     -- header (spelllistwidget.qml): menu, minimize, close (header-buttons in spelllist.otui)

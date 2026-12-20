@@ -114,6 +114,7 @@ function onMiniWindowClose()
 end
 
 function terminate()
+    stopCountdown()
     disconnect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
@@ -206,7 +207,51 @@ local function addTrackedItem(item)
     return trackedItem, maxDuration
 end
 
+local COUNTDOWN_INTERVAL = 1000
+local countdownEvent = nil
+local lastItems = nil -- items of the last 0x5D, with the durations counted down here
+local lastTick = 0
+
+local function stopCountdown()
+    removeEvent(countdownEvent)
+    countdownEvent = nil
+    lastItems = nil
+end
+
+-- 0x5D carries, for each imbuement, the seconds left and whether it is running now. Between two packets the running
+-- ones are counted here; the next packet always replaces the values.
+local function countDown()
+    local elapsed = math.floor((g_clock.millis() - lastTick) / 1000)
+    if not lastItems or elapsed < 1 then
+        return
+    end
+    lastTick = lastTick + elapsed * 1000
+    local changed = false
+    for _, item in ipairs(lastItems) do
+        for _, slot in pairs(item['slots'] or {}) do
+            if slot['state'] and slot['duration'] > 0 then
+                local before = UIImbuementInfoCell.formatTime(slot['duration'])
+                slot['duration'] = math.max(0, slot['duration'] - elapsed)
+                changed = changed or before ~= UIImbuementInfoCell.formatTime(slot['duration'])
+            end
+        end
+    end
+    -- the list is only redrawn when a text on screen changes (once a minute, or each second in the last one)
+    if changed then
+        showItems(lastItems)
+    end
+end
+
 function onUpdateImbuementTracker(items)
+    lastItems = items
+    lastTick = g_clock.millis()
+    if not countdownEvent then
+        countdownEvent = cycleEvent(countDown, COUNTDOWN_INTERVAL)
+    end
+    showItems(items)
+end
+
+function showItems(items)
     imbuementTracker.contentsPanel:destroyChildren()
     for _, item in ipairs(getTrackedItems(items)) do
         local trackedItem, duration = addTrackedItem(item)
@@ -240,6 +285,7 @@ function onGameStart()
 end
 
 function onGameEnd()
+    stopCountdown()
     imbuementTracker.contentsPanel:destroyChildren()
     saveFilters()
 end

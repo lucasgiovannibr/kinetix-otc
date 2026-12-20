@@ -452,7 +452,7 @@ function DropTrackerAnalyser:showItemContextMenu(widget, mousePos, itemId)
 		DropTrackerAnalyser:removeItem(itemId)
 	end)
 	
-	menu:addOption('Remove All', function()
+	menu:addOption(tr('Remove All'), function()
 		DropTrackerAnalyser:removeAllItems()
 	end)
 	
@@ -462,7 +462,7 @@ end
 function onDropTrackerExtra(mousePosition)
 	local window = configPopupWindow["dropButton"]
 	window:show()
-	window:setText('Drop Tracker Configuration')
+	window:setText(tr('Drop Tracker Configuration'))
 	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/loot-track')
 
 	window.onEnter = function()

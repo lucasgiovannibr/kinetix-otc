@@ -83,7 +83,7 @@ function Cyclopedia.loadBossSlots(data)
 
     -- the name is shortened only when the title does not fit between the two slots
     local name = raceData.name
-    UI.MidTitle:setText("Boosted Boss: " .. name)
+    UI.MidTitle:setText(tr("Boosted Boss: %s", name))
     while #name > 3 and UI.MidTitle:getTextSize().width > 220 do
         name = name:sub(1, -2)
         UI.MidTitle:setText("Boosted Boss: " .. name:trim() .. "...")
@@ -236,7 +236,7 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     widget.LockLabel:setVisible(false)
     widget.SelectBoss:setVisible(false)
     widget.ActivedBoss:setVisible(true)
-    widget:setText(string.format("Slot %d: %s", slot, raceData.name))
+    widget:setText(tr("Slot %d: %s", slot, raceData.name))
     widget.ActivedBoss.TypeIcon:setImageSource(ICONS[slotData.bossRace])
 
     Cyclopedia.setBossProgress(widget.ActivedBoss.Progress, slotData.bossRace, slotData.killCount)
