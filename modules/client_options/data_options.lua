@@ -470,8 +470,10 @@ return {
     enableLights                      = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.gameMapPanel:setDrawLights(value and options.ambientLight.value < 100)
-            panels.graphicsEffectsPanel:recursiveGetChildById('ambientLight'):setEnabled(value)
+            panels.gameMapPanel:setDrawLights(value)
+            for _, id in ipairs({ 'ambientLight', 'shadowFloorIntensity', 'lightAttenuationCloudsIndoor' }) do
+                panels.graphicsEffectsPanel:recursiveGetChildById(id):setEnabled(value)
+            end
         end
     },
     limitVisibleDimension             = {
@@ -644,6 +646,14 @@ return {
             panels.gameMapPanel:setShadowFloorIntensity(1 - (value / 100))
         end
     },
+    -- official: each point takes 0.5 % of the world light under the clouds (0 is off, 50 from the factory)
+    lightAttenuationCloudsIndoor      = {
+        value = 50,
+        action = function(value, options, controller, panels, extraWidgets)
+            if not panels.gameMapPanel.setLightAttenuation then return end -- executable from before 2026-12-20
+            panels.gameMapPanel:setLightAttenuation(1 - value * 0.005)
+        end
+    },
     optimizeFps                       = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
@@ -803,18 +813,6 @@ return {
             addEvent(function()
                 modules.game_interface.updateStretchShrink()
             end)
-        end
-    },
-    setEffectAlphaScroll              = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            g_client.setEffectAlpha(value / 100)
-        end
-    },
-    setMissileAlphaScroll             = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            g_client.setMissileAlpha(value / 100)
         end
     },
     profile                           = {

@@ -50,6 +50,7 @@ void LightView::resize(const Size& size, const uint16_t tileSize) {
     m_pool->setScaleFactor(tileSize / g_gameConfig.getSpriteSize());
 
     m_lightData.tiles.resize(size.area());
+    m_lightData.ambient.resize(size.area(), 1.f);
     m_lightData.lights.clear();
 
     for (auto& pixels : m_pixels)
@@ -84,17 +85,51 @@ void LightView::addLightSource(const Point& pos, const Light& light, const float
     }
 }
 
-void LightView::resetShade(const Point& pos)
+void LightView::resetShade(const Point& pos, const float ambient)
 {
     const size_t index = (pos.y / m_tileSize) * m_mapSize.width() + (pos.x / m_tileSize);
     if (index >= m_lightData.tiles.size()) return;
     m_lightData.tiles[index] = m_lightData.lights.size();
+    m_lightData.ambient[index] = ambient;
+
+    if (hasAttenuation()) {
+        stdext::hash_combine(m_ambientHash, index);
+        stdext::hash_combine(m_ambientHash, ambient);
+    }
+}
+
+// The official cloud field: three sine waves that drift over the map. Their sum, cut to [-1, 0], takes the light from 1
+// down to the attenuation.
+float LightView::cloudShade(const int x, const int y, const ticks_t now) const
+{
+    struct Wave { int period; float stepX, stepY, weight; };
+    static constexpr std::array<Wave, 3> WAVES{ {
+        { 15500, 0.5f, 1.f, 0.25f },
+        { 21500, 0.25f, -0.25f, 0.5f },
+        { 33500, 0.125f, 0.25f, 1.f }
+    } };
+    static constexpr ticks_t CYCLE = 44655500; // all the waves start again together
+    static constexpr float HALF_TURN = 3.14f;
+
+    const auto time = now % CYCLE;
+    const auto seconds = static_cast<float>(time * 0.001);
+    const float cloudX = x + seconds * 0.5f - time / 950.f;
+    const float cloudY = y + std::sin(seconds / 60.f * 0.5f) * 120.f - time / 10000.f;
+
+    float sum = 0.f;
+    for (const auto& wave : WAVES) {
+        const float phase = static_cast<float>(time % wave.period) / wave.period * HALF_TURN * 2.f;
+        sum += std::sin(cloudX * wave.stepX + phase + cloudY * wave.stepY) * wave.weight;
+    }
+
+    return (std::clamp(sum * 1.5f, -1.f, 0.f) + 1.f) * (1.f - m_attenuation) + m_attenuation;
 }
 
 void LightView::draw(const Rect& dest, const Rect& src)
 {
     m_pool->getHashController().put(src.hash());
     m_pool->getHashController().put(m_globalLightColor.hash());
+    m_pool->getHashController().put(m_ambientHash);
     if (m_pool->getHashController().wasModified()) {
         updatePixels();
 
@@ -153,9 +188,10 @@ void LightView::updatePixels()
             const auto centerY = y * m_tileSize + tileCenterOffset;
             const auto index = y * mapWidth + x;
 
-            auto r = m_globalLightColor.r();
-            auto g = m_globalLightColor.g();
-            auto b = m_globalLightColor.b();
+            const auto ambient = m_lightData.ambient[index];
+            auto r = static_cast<uint8_t>(m_globalLightColor.r() * ambient);
+            auto g = static_cast<uint8_t>(m_globalLightColor.g() * ambient);
+            auto b = static_cast<uint8_t>(m_globalLightColor.b() * ambient);
 
             for (auto i = m_lightData.tiles[index]; i < lightSize; ++i) {
                 const auto& light = m_lightData.lights[i];

@@ -38,13 +38,23 @@ public:
     void draw(const Rect& dest, const Rect& src);
 
     void addLightSource(const Point& pos, const Light& light, float brightness = 1.f);
-    void resetShade(const Point& pos);
+    // ambient: share of the world light that reaches the tile (see cloudShade and MapView::drawLights)
+    void resetShade(const Point& pos, float ambient = 1.f);
 
     void setGlobalLight(const Light& light)
     {
-        m_isDark = light.intensity < 250;
+        m_isDark = light.intensity < 250 || hasAttenuation();
         m_globalLightColor = Color::from8bit(light.color, light.intensity / static_cast<float>(UINT8_MAX));
     }
+
+    // Clouds & Indoor Effect: 1 is off. The world light goes down to this value under a cloud and to its square under a
+    // roof. Call it before setGlobalLight: in daylight the light map is only drawn because of it
+    void setAttenuation(const float attenuation) { m_attenuation = attenuation; }
+    float getAttenuation() const { return m_attenuation; }
+    bool hasAttenuation() const { return m_attenuation < 1.f; }
+
+    // share of the world light in the open air at this map coordinate (projected on the sea floor) and time
+    float cloudShade(int x, int y, ticks_t now) const;
 
     bool isDark() const { return m_isDark; }
     bool isEnabled() const;
@@ -52,6 +62,8 @@ public:
     void clear() {
         m_lightData.lights.clear();
         m_lightData.tiles.assign(m_mapSize.area(), {});
+        m_lightData.ambient.assign(m_mapSize.area(), 1.f);
+        m_ambientHash = 0;
     }
 
 private:
@@ -66,6 +78,7 @@ private:
     struct LightData
     {
         std::vector<size_t> tiles;
+        std::vector<float> ambient;
         std::vector<TileLight> lights;
     };
 
@@ -73,6 +86,8 @@ private:
     void updatePixels();
 
     bool m_isDark{ false };
+    float m_attenuation{ 1.f };
+    size_t m_ambientHash{ 0 };
 
     Size m_mapSize;
     uint16_t m_tileSize{ 32 };

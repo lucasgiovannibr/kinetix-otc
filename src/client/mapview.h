@@ -71,6 +71,9 @@ public:
     void setShadowFloorIntensity(const float intensity) { m_shadowFloorIntensity = intensity; updateLight(); }
     float getShadowFloorIntensity() const { return m_shadowFloorIntensity; }
 
+    // Clouds & Indoor Effect (LightView::setAttenuation), from 0.5 to 1 (off)
+    void setLightAttenuation(const float attenuation) { m_lightAttenuation = std::clamp(attenuation, 0.f, 1.f); updateLight(); }
+
     // what is drawn over the own character and over the other creatures (Otc::DrawCreatureInfo bits)
     void setHudFlags(const uint32_t own, const uint32_t creatures) { m_hudFlags = (creatures & Otc::DrawCreatureInfo) | (own & Otc::DrawCreatureInfo) << Otc::OwnHudShift; }
     uint32_t getHudFlags(const bool own) const { return (own ? m_hudFlags >> Otc::OwnHudShift : m_hudFlags) & Otc::DrawCreatureInfo; }
@@ -161,9 +164,15 @@ private:
         NONE, FADE_IN, FADE_OUT
     };
 
+    struct Shade
+    {
+        TilePtr tile;
+        bool outdoors;
+    };
+
     struct MapObject
     {
-        std::vector<TilePtr> shades;
+        std::vector<Shade> shades;
         std::vector<TilePtr> tiles;
         void clear() { shades.clear(); tiles.clear(); }
     };
@@ -244,6 +253,7 @@ private:
     float m_fadeInTime{ 0 };
     float m_fadeOutTime{ 0 };
     float m_shadowFloorIntensity{ 0 };
+    float m_lightAttenuation{ 1.f };
 
     Rect m_rectDimension;
 

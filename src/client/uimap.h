@@ -55,6 +55,7 @@ public:
     bool isLimitedVisibleDimension();
     bool isSwitchingShader();
     void setShadowFloorIntensity(float intensity);
+    void setLightAttenuation(float attenuation);
     std::vector<CreaturePtr> getSpectators(bool multiFloor = false);
     std::vector<CreaturePtr> getSightSpectators(bool multiFloor = false);
     bool isInRange(const Position& pos);

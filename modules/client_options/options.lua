@@ -1171,11 +1171,6 @@ function controller:onGameStart()
             end
         end
     end
-    -- the per source sliders are always used; the global ones stay hidden
-    g_client.setEffectAlpha(1)
-    g_client.setMissileAlpha(1)
-    panels.graphicsEffectsPanel:recursiveGetChildById('spellEffectGroup'):setVisible(true)
-    panels.graphicsEffectsPanel:recursiveGetChildById('globalEffectGroup'):setVisible(false)
     refreshHelpPage()
     sendClientOptions()
 end

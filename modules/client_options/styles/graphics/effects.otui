@@ -1,4 +1,4 @@
-// Effects (OptionsPageEffects.qml). Do projeto: os grupos de aura, rastro e limite de efeitos, ainda sem efeito
+// Effects (OptionsPageEffects.qml)
 OptionPage
   OptionPageColumn
     id: column
@@ -25,11 +25,12 @@ OptionPage
         &minimumScrollValue: 0
         &maximumScrollValue: 100
       OptionSubSlider
-        !text: tr('Clouds & Indoor Effect: 95%%')
-        enabled: false
+        id: lightAttenuationCloudsIndoor
+        !label: tr('Clouds & Indoor Effect:')
+        unit-symbol: %
+        off-at-minimum: true
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        @onSetup: self:setValue(95)
     OptionGroup
       id: spellEffectGroup
       layout:
@@ -48,125 +49,25 @@ OptionPage
         id: setOwnSpellEffectAlphaScroll
         !label: tr('Own Spell Effects:')
         unit-symbol: %
-        &minimumScrollValue: 10
+        &minimumScrollValue: 0
         &maximumScrollValue: 100
       OptionSubSlider
         id: setOtherPlayerSpellEffectAlphaScroll
         !label: tr('Other Players\' Effects:')
         unit-symbol: %
-        &minimumScrollValue: 10
+        &minimumScrollValue: 0
         &maximumScrollValue: 100
       OptionSubSlider
         id: setCreatureSpellEffectAlphaScroll
         !label: tr('Creature Spell Effects:')
         unit-symbol: %
-        &minimumScrollValue: 10
+        &minimumScrollValue: 0
         &maximumScrollValue: 100
       OptionSubSlider
         id: setBossAreaCreatureEffectAlphaScroll
         !label: tr('Boss Area Creature Spell Effects:')
         unit-symbol: %
-        &minimumScrollValue: 10
-        &maximumScrollValue: 100
-    OptionGroup
-      id: globalEffectGroup
-      // escondido: os efeitos por origem estao sempre ligados (options.lua, onGameStart)
-      visible: false
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      OptionRow
-        height: 14
-        OptionText
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          !text: tr('Opacity of Effects')
-        OptionInfo
-          !tooltip: tr('Applies to every effect and missile.')
-      OptionSubSlider
-        id: setEffectAlphaScroll
-        !label: tr('Effects:')
-        unit-symbol: %
-        &minimumScrollValue: 10
-        &maximumScrollValue: 100
-      OptionSubSlider
-        id: setMissileAlphaScroll
-        !label: tr('Missiles:')
-        unit-symbol: %
-        &minimumScrollValue: 10
-        &maximumScrollValue: 100
-    OptionGroup
-      id: auraGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      OptionRow
-        height: 14
-        OptionText
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          !text: tr('Opacity of Aura Effects')
-        OptionInfo
-          !tooltip: tr('Not available yet.')
-      OptionSubSlider
-        !text: tr('Own Aura Effects: 100%%')
-        enabled: false
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        @onSetup: self:setValue(100)
-      OptionSubSlider
-        !text: tr('Other Players\' Aura Effects: 100%%')
-        enabled: false
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        @onSetup: self:setValue(100)
-    OptionGroup
-      id: trailGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      OptionRow
-        height: 14
-        OptionText
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          !text: tr('Opacity of Mount Trail Effects')
-        OptionInfo
-          !tooltip: tr('Not available yet.')
-      OptionSubSlider
-        !text: tr('Own Mount Trail Effects: 100%%')
-        enabled: false
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        @onSetup: self:setValue(100)
-      OptionSubSlider
-        !text: tr('Other Players\' Mount Trail Effects: 100%%')
-        enabled: false
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        @onSetup: self:setValue(100)
-    OptionGroup
-      id: specialGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      UnavailableCheck
-        !text: tr('Ignore Opacity for Special Effects')
-      UnavailableCheck
-        !text: tr('Stack Effects')
-      UnavailableCheck
-        !text: tr('Unlimited Effects')
-      OptionSubSlider
-        !text: tr('Effect Limit: 400')
-        enabled: false
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        @onSetup: self:setValue(40)
-    UnavailableOptionLine
-      !text: tr('Show Shader Effects')
   OptionResetButton
-    @onReset: modules.client_options.resetOptions({ 'enableLights', 'ambientLight', 'shadowFloorIntensity', 'setOwnSpellEffectAlphaScroll', 'setOtherPlayerSpellEffectAlphaScroll', 'setCreatureSpellEffectAlphaScroll', 'setBossAreaCreatureEffectAlphaScroll', 'setEffectAlphaScroll', 'setMissileAlphaScroll' })
+    @onReset: modules.client_options.resetOptions({ 'enableLights', 'ambientLight', 'shadowFloorIntensity', 'lightAttenuationCloudsIndoor', 'setOwnSpellEffectAlphaScroll', 'setOtherPlayerSpellEffectAlphaScroll', 'setCreatureSpellEffectAlphaScroll', 'setBossAreaCreatureEffectAlphaScroll' })

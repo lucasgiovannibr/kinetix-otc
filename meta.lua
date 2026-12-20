@@ -4130,6 +4130,9 @@ function UIMap:setShadowFloorIntensity(intensity) end
 function UIMap:setLimitVisibleRange(limitVisibleRange) end
 
 ---@param force boolean
+---@param attenuation number from 0.5 to 1 (off)
+function UIMap:setLightAttenuation(attenuation) end
+
 function UIMap:setDrawViewportEdge(force) end
 
 ---@param own boolean

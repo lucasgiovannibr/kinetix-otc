@@ -139,6 +139,8 @@ bool UIMap::isSwitchingShader() { return m_mapView->isSwitchingShader(); }
 
 void UIMap::setShadowFloorIntensity(const float intensity) { m_mapView->setShadowFloorIntensity(intensity); }
 
+void UIMap::setLightAttenuation(const float attenuation) { m_mapView->setLightAttenuation(attenuation); }
+
 std::vector<CreaturePtr> UIMap::getSpectators(const bool multiFloor) { return m_mapView->getSpectators(multiFloor); }
 
 std::vector<CreaturePtr> UIMap::getSightSpectators(const bool multiFloor) { return m_mapView->getSightSpectators(multiFloor); }

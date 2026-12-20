@@ -115,6 +115,9 @@ public:
 
     bool limitsFloorsView(bool isFreeView = false);
 
+    // nothing above keeps the sky from being seen (Clouds & Indoor Effect)
+    bool isOutdoors();
+
     bool canShade() { return isFullyOpaque() || hasTopGround() || isFullGround(); }
     bool canRender(uint32_t& flags, const Position& cameraPosition, AwareRange viewPort);
     bool canErase()
@@ -177,6 +180,9 @@ private:
         for (const auto& thing : m_things)
             setThingFlag(thing);
     }
+
+    bool isRoof() const;
+    bool hasSolidWall() const;
 
     bool hasThingWithElevation() { return hasElevation() && m_thingTypeFlag & HAS_THING_WITH_ELEVATION; }
     void markHighlightedThing(const Color& color);

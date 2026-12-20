@@ -35,6 +35,7 @@
 #include "item.h"
 #include <framework/input/mouse.h>
 #include "framework/core/asyncdispatcher.h"
+#include "framework/core/clock.h"
 #include "framework/core/eventdispatcher.h"
 #include <framework/core/graphicalapplication.h>
 #include "framework/graphics/graphics.h"
@@ -251,6 +252,10 @@ void MapView::drawFloor(const bool updateHover)
 void MapView::drawLights() {
     const auto& cameraPosition = m_posInfo.camera;
 
+    const bool attenuate = m_lightView->hasAttenuation();
+    const float indoorLight = m_lightView->getAttenuation() * m_lightView->getAttenuation();
+    const ticks_t cloudTime = g_clock.millis() / 50 * 50; // the light map is redone at most 20 times per second
+
     for (int_fast8_t z = m_floorMax; z >= m_floorMin; --z) {
         const float fadeLevel = getFadeLevel(z);
         if (fadeLevel == 0.f) break;
@@ -261,11 +266,18 @@ void MapView::drawLights() {
         const auto& map = m_floors[z].cachedVisibleTiles;
 
         if (m_fadeType != FadeType::FADE_OUT || fadeLevel == 1.f) {
-            for (const auto& tile : map.shades) {
+            for (const auto& [tile, outdoors] : map.shades) {
                 if (alwaysTransparent && tile->getPosition().isInRange(_camera, g_gameConfig.getTileTransparentFloorViewRange(), g_gameConfig.getTileTransparentFloorViewRange(), true))
                     continue;
 
-                m_lightView->resetShade(transformPositionTo2D(tile->getPosition()));
+                float ambient = 1.f;
+                if (attenuate) {
+                    const auto& pos = tile->getPosition();
+                    const int toSeaFloor = pos.z - g_gameConfig.getMapSeaFloor();
+                    ambient = outdoors ? m_lightView->cloudShade(pos.x + toSeaFloor, pos.y + toSeaFloor, cloudTime) : indoorLight;
+                }
+
+                m_lightView->resetShade(transformPositionTo2D(tile->getPosition()), ambient);
             }
         }
 
@@ -440,7 +452,7 @@ void MapView::updateVisibleTiles()
                         }
 
                         if (isDrawingLights() && tile->canShade()) {
-                            floor.shades.emplace_back(tile);
+                            floor.shades.push_back({ tile, !m_lightView->hasAttenuation() || tile->isOutdoors() });
                         }
 
                         if (addTile || !floor.shades.empty()) {
@@ -603,8 +615,18 @@ void MapView::updateLight()
 {
     Light ambientLight = getCameraPosition().z > g_gameConfig.getMapSeaFloor() ? Light() : g_map.getLight();
     ambientLight.intensity = std::max<uint8_t >(m_minimumAmbientLight * 255, ambientLight.intensity);
+    // there is no sky underground
+    const float attenuation = getCameraPosition().z > g_gameConfig.getMapSeaFloor() ? 1.f : m_lightAttenuation;
+    const bool hadAttenuation = m_lightView->hasAttenuation();
+    const bool wasDrawing = isDrawingLights();
+
+    m_lightView->setAttenuation(attenuation);
     m_lightView->setGlobalLight(ambientLight);
     m_lightView->setEnabled(isDrawingLights());
+
+    // the tiles that receive light are only collected while the lights are drawn
+    if (isDrawingLights() && (!wasDrawing || !hadAttenuation && m_lightView->hasAttenuation()))
+        requestUpdateVisibleTiles();
 }
 
 void MapView::onTileUpdate(const Position& pos, const ThingPtr& thing, const Otc::Operation op)

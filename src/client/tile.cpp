@@ -1140,6 +1140,43 @@ bool Tile::canShoot(int distance)
     return g_map.isSightClear(playerPos, m_position);
 }
 
+// what hides the sky from the floors below: a ground or a wall, unless it lets the light through (glass roofs)
+bool Tile::isRoof() const
+{
+    bool covers = false;
+    for (const auto& thing : m_things) {
+        if (!thing->isItem()) continue;
+        if (thing->isTranslucent()) return false;
+        covers |= thing->isGround() || thing->isOnBottom() && thing->blockProjectile();
+    }
+
+    return covers;
+}
+
+bool Tile::hasSolidWall() const
+{
+    return std::ranges::any_of(m_things, [](const ThingPtr& thing) {
+        return thing->isItem() && (thing->blockProjectile() || thing->isOnBottom() && thing->isNotWalkable() && thing->isNotMoveable());
+    });
+}
+
+// The official rule looks straight up the column of the tile; a wall takes the column of its south-east neighbour, so
+// the outer side of a house is in the open air and the inner side is not.
+bool Tile::isOutdoors()
+{
+    if (m_position.z > g_gameConfig.getMapSeaFloor())
+        return false;
+
+    const int offset = hasSolidWall() ? 1 : 0;
+    for (int z = m_position.z - 1; z >= 0; --z) {
+        const auto& tile = g_map.getTile(Position(m_position.x + offset, m_position.y + offset, z));
+        if (tile && tile->isRoof())
+            return false;
+    }
+
+    return true;
+}
+
 bool Tile::isFullyOpaque() {
     if (isFullGround())
         return true;
