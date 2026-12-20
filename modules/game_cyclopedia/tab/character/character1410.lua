@@ -21,7 +21,18 @@ local state = {
     titleSelected = nil,
     loyaltyTitle = nil,
     inspection = nil,
-    history = { page = 1, pages = 1 }
+    history = { page = 1, pages = 1 },
+    target = nil,      -- character of another list (Social dialog): { id, name }; nil is the own character
+    own = true,        -- own character: Store Summary and Character Titles
+    base = nil,        -- name, vocation, level, outfit and title of the target (0xDA type 0)
+    pendingBases = 0   -- answers of type 0 still to come; until the last one the data is of the previous character
+}
+-- official texts of the errors of 0xDA (client.en.qm)
+local INFO_ERRORS = {
+    [1] = "No data available at the moment. Please try again later. " ..
+        "Note that it takes approximately 15 minutes if this character has recently logged out from a game world.",
+    [2] = "You are not allowed to see this character's data.",
+    [3] = "You are not allowed to inspect this character."
 }
 
 local ELEMENTS = {
@@ -39,10 +50,11 @@ end
 
 local function info(type, a, b)
     if g_game.isOnline() then
+        local id = state.target and state.target.id or 0
         if a then
-            g_game.requestCharacterInfo(0, type, a, b)
+            g_game.requestCharacterInfo(id, type, a, b)
         else
-            g_game.requestCharacterInfo(0, type)
+            g_game.requestCharacterInfo(id, type)
         end
     end
 end
@@ -61,9 +73,28 @@ local function clock(minutes)
 end
 
 -- left box ------------------------------------------------------------------------------------------
+local function updateTargetBox()
+    local box, base = UI.CharacterBox, state.base
+    local known = base ~= nil and base.outfit.type ~= 0
+    box.Outfit:setVisible(known)
+    box.Unknown:setVisible(not known)
+    if known then
+        box.Outfit:setOutfit(base.outfit)
+    end
+    box:setText(base and base.name or tr("Loading..."))
+    box.Info:setText(base and tr("Level %d", base.level) .. "\n" .. base.vocation or "")
+    box.Title:setText(base and base.title or "")
+end
+
 local function updateCharacterBox()
+    if not alive() then
+        return
+    end
+    if state.target then
+        return updateTargetBox()
+    end
     local player = g_game.getLocalPlayer()
-    if not alive() or not player then
+    if not player then
         return
     end
     local box = UI.CharacterBox
@@ -94,8 +125,8 @@ local MENU = {
     { key = "achievements", text = "Achievements", icon = "icon-character-achievement" },
     { key = "items", text = "Item Summary", icon = "icon-character-items" },
     { key = "appearances", text = "Appearances", icon = "icon-character-outfitsmounts" },
-    { key = "store", text = "Store Summary", icon = "icon-character-store" },
-    { key = "titles", text = "Character Titles", icon = "icon-character-titles" }
+    { key = "store", text = "Store Summary", icon = "icon-character-store", own = true },
+    { key = "titles", text = "Character Titles", icon = "icon-character-titles", own = true }
 }
 
 local VIEWS = {
@@ -123,6 +154,9 @@ end
 buildMenu = function()
     UI.Menu.Groups:destroyChildren()
     for _, entry in ipairs(MENU) do
+        if entry.own and not state.own then
+            break -- the last two, only of the own character
+        end
         local group = g_ui.createWidget("CharMenuGroup", UI.Menu.Groups)
         local expanded = entry.subs and state.group == entry.key
         local button = menuButton(group, entry, not entry.subs and state.view == entry.key,
@@ -207,7 +241,13 @@ local function buildEquipment()
                 selectEquipment(id)
             end
         end
-        local item = player and player:getInventoryItem(id)
+        local item
+        if state.target then
+            local entry = state.inspectionItems and state.inspectionItems[id]
+            item = entry and entry.item
+        else
+            item = player and player:getInventoryItem(id)
+        end
         if item then
             widget.Item:setItem(item)
         else
@@ -230,12 +270,13 @@ function renderInspection()
         return
     end
     local player = g_game.getLocalPlayer()
-    if not player then
+    local target = state.target
+    if not player or (target and not state.base) then
         return
     end
     local view = UI.Inspect
-    view.InspectLabel:setText(tr("You are inspecting: %s", player:getName()))
-    view.BigOutfit:setOutfit(player:getOutfit())
+    view.InspectLabel:setText(tr("You are inspecting: %s", target and state.base.name or player:getName()))
+    view.BigOutfit:setOutfit(target and state.base.outfit or player:getOutfit())
 
     local selected = state.inspectionSlot and state.inspectionItems and state.inspectionItems[state.inspectionSlot]
     local rows = state.inspection
@@ -247,8 +288,8 @@ function renderInspection()
         end
     elseif not rows then
         rows = {
-            { key = "Level", value = tostring(player:getLevel()) },
-            { key = "Vocation", value = player:getVocationNameByClientId() }
+            { key = "Level", value = tostring(target and state.base.level or player:getLevel()) },
+            { key = "Vocation", value = target and state.base.vocation or player:getVocationNameByClientId() }
         }
         if state.loyaltyTitle then
             table.insert(rows, { key = "Loyalty Title", value = state.loyaltyTitle })
@@ -312,6 +353,7 @@ local function buildStats()
 
     for _, y in ipairs({ 73, 250 }) do
         local line = g_ui.createWidget("CharSeparator", rows)
+        line:setId("line" .. y)
         line:addAnchor(AnchorTop, "parent", AnchorTop)
         line:addAnchor(AnchorLeft, "parent", AnchorLeft)
         line:addAnchor(AnchorRight, "parent", AnchorRight)
@@ -320,6 +362,7 @@ local function buildStats()
     end
 
     local boost = g_ui.createWidget("CharBoostButton", rows)
+    boost:setVisible(state.target == nil)
     boost.onClick = function()
         modules.game_mainpanel.toggleStore()
     end
@@ -379,7 +422,7 @@ local function loadStats(data, skills)
     end
     setRow("level", comma_value(data.level), data.levelPercent, "#c00000",
         tr("You have %s percent to go", 100 - data.levelPercent))
-    setRow("experience", comma_value(player:getExperience()))
+    setRow("experience", comma_value(state.target and data.experience or player:getExperience()))
     local rate = data.baseExpGain + data.XpBoostPercent
     if data.staminaMinutes >= 180 then
         rate = rate * 1.5
@@ -388,7 +431,8 @@ local function loadStats(data, skills)
     setRow("health", comma_value(data.maxHealth))
     setRow("mana", comma_value(data.mana))
     setRow("soul", tostring(data.soul))
-    setRow("capacity", comma_value(math.floor(player:getFreeCapacity())))
+    -- the packet has the capacity in hundredths
+    setRow("capacity", comma_value(math.floor(state.target and data.freeCapacity / 100 or player:getFreeCapacity())))
     setModifier(setRow("speed", comma_value(math.floor(data.speed))).Value, data.speed, data.baseSpeed)
     setRow("food", string.format("%02d:%02d", math.floor(data.regenerationCondition / 3600),
         math.floor(data.regenerationCondition % 3600 / 60)))
@@ -410,7 +454,14 @@ local function loadBadges(showAccountInformation, online, premium, loyaltyTitle,
     if not alive() then
         return
     end
-    state.loyaltyTitle = loyaltyTitle ~= "" and loyaltyTitle or tr("None")
+    -- accountInfos.canShowAccountInfos of CharacterInfoDialog.qml: the owner may keep the account to itself
+    local shown = showAccountInformation ~= 0
+    for _, id in ipairs({ "line250", "accountStatus", "accountOnline", "loyalty" }) do
+        UI.Stats.Left.Rows:getChildById(id):setVisible(shown)
+    end
+    UI.Stats.Right.BadgesTitle:setVisible(shown and #badges > 0)
+    UI.Stats.Right.Badges:setVisible(shown and #badges > 0)
+    state.loyaltyTitle = loyaltyTitle ~= "" and loyaltyTitle or (shown and tr("None") or nil)
     setRow("accountStatus", premium == 1 and tr("premium") or tr("free")).Value:setOn(premium == 1)
     setRow("accountOnline", online == 1 and tr("online") or tr("offline")).Value:setOn(online == 1)
     setRow("loyalty", state.loyaltyTitle)
@@ -620,13 +671,15 @@ local function loadMisc(data)
     blessings.Icon:setMarginTop(5)
     blessings.Icon:setImageSource(ICONS ..
         ((data.haveBlesses or 0) > 0 and "button-blessings-green" or "button-blessings-grey"))
-    -- the icon opens the Blessings window
-    blessings:setPhantom(false)
-    blessings.Icon:setPhantom(false)
-    blessings.Icon:setTooltip(tr("Open Blessings dialog"))
-    blessings.Icon.onClick = function()
-        if modules.game_blessing then
-            modules.game_blessing.show()
+    -- the icon opens the Blessings window, which is always of the own character
+    if not state.target then
+        blessings:setPhantom(false)
+        blessings.Icon:setPhantom(false)
+        blessings.Icon:setTooltip(tr("Open Blessings dialog"))
+        blessings.Icon.onClick = function()
+            if modules.game_blessing then
+                modules.game_blessing.show()
+            end
         end
     end
 
@@ -834,8 +887,9 @@ local function renderItems()
     local search = state.itemSearch:lower()
     for _, entry in pairs(merged) do
         local thing = g_things.getThingType(entry.itemId, ThingCategoryItem)
-        local market = thing and thing:getMarketData()
-        entry.name = market and market.name ~= "" and market.name:lower() or "?"
+        -- the name of the object itself: an item that is not sold in the Market (gold coin) has no market data
+        local name = thing and thing:getName() or ""
+        entry.name = name ~= "" and name:lower() or "?"
         if search == "" or entry.name:find(search, 1, true) then
             table.insert(entries, entry)
         end
@@ -1072,6 +1126,7 @@ local REQUESTS = {
 
 selectView = function(key)
     state.view = key
+    UI.Error:setVisible(false)
     for _, id in pairs(VIEWS) do
         UI[id]:setVisible(false)
     end
@@ -1086,13 +1141,72 @@ selectView = function(key)
 end
 
 -- packets the engine drops or reads with another layout ----------------------------------------------
+-- 0xDA type 0: string16 name, string16 vocation, u16 level, outfit, bool own character, string16 title
+local function readBase(msg)
+    local base = { name = msg:getString(), vocation = msg:getString(), level = msg:getU16() }
+    local outfit = { type = msg:getU16(), head = 0, body = 0, legs = 0, feet = 0, addons = 0 }
+    if outfit.type ~= 0 then
+        outfit.head, outfit.body, outfit.legs, outfit.feet = msg:getU8(), msg:getU8(), msg:getU8(), msg:getU8()
+        outfit.addons = msg:getU8()
+    else
+        msg:getU16() -- item shown instead of the outfit
+    end
+    base.outfit = outfit
+    base.own = msg:getU8() ~= 0
+    base.title = msg:getString()
+    return base
+end
+
+local function showError(code)
+    if not alive() or not state.target then
+        return
+    end
+    for _, id in pairs(VIEWS) do
+        UI[id]:setVisible(false)
+    end
+    UI.Error.Text:setText(tr(INFO_ERRORS[code] or INFO_ERRORS[1]))
+    UI.Error:setVisible(true)
+end
+
+-- the view that asks for each type; an error of another one (title, badges) does not cover the page
+local ERROR_VIEWS = {
+    [1] = "stats", [3] = "deaths", [4] = "kills", [5] = "achievements", [6] = "items", [7] = "appearances",
+    [9] = "inspect", [13] = "offence", [14] = "defence", [15] = "misc"
+}
+
 local function readCharacterInfo(protocol, msg)
     local kind = msg:peekU8()
-    if kind ~= 3 and kind ~= 4 and kind ~= 5 and kind ~= 11 then
-        return false -- the engine reads the other views
+    if kind ~= 0 and kind ~= 3 and kind ~= 4 and kind ~= 5 and kind ~= 11 then
+        if not state.target then
+            return false -- the engine reads the other views
+        end
+        local failed = msg:peekU16() >= 256 -- the error comes right after the type
+        if not failed then
+            return false
+        end
     end
     msg:getU8()
-    if msg:getU8() > 0 then
+    local code = msg:getU8()
+    if kind == 0 then
+        local base = code == 0 and readBase(msg) or nil
+        state.pendingBases = math.max(0, state.pendingBases - 1)
+        if state.pendingBases == 0 and state.target and alive() then
+            if base then
+                state.base, state.own = base, base.own
+                updateCharacterBox()
+                buildMenu()
+                renderInspection()
+            else
+                UI.CharacterBox:setText(state.target.name)
+                showError(code)
+            end
+        end
+        return
+    end
+    if code > 0 then
+        if state.pendingBases == 0 and state.view == ERROR_VIEWS[kind] then
+            showError(code)
+        end
         return
     end
 
@@ -1108,7 +1222,9 @@ local function readCharacterInfo(protocol, msg)
             end
             table.insert(entries, entry)
         end
-        loadHistory(kind == 3 and "deaths" or "kills", page, pages, entries)
+        if state.pendingBases == 0 then
+            loadHistory(kind == 3 and "deaths" or "kills", page, pages, entries)
+        end
     elseif kind == 5 then
         local data = { points = msg:getU16(), unlocked = {} }
         msg:getU16() -- secret achievements unlocked
@@ -1123,8 +1239,10 @@ local function readCharacterInfo(protocol, msg)
             end
             data.unlocked[id] = entry
         end
-        state.achievements = data
-        renderAchievements()
+        if state.pendingBases == 0 then
+            state.achievements = data
+            renderAchievements()
+        end
     else
         local current = msg:getU8()
         local list = {}
@@ -1137,7 +1255,9 @@ local function readCharacterInfo(protocol, msg)
                 unlocked = msg:getU8() == 1
             })
         end
-        loadTitles(current, list)
+        if state.pendingBases == 0 then
+            loadTitles(current, list)
+        end
     end
 end
 
@@ -1149,6 +1269,9 @@ local function loadInspection(data)
     if data.playerDescriptions and #data.playerDescriptions > 0 then
         state.inspection = data.playerDescriptions
         renderInspection()
+    end
+    if state.target and alive() then
+        buildEquipment()
     end
 end
 
@@ -1274,23 +1397,47 @@ end
 
 -- Called when the game ends: without the Lua handler the C++ reader of 0xDA takes the packet again.
 function Cyclopedia.unregisterCharacterPackets()
+    state.target, state.base, state.own, state.pendingBases = nil, nil, true, 0
     ProtocolGame.unregisterOpcode(OPCODE_CHARACTER_INFO)
 end
 
-local function showModern()
-    UI = g_ui.loadUI("character1410", contentContainer)
+-- one page at a time: the answers do not say which character they are of
+local function closePage()
+    if alive() then
+        UI:destroy()
+    end
+    UI = nil
+end
+
+local function openPage(parent, target)
+    local changed = (state.target and state.target.id) ~= (target and target.id)
+    closePage()
+    UI = g_ui.loadUI("/game_cyclopedia/tab/character/character1410", parent)
     UI:show()
     ProtocolGame.unregisterOpcode(OPCODE_CHARACTER_INFO)
     ProtocolGame.registerOpcode(OPCODE_CHARACTER_INFO, readCharacterInfo)
 
-    controllerCyclopedia.ui.CharmsBase:setVisible(true)
-    controllerCyclopedia.ui.GoldBase:setVisible(true)
-    controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
-
+    state.target, state.base, state.own = target, nil, target == nil
+    if changed then
+        state.items, state.appearances = {}, {}
+        state.achievements = { points = 0, unlocked = {} }
+        state.titles = { current = 0, list = {} }
+        state.loyaltyTitle = nil
+        state.pendingBases = state.pendingBases + 1
+        info(0)
+    elseif target then
+        state.pendingBases = state.pendingBases + 1
+        info(0)
+    end
     state.view, state.group, state.inspection = "inspect", nil, nil
     state.inspectionItems, state.inspectionSlot = nil, nil
     state.itemSearch, state.titleSearch = "", ""
+    UI.Inspect.WheelButton:setVisible(target == nil)
+    UI.CharacterBox.onClick = function()
+        state.group = nil
+        selectView("inspect")
+        info(9)
+    end
     setupControls()
     buildStats()
     buildEquipment()
@@ -1298,15 +1445,45 @@ local function showModern()
     updateCharacterBox()
     renderInspection()
     selectView("inspect")
-    info(11) -- current title
+    if not target then
+        info(11) -- current title
+    end
     info(10) -- loyalty title
     info(9)  -- details of the inspection
+end
+
+local function showModern()
+    controllerCyclopedia.ui.CharmsBase:setVisible(true)
+    controllerCyclopedia.ui.GoldBase:setVisible(true)
+    controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
+    openPage(contentContainer, nil)
+end
+
+-- The page of a character of the account search, inside the window that asks for it (CharacterInfoDialog in
+-- FriendsAccountSearchPage.qml). The id comes with the character in 0x74; the server checks what may be seen.
+function Cyclopedia.openCharacterInfo(id, name, parent)
+    if controllerCyclopedia.ui and controllerCyclopedia.ui:isVisible() then
+        hide()
+    end
+    openPage(parent, { id = id, name = name })
+end
+
+function Cyclopedia.closeCharacterInfo()
+    if state.target then
+        closePage()
+    end
 end
 
 -- this screen replaces the one of character.lua (single-version client: the legacy functions there are dead code,
 -- to be removed when the two files are merged) -----------------------------
 local function replace(name, modern)
-    Cyclopedia[name] = modern
+    Cyclopedia[name] = function(...)
+        -- an answer of the character that was on screen before
+        if state.pendingBases == 0 then
+            return modern(...)
+        end
+    end
 end
 
 function showCharacter()
@@ -1324,4 +1501,4 @@ replace("onCyclopediaCharacterOffenceStats", loadOffence)
 replace("onCyclopediaCharacterDefenceStats", loadDefence)
 replace("onCyclopediaCharacterMiscStats", loadMisc)
 replace("loadCharacterCombatStats", function() end)
-Cyclopedia.loadCharacterInspection = loadInspection
+replace("loadCharacterInspection", loadInspection)

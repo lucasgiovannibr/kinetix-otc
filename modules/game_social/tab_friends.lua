@@ -151,8 +151,9 @@ local function renderFriend(row, friend)
     if not row.cells then
         row.outfit = create('UICreature', row, 3, 1, 64, 64)
         row.outfit:setPhantom(true)
-        row.name = label(row, 72, 18, '', 240)
-        row.title = label(row, 72, 34, '', 240, 'SocialTitleText')
+        row.name = label(row, 72, 18, '', 215)
+        row.title = label(row, 72, 34, '', 215, 'SocialTitleText')
+        row.details = create('SocialDetailsButton', row, 290, 23)
         createColumns(row, FriendColumns, 26)
         row.cells[1]:setVisible(false)
     end
@@ -165,6 +166,9 @@ local function renderFriend(row, friend)
         fitLabel(row.cells[i], tostring(values[i] or ''))
     end
     row.cells[2]:setTextAlign(AlignRight)
+    row.details.onClick = function()
+        searchCharacter(friend.name)
+    end
     -- left click shows the account in Search (showAccountDetails of the QML), right click the group menu
     row.onMouseRelease = function(widget, mousePos, button)
         if not widget:containsPoint(mousePos) then
@@ -351,10 +355,10 @@ Tabs.invites = {
 -- search ---------------------------------------------------------------------
 
 local CharacterColumns = {
-    { x = 0, width = 336, title = 'Characters' },
-    { x = 336, width = 50, title = 'Level' },
-    { x = 386, width = 120, title = 'Vocation' },
-    { x = 506, width = 186, title = 'World' },
+    { x = 0, width = 456, title = 'Characters' },
+    { x = 456, width = 50, title = 'Level' },
+    { x = 506, width = 100, title = 'Vocation' },
+    { x = 606, width = 100, title = 'World' },
 }
 
 -- "Invite as friend" needs an account with a main character (friends_account_search_button_friendinvite_tooltip)
@@ -367,13 +371,31 @@ function hasMainCharacter(result)
     return false
 end
 
+-- the page of the character takes the place of the search (showCharacterInfo of FriendsAccountSearchPage.qml)
+function closeCharacterDetails()
+    if not searchUi.character or not searchUi.character:isVisible() then
+        return
+    end
+    modules.game_cyclopedia.Cyclopedia.closeCharacterInfo()
+    searchUi.character:setVisible(false)
+    searchUi.page:setVisible(true)
+    setBackButton(nil)
+end
+
+function openCharacterDetails(character)
+    searchUi.page:setVisible(false)
+    searchUi.character:setVisible(true)
+    setBackButton(closeCharacterDetails)
+    modules.game_cyclopedia.Cyclopedia.openCharacterInfo(character.id, character.name, searchUi.character)
+end
+
 local function renderCharacter(row, character)
     if not row.cells then
-        row.outfit = create('UICreature', row, 3, 1, 64, 64)
-        row.outfit:setPhantom(true)
-        row.name = label(row, 72, 18, '', 230, 'SocialVipNameText')
-        row.title = label(row, 72, 34, '', 250, 'SocialTitleText')
-        row.main = create('SocialIcon', row, 306, 21, 9, 8)
+        row.outfit = create('UICreature', row, 10, 1, 64, 64)
+        row.name = label(row, 79, 18, '', 230, 'SocialVipNameText')
+        row.title = label(row, 79, 34, '', 250, 'SocialTitleText')
+        row.details = create('SocialDetailsButton', row, 429, 23)
+        row.main = create('SocialIcon', row, 313, 21, 9, 8)
         row.main:setImageSource('/images/game/entergame/maincharacter')
         row.main:setPhantom(false)
         row.main:setTooltip(tr("This character is the account's main character."))
@@ -385,7 +407,15 @@ local function renderCharacter(row, character)
     -- VipOnline style for online characters (FriendsAccountSearchPage.qml)
     row.name:setOn(character.isOnline == true)
     fitLabel(row.title, character.title or '')
+    -- the outfit, the name, the title and the button open the character
+    for _, widget in ipairs({ row.outfit, row.name, row.title, row.details }) do
+        widget:setPhantom(false)
+        widget.onClick = function()
+            openCharacterDetails(character)
+        end
+    end
     row.main:setVisible(character.isMain == true)
+    row.main:setMarginLeft(79 + row.name:getTextSize().width + 5)
     local values = { '', character.level, character.vocation, character.world }
     for i = 2, #row.cells do
         fitLabel(row.cells[i], tostring(values[i] or ''))
@@ -399,6 +429,7 @@ local function updateSearch()
     end
     local showResult = searchState == 'result' and search ~= nil
     searchUi.details:setVisible(showResult)
+    searchUi.result:getParent():setVisible(not showResult)
     if searchState == 'noresults' then
         searchUi.result:setText(tr('No result.'))
     elseif searchState == 'prompt' then
@@ -413,6 +444,8 @@ local function updateSearch()
     local info = search.showAccountInfo
     searchUi.accountBox:setVisible(info)
     if info then
+        -- the last login only shows while nobody of the account is online
+        searchUi.lastLoginRow:setVisible(not search.isOnline)
         searchUi.online:setText(search.isOnline and tr('online') or tr('offline'))
         -- FriendsAccountSearchPage.qml: textColors VipOnline / VipOffline
         searchUi.online:setOn(search.isOnline == true)
@@ -420,22 +453,32 @@ local function updateSearch()
             and os.date('%Y-%m-%d %H:%M', search.lastGameLogin) or '')
         searchUi.premium:setText(search.isPremium and tr('Premium') or tr('free'))
         fitLabel(searchUi.loyalty, search.loyaltyTitle or '')
-        for i, icon in ipairs(searchUi.badges) do
-            local badge = search.badges[i]
-            icon:setVisible(badge ~= nil)
-            if badge then
-                icon:setImageSource('/game_social/images/friend-badge-icons')
-                icon:setImageClip({ x = (badge.id - 1) * 64, y = 0, width = 64, height = 64 })
-                icon:setTooltip(badge.name)
-            end
+        searchUi.loyalty:setVisible((search.loyaltyTitle or '') ~= '')
+        searchUi.badges:destroyChildren()
+        for _, badge in ipairs(search.badges) do
+            local icon = g_ui.createWidget('SocialBadge', searchUi.badges)
+            icon:setImageClip({ x = (badge.id - 1) * 64, y = 0, width = 64, height = 64 })
+            icon:setTooltip(badge.name)
         end
+        -- centred while the badges fit, else a scroll bar
+        local width = #search.badges * 66 - 2
+        local fits = width <= 460
+        searchUi.badges:setWidth(math.max(1, math.min(width, 460)))
+        searchUi.badges:setMarginLeft(250 + math.floor((460 - searchUi.badges:getWidth()) / 2))
+        searchUi.badges:setMarginTop(fits and 13 or 5)
+        searchUi.badgesBar:setVisible(not fits)
     end
 
     local canInvite = not search.isFriendOrInvited and not search.isOnBlacklist and hasMainCharacter(search)
     searchUi.inviteButton:setEnabled(canInvite)
     searchUi.inviteButton:setTooltip(tr('Only accounts with a main character can be invited as friends.'))
-    searchUi.blacklistButton:setEnabled(not search.isOnBlacklist)
-    searchUi.characters:setItems(search.characters, false)
+    -- FriendsAccountSearchPage.qml: both buttons have the same condition
+    searchUi.blacklistButton:setEnabled(canInvite)
+    for i, entry in ipairs(searchUi.tables) do
+        local chosen = i == (info and 1 or 2)
+        entry.frame:setVisible(chosen)
+        entry.list:setItems(chosen and search.characters or {}, false)
+    end
 end
 
 -- FriendsAccountSearchPage.qml: the search needs at least 2 characters (nameFilterText.text.length >= 2)
@@ -489,7 +532,11 @@ function getSearchState()
 end
 
 Tabs.search = {
-    create = function(panel)
+    create = function(window)
+        searchUi.character = create('UIWidget', window, 41, 2, 668, 418)
+        searchUi.character:setVisible(false)
+        local panel = create('UIWidget', window, 0, 0, 750, 421)
+        searchUi.page = panel
         local box = create('SocialRaised', panel, 15, 0, 720, 41)
         -- right aligned against the field; a longer translation grows to the left
         label(box, 15, 15, tr('Search Character:'), 303, 'SocialRightText')
@@ -504,26 +551,31 @@ Tabs.search = {
         searchUi.result = create('SocialEmpty', sunken, 1, 1, 718, 372)
 
         -- account block, buttons and the character table (FriendsAccountSearchPage.qml)
-        local details = create('UIWidget', sunken, 1, 1, 718, 372)
+        local details = create('UIWidget', panel, 15, 47, 720, 374)
         searchUi.details = details
-        local account = create('UIWidget', details, 0, 0, 470, 90)
+        local account = create('SocialRaised', details, 0, 0, 720, 91)
         searchUi.accountBox = account
-        label(account, 8, 8, tr('Online Status:'), 110, 'SocialTitleText')
-        searchUi.online = label(account, 120, 8, '', 150, 'SocialOnlineStatusText')
-        label(account, 8, 24, tr('Last Game Login:'), 110, 'SocialTitleText')
-        searchUi.lastLogin = label(account, 120, 24, '', 150)
-        label(account, 8, 40, tr('Account Status:'), 110, 'SocialTitleText')
-        searchUi.premium = label(account, 120, 40, '', 150)
-        searchUi.loyalty = label(account, 8, 56, '', 260)
-        searchUi.badges = {}
-        for i = 1, 8 do
-            local icon = create('SocialIcon', account, 280 + ((i - 1) % 4) * 40, 6 + math.floor((i - 1) / 4) * 40, 36, 36)
-            icon:setPhantom(false)
-            icon:setVisible(false)
-            searchUi.badges[i] = icon
-        end
+        label(account, 10, 10, tr('Online Status:'), 110)
+        searchUi.online = label(account, 122, 10, '', 85, 'SocialOnlineStatusText')
+        searchUi.lastLoginRow = create('UIWidget', account, 0, 29, 245, 14)
+        searchUi.lastLoginRow:setPhantom(true)
+        label(searchUi.lastLoginRow, 10, 0, tr('Last Game Login:'), 110)
+        searchUi.lastLogin = label(searchUi.lastLoginRow, 122, 0, '', 122)
+        label(account, 10, 48, tr('Account Status:'), 110)
+        searchUi.premium = label(account, 122, 48, '', 85)
+        searchUi.loyalty = label(account, 10, 67, '', 235)
+        searchUi.badges = create('SocialBadges', account, 250, 13, 460, 66)
+        searchUi.badgesBar = create('TibiaHorizontalScrollBar', account, 250, 73, 460)
+        searchUi.badges:setHorizontalScrollBar(searchUi.badgesBar)
 
-        searchUi.inviteButton = create('SocialButton', details, 586, 10, 120, 20)
+        -- below the account box, or in its place when the account is not shown
+        searchUi.tables = {}
+        for _, top in ipairs({ 96, 0 }) do
+            local frame, list = createTable(details, 0, top, 720, 349 - top, CharacterColumns,
+                { rowStyle = 'SocialRow', rowHeight = 66, render = renderCharacter })
+            table.insert(searchUi.tables, { frame = frame, list = list })
+        end
+        searchUi.inviteButton = create('SocialButton', details, 255, 354, 100, 20)
         searchUi.inviteButton:setText(tr('Invite as friend'))
         searchUi.inviteButton.onClick = function()
             if search then
@@ -532,7 +584,7 @@ Tabs.search = {
                 refreshSearch()
             end
         end
-        searchUi.blacklistButton = create('SocialButton', details, 586, 36, 120, 20)
+        searchUi.blacklistButton = create('SocialButton', details, 365, 354, 100, 20)
         searchUi.blacklistButton:setText(tr('Add to Blacklist'))
         searchUi.blacklistButton.onClick = function()
             if search then
@@ -541,10 +593,6 @@ Tabs.search = {
                 refreshSearch()
             end
         end
-
-        local _
-        _, searchUi.characters = createTable(details, 6, 96, 706, 270, CharacterColumns,
-            { rowStyle = 'SocialRow', rowHeight = 66, render = renderCharacter })
 
         searchUi.field.onTextChange = function(_, text)
             setSearchButtonEnabled(isSearchableName(text))

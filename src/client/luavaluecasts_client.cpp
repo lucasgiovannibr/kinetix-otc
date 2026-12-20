@@ -964,7 +964,7 @@ int push_luavalue(const BestiaryOverviewMonsters& monster) {
 int push_luavalue(const CyclopediaCharacterGeneralStats& stats) {
     g_lua.createTable(0, 26);
     g_lua.pushInteger(stats.experience);
-    g_lua.setField("xperiencee");
+    g_lua.setField("experience");
     g_lua.pushInteger(stats.level);
     g_lua.setField("level");
     g_lua.pushInteger(stats.levelPercent);

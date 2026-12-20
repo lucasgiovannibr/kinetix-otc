@@ -44,7 +44,14 @@ local function layoutTabs()
     end
 end
 
+-- "Back" of the Social dialog: only on the page of a character (backButtonVisible of SocialDialog.qml)
+function setBackButton(callback)
+    window.backButton:setVisible(callback ~= nil)
+    window.backButton.onClick = callback
+end
+
 function selectTab(id)
+    closeCharacterDetails()
     currentTab = id
     layoutTabs()
     for name, panel in pairs(panels) do
@@ -111,6 +118,7 @@ end
 
 function hide()
     if window then
+        closeCharacterDetails()
         window:hide()
     end
     if button then

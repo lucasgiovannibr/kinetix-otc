@@ -523,6 +523,15 @@ UIWidget
       size: 64 64
       phantom: true
 
+    // no outfit known yet
+    UIWidget
+      id: Unknown
+      anchors.centerIn: Outfit
+      size: 64 64
+      image-source: /images/game/entergame/unknownoutfit
+      phantom: true
+      visible: false
+
     CharLabel
       id: Info
       anchors.top: parent.top
@@ -551,6 +560,27 @@ UIWidget
       layout:
         type: verticalBox
         spacing: 3
+
+  // ---- character that may not be seen ------------------------------------------------------------------
+  CharBox
+    id: Error
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    TibiaText
+      id: Text
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 20
+      margin-right: 20
+      text-wrap: true
+      text-auto-resize: true
+      text-align: center
 
   // ---- You are inspecting ----------------------------------------------------------------------------
   UIWidget
@@ -688,6 +718,7 @@ UIWidget
           type: verticalBox
 
       CharLabel
+        id: BadgesTitle
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 253

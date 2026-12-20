@@ -1,6 +1,6 @@
 // "Social"; positions measured on the reference, relative to the window
 SocialText < TibiaText
-  height: 13
+  height: 14
   phantom: true
 
   // text of the chosen table row (styleData.selected: TextFieldTextSelected); setOn by the Lua
@@ -51,6 +51,22 @@ SocialSearchButton < SocialButton
     anchors.fill: parent
     margin: 1
     visible: false
+
+// badges of the searched account, in a line
+SocialBadges < ScrollablePanel
+  height: 66
+  layout:
+    type: horizontalBox
+    spacing: 2
+
+SocialBadge < UIWidget
+  size: 64 64
+  image-source: /game_social/images/friend-badge-icons
+
+// opens the details of a character (FriendsFriendListPage.qml, FriendsAccountSearchPage.qml)
+SocialDetailsButton < TibiaButton
+  size: 20 20
+  icon: /images/icons/icon-displayresults
 
 SocialPanel < UIWidget
 
@@ -183,6 +199,15 @@ SocialWindow < MainWindow
     margin-left: 644
     !text: tr('Refresh')
     @onClick: modules.game_social.refresh()
+
+  SocialButton
+    id: backButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 506
+    margin-left: 644
+    !text: tr('Back')
+    visible: false
 
   SocialButton
     id: closeButton
