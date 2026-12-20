@@ -423,7 +423,7 @@ step(function()
         eq(f.y - ui():getY(), 17, 'frame below the outfit')
     end)
     test('podium, outfit and flag stick out of the frame like the QML', function()
-        box('creatureOutfit', 1, -17, 64, 64)
+        box('creatureOutfit', -1, -17, 64, 64)
         box('podium', 12, -5, 65, 67)
         -- one short name: the whole flag image (186 px), like the official print with "Quentin"
         box('captionFlag', 0, -7, 186, 27)
@@ -1168,6 +1168,72 @@ step(function()
     else
         g_settings.remove('npcTrade')
     end
+end)
+
+-- focus, chat off and the 250 ms the server asks between two lines
+step(function()
+    if not modules.game_console.isChatEnabled() then modules.game_console.toggleChat() end
+    parse(talkPartners({ 0x40000001 }, BUTTONS))
+end)
+
+step(function()
+    test('only the entry line takes the focus in the conversation part', function()
+        for _, id in ipairs({ 'chatSlot', 'consoleBuffer', 'windowButtons', 'captionFlag', 'podium', 'creatureOutfit' }) do
+            eq(C:findWidget('#' .. id):isFocusable(), false, id)
+        end
+        local input = C:findWidget('#chatInput')
+        eq(C:focusChatInput(), true, 'focused')
+        eq(ui():getFocusedChild():getId(), 'dialogFrame', 'frame keeps the focus')
+        eq(input:isFocused(), true, 'input')
+    end)
+    test('chat off: the line takes no text but still gets the mouse, and a click turns the chat on', function()
+        local input = C:findWidget('#chatInput')
+        modules.game_console.toggleChat()
+        eq(input:isEditable(), false, 'editable')
+        eq(input:isFocused(), false, 'focused')
+        eq(input:isEnabled(), true, 'enabled (a disabled widget gets no mouse press)')
+        signalcall(input.onMousePress, input, { x = 0, y = 0 }, MouseRightButton)
+        eq(modules.game_console.isChatEnabled(), false, 'right click')
+        signalcall(input.onMousePress, input, { x = 0, y = 0 }, MouseLeftButton)
+        eq(modules.game_console.isChatEnabled(), true, 'left click')
+        eq(input:isEditable(), true, 'editable again')
+        eq(input:isFocused(), true, 'focused again')
+    end)
+    test('a second line right after the first is not sent nor shown', function()
+        local realTalk, sent = g_game.talkPrivate, {}
+        g_game.talkPrivate = function(_, _, text) sent[#sent + 1] = text end
+        local input = C:findWidget('#chatInput')
+        local ok, err = pcall(function()
+            C.lastNpcLineAt = nil
+            local before = lines()
+            eq(C:onConsoleTextClicked('job'), true, 'first')
+            eq(C:onConsoleTextClicked('name'), false, 'second')
+            input:setText('typed')
+            C:onConsoleKeyPress({ value = KeyEnter })
+            eq(input:getText(), 'typed', 'refused text stays')
+            eq(table.concat(sent, ','), 'job', 'sent')
+            eq(lines(), before + 1, 'lines')
+            C.lastNpcLineAt = g_clock.millis() - 1000
+            C:onConsoleKeyPress({ value = KeyEnter })
+            eq(input:getText(), '', 'sent text leaves')
+            eq(table.concat(sent, ','), 'job,typed', 'sent later')
+        end)
+        g_game.talkPrivate = realTalk
+        assert(ok, err)
+    end)
+    test('chat button text fits the 64 px button', function()
+        local button = C:findWidget('#chatModeButton')
+        for _, text in ipairs({ tr('Chat On') .. '*', tr('Chat Off') }) do
+            assert(C:measureTextWidth(text) <= 58, text)
+        end
+        assert(button:getWidth() == 64)
+    end)
+    ui():getParent():focusChild(nil, ActiveFocusReason)
+    ui():setOpacity(0.5) -- wtest_npc8: the chat area as see-through as the frame
+end)
+
+step(function()
+    g_app.doScreenshot('wtest_npc8.png')
 end)
 
 step(function()

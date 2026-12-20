@@ -1267,6 +1267,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UICreature>("setCenter", &UICreature::setCenter);
     g_lua.bindClassMemberFunction<UICreature>("isCentered", &UICreature::isCentered);
     g_lua.bindClassMemberFunction<UICreature>("setSharpScaling", &UICreature::setSharpScaling);
+    g_lua.bindClassMemberFunction<UICreature>("setCenterBoundingBox", &UICreature::setCenterBoundingBox);
 
     g_lua.registerClass<UIMap, UIWidget>();
     g_lua.bindClassStaticFunction<UIMap>("create", [] { return std::make_shared<UIMap>(); });

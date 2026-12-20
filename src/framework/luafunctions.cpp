@@ -762,6 +762,7 @@ void Application::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIWidget>("setOpacity", &UIWidget::setOpacity);
     g_lua.bindClassMemberFunction<UIWidget>("setShadowOffset", &UIWidget::setShadowOffset);
     g_lua.bindClassMemberFunction<UIWidget>("setShadowColor", &UIWidget::setShadowColor);
+    g_lua.bindClassMemberFunction<UIWidget>("setGroupOpacity", &UIWidget::setGroupOpacity);
     g_lua.bindClassMemberFunction<UIWidget>("setShadowOpacity", &UIWidget::setShadowOpacity);
     g_lua.bindClassMemberFunction<UIWidget>("setRotation", &UIWidget::setRotation);
     g_lua.bindClassMemberFunction<UIWidget>("setTop", &UIWidget::setTop);

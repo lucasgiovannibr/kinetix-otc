@@ -4018,6 +4018,10 @@ function UICreature:setCreatureSize(size) end
 ---@param sharp boolean
 function UICreature:setSharpScaling(sharp) end
 
+---Centers the bounding box of the figure (the one the 15.40 assets give for each direction)
+---@param center boolean
+function UICreature:setCenterBoundingBox(center) end
+
 ---@return Creature | nil
 function UICreature:getCreature() end
 
@@ -6304,6 +6308,10 @@ function UIWidget:setShadowOffset(offset) end
 ---Color of the drop shadow, black by default (OTUI `shadow-color`; its alpha also counts).
 ---@param color Color
 function UIWidget:setShadowColor(color) end
+
+---Applies the opacity to the widget and its children as one picture, so overlapping images stay even
+---@param group boolean
+function UIWidget:setGroupOpacity(group) end
 
 ---Opacity of the drop shadow, 1 by default (OTUI `shadow-opacity`).
 ---@param opacity number

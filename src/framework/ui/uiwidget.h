@@ -788,6 +788,7 @@ protected:
     bool m_marginLeftAuto{ false };
     bool m_marginRightAuto{ false };
     float m_opacity{ 1.f };
+    bool m_groupOpacity{ false };
     float m_rotation{ 0.f };
     Point m_shadowOffset;
     Color m_shadowColor{ Color::black };
@@ -870,6 +871,7 @@ public:
     void setPaddingBottom(const int padding) { m_padding.bottom = padding; updateLayout(); }
     void setPaddingLeft(const int padding) { m_padding.left = padding; updateLayout(); }
     void setOpacity(const float opacity) { m_opacity = std::clamp<float>(opacity, 0.0f, 1.0f); repaint(); }
+    void setGroupOpacity(const bool v) { m_groupOpacity = v; repaint(); }
     void setRotation(const float degrees) { m_rotation = degrees; repaint(); }
     void setShadowOffset(const Point& offset) { m_shadowOffset = offset; repaint(); }
     void setShadowColor(const Color& color) { m_shadowColor = color; repaint(); }

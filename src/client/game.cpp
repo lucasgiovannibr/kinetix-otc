@@ -1380,7 +1380,7 @@ void Game::inspectNpcTrade(const ItemPtr& item)
     if (!canPerformGameAction() || !item)
         return;
 
-    m_protocolGame->sendInspectNpcTrade(item->getId(), item->getCount());
+    m_protocolGame->sendInspectNpcTrade(item->getId(), item->getCountOrSubType());
 }
 
 void Game::buyItem(const ItemPtr& item, const uint16_t amount, const bool ignoreCapacity, const bool buyWithBackpack)

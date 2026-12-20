@@ -163,7 +163,7 @@ void Creature::drawLight(const Point& dest, LightView* lightView) {
         paperdoll->drawLight(dest, m_outfit.hasMount(), lightView);
 }
 
-void Creature::draw(const Rect& destRect, const uint8_t size, const bool center, const bool sharp)
+void Creature::draw(const Rect& destRect, const uint8_t size, const bool center, const bool sharp, const bool centerBoundingBox)
 {
     if (!canDraw())
         return;
@@ -179,6 +179,16 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center,
         Point p = center
             ? Point((fbSize - nativeSize) / 2 + (nativeSize - baseSprite)) + getDisplacement()
             : Point(fbSize - baseSprite) + getDisplacement();
+
+        if (centerBoundingBox) {
+            auto* type = getThingType();
+            const auto& box = type ? type->getIdleBoundingBox(getDirection()) : Rect();
+            if (box.isValid()) {
+                // the 15.40 client centers the box of the looked at direction, not the sprite
+                p = Point((fbSize - box.width()) / 2, (fbSize - box.height()) / 2) - box.topLeft()
+                    + (type->getSize().toPoint() - Point(1)) * baseSprite + getDisplacement();
+            }
+        }
 
         internalDraw(p);
         if (isMarked())           internalDraw(p, getMarkedColor());

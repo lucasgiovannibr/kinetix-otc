@@ -22,6 +22,7 @@ local dialogStyleLoaded = false
 -- FUN_14022e060 with default 1000, minimum 5): the oldest lines go past 1000.
 local DIALOG_BACKLOG_MAX = 1000
 local dialogLabelCount = 0
+local NPC_LINE_INTERVAL = 300
 local function createDialogLabel(consoleBuffer, entry)
     if not dialogStyleLoaded then
         g_ui.importStyle('/game_npctrade/styles/npcdialog')
@@ -90,14 +91,22 @@ function controllerNpcTrader:onConsoleTextClicked(widget, text)
     end
 
     if not text or text == "" then
-        return
+        return false
     end
+    -- the server drops a line that comes less than 250 ms after the last one: without this the dialog
+    -- would show a line the NPC never got (the margin covers packets that arrive closer together)
+    local now = g_clock.millis()
+    if self.lastNpcLineAt and now - self.lastNpcLineAt < NPC_LINE_INTERVAL then
+        return false
+    end
+    self.lastNpcLineAt = now
 
     -- sendNpcMessage talks to the NPC, keeps the line in the NPC history and writes it here
     -- (onNpcTalk); the NPCs tab does not need to be open
     modules.game_console.sendNpcMessage(text)
     -- "bye" only goes to the NPC, like the official sendKeyword: the server ends the
     -- conversation and closes the window with 0x1C
+    return true
 end
 
 function controllerNpcTrader:cloneConsoleMessages()
@@ -358,7 +367,11 @@ function controllerNpcTrader:setupWindowDragBehavior()
         end
     end
 
-    -- opacity: hasFocus ? 1.0 : 0.90
+    -- opacity: hasFocus ? 1.0 : 0.90, the same for the whole window: without the group the chat area, drawn
+    -- over the frame, stays almost opaque
+    if self.ui.setGroupOpacity then
+        self.ui:setGroupOpacity(true)
+    end
     self.ui.dialogStack = true -- a dialog like the others: hidden while another one is open
     self.ui.onFocusChange = function(widget, focused)
         if focused then
@@ -463,6 +476,9 @@ function controllerNpcTrader:refreshTalkPartnerView()
             creatureOutfit:setImageSource("")
             creatureOutfit:setImageRect({ x = 0, y = 0, width = 0, height = 0 })
             creatureOutfit:setOutfit(self.outfit)
+            if creatureOutfit.setCenterBoundingBox then
+                creatureOutfit:setCenterBoundingBox(true)
+            end
         end
     end
 end
@@ -567,7 +583,7 @@ end
 function controllerNpcTrader:navigateInputHistory(step)
     local input = self:findWidget(".inputConsole")
     local history = self:getInputHistory()
-    if not input or not input:isEnabled() then
+    if not input or not input:isEditable() then
         return
     end
     local index = math.min(math.max((self.inputHistoryIndex or 0) + step, 0), #history)
@@ -598,9 +614,38 @@ function controllerNpcTrader:setupChatInput()
     end, self.ui)
     g_keyboard.bindKeyPress('Shift+Up', function() self:navigateInputHistory(1) end, input)
     g_keyboard.bindKeyPress('Shift+Down', function() self:navigateInputHistory(-1) end, input)
-    if input:isEnabled() then
-        input:focus() -- initialFocusItem: chatInput
+    -- a click on the line with the chat off turns the chat on, like the main chat line
+    connect(input, {
+        onMousePress = function(_, _, mouseButton)
+            if mouseButton == MouseLeftButton and not modules.game_console.isChatEnabled() then
+                self:toggleChatMode()
+            end
+        end
+    })
+    -- the rest of the dialog never takes the focus from the line (keepChatInputFocus)
+    for _, id in ipairs({ "#chatSlot", "#consoleBuffer", "#tradeSeparator", "#windowButtons", "#captionFlag",
+        "#podium", "#creatureOutfit" }) do
+        local block = self:findWidget(id)
+        if block then
+            block:setFocusable(false)
+        end
     end
+    self:updateChatButton()
+    self:focusChatInput() -- initialFocusItem: chatInput
+end
+
+-- Focuses the entry line and its parents, as a mouse press does. False with the chat off.
+function controllerNpcTrader:focusChatInput()
+    local input = self:findWidget(".inputConsole")
+    if not input or not input:isEditable() or not input:isVisible() then
+        return false
+    end
+    local widget = input
+    while widget and widget ~= self.ui do
+        widget:focus()
+        widget = widget:getParent()
+    end
+    return true
 end
 
 function controllerNpcTrader:onConsoleKeyPress(event)
@@ -609,9 +654,11 @@ function controllerNpcTrader:onConsoleKeyPress(event)
         if input then
             local text = input:getText()
             if text and #text > 0 then
-                controllerNpcTrader:addInputHistory(text)
-                controllerNpcTrader:onConsoleTextClicked(nil, text)
-                input:clearText()
+                -- refused (too soon after the last one): the text stays in the line
+                if controllerNpcTrader:onConsoleTextClicked(nil, text) then
+                    controllerNpcTrader:addInputHistory(text)
+                    input:clearText()
+                end
             end
         end
     end
@@ -675,9 +722,7 @@ function setNpcDialogInputText(text)
     end
     input:setText(text)
     input:setCursorPos(#text)
-    if input:isEnabled() then
-        input:focus()
-    end
+    controllerNpcTrader:focusChatInput()
 end
 
 -- Same states as the console button: "Chat On", "Chat On*" (chat opened for one message, it goes
@@ -696,7 +741,13 @@ function controllerNpcTrader:updateChatButton()
     self.chatMode = self:getChatModeText()
     local inputConsole = self:findWidget(".inputConsole")
     if inputConsole then
-        inputConsole:setEnabled(isChatEnabled)
+        -- editable and not enabled: a disabled widget gets no mouse press
+        inputConsole:setEditable(isChatEnabled)
+        inputConsole:setCursorVisible(isChatEnabled)
+        inputConsole:setFocusable(isChatEnabled)
+        if not isChatEnabled and inputConsole:isFocused() then
+            inputConsole:getParent():focusChild(nil, ActiveFocusReason)
+        end
     end
 end
 
@@ -707,9 +758,8 @@ function onChatModeChanged(enabled)
         return
     end
     controllerNpcTrader:updateChatButton()
-    local input = controllerNpcTrader:findWidget(".inputConsole")
-    if enabled and input then
-        input:focus()
+    if enabled then
+        controllerNpcTrader:focusChatInput()
     end
 end
 

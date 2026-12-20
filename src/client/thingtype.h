@@ -75,6 +75,8 @@ public:
     int getExactSize(int layer = 0, int xPattern = 0, int yPattern = 0, int zPattern = 0, int animationPhase = 0);
     // area covered by the visible pixels in any animation phase, relative to the point given to draw()
     Rect getContentRect(int xPattern = 0, int yPattern = 0, int zPattern = 0);
+    // box of the idle figure, addons included, in sprite coordinates; invalid when there is none
+    Rect getIdleBoundingBox(int direction) const;
     int getRealSize() { return m_realSize; }
     int getLayers() { return m_layers; }
     int getNumPatternX() { return m_numPatternX; }
@@ -236,6 +238,7 @@ private:
 
     Size m_size;
     Point m_displacement;
+    std::vector<Rect> m_idleBoundingBoxes;
 
     Animator* m_animator{ nullptr };
     Animator* m_idleAnimator{ nullptr };

@@ -83,6 +83,11 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
             m_layers = spriteInfo.layers();
             m_opaque = spriteInfo.is_opaque();
 
+            if (frameGroupType != FrameGroupMoving && m_idleBoundingBoxes.empty()) {
+                for (const auto& box : spriteInfo.bounding_box_per_direction())
+                    m_idleBoundingBoxes.emplace_back(box.x(), box.y(), box.width(), box.height());
+            }
+
             const int groupPhases = std::max<int>(1, spritesPhases.size());
             m_animationPhases += groupPhases;
 
@@ -1059,6 +1064,11 @@ uint32_t ThingType::getTextureIndex(const int l, const int x, const int y, const
     return ((l * m_numPatternZ + z)
         * m_numPatternY + y)
         * m_numPatternX + x;
+}
+
+Rect ThingType::getIdleBoundingBox(const int direction) const
+{
+    return direction >= 0 && direction < static_cast<int>(m_idleBoundingBoxes.size()) ? m_idleBoundingBoxes[direction] : Rect();
 }
 
 int ThingType::getExactSize(const int layer, const int xPattern, const int yPattern, const int zPattern, const int animationPhase)

@@ -757,15 +757,7 @@ end
 -- with the chat off, out of the trade addon
 function controllerNpcTrader:releaseTradeFocus()
     self.tradeHasFocus = false
-    local input = self:findWidget(".inputConsole")
-    if input and input:isEnabled() and input:isVisible() then
-        -- the input and its parents, as a mouse press does (UIWidget::recursiveFocus)
-        local widget = input
-        while widget and widget ~= self.ui do
-            widget:focus()
-            widget = widget:getParent()
-        end
-    else
+    if not self:focusChatInput() then
         local panel = self:findWidget("#tradePanel")
         local parent = panel and panel:getParent()
         if parent and parent:getFocusedChild() == panel then

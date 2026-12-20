@@ -87,6 +87,18 @@ void UIWidget::draw(const Rect& visibleRect, const DrawPoolType drawPane)
     if (drawPane == DrawPoolType::FOREGROUND && hasShadow())
         drawShadow(visibleRect);
 
+    if (drawPane == DrawPoolType::FOREGROUND && m_groupOpacity && g_drawPool.getOpacity() < 1.f) {
+        // Applied to each image, the opacity gets lost where they overlap (two layers at 90% are 99% opaque), so
+        // the subtree is drawn opaque into a framebuffer, which is then drawn once with the opacity.
+        if (const auto& foreground = g_drawPool.get(DrawPoolType::FOREGROUND)->getFrameBuffer()) {
+            const Size size = foreground->getSize();
+            g_drawPool.bindFrameBuffer(size);
+            drawContent(visibleRect, drawPane);
+            g_drawPool.releaseFrameBuffer(Rect(Point(), size));
+            return;
+        }
+    }
+
     drawContent(visibleRect, drawPane);
 }
 
