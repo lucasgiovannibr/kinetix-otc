@@ -285,7 +285,7 @@ function TaskBoardController:parseShopItem(raw)
     local data = {
         id = tonumber(raw.id) or 0,
         title = raw.title or "",
-        description = raw.description or "",
+        description = trServer(raw.description or ""),
         price = tonumber(raw.price) or 0,
         bought = (tonumber(raw.bought) or 0) == 1,
         status = tonumber(raw.status) or SHOP_STATUS_AVAILABLE,

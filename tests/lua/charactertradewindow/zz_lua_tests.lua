@@ -366,7 +366,18 @@ local function run(finish)
         local w = window()
         click(w.cancel)
         click(w.nextButton)
-        signalcall(g_game.onCharacterTradeSummary, 50, {})
+        signalcall(g_game.onCharacterTradeSummary, 50, { 'Condition not fulfilled: The character may not own any houses.',
+            'You can highlight at most 4 items.', 'A text of another server.' })
+        local texts = {}
+        local function collect(widget)
+            if widget.getText then texts[#texts + 1] = widget:getText() end
+            for _, child in ipairs(widget:getChildren()) do collect(child) end
+        end
+        collect(w)
+        local all = table.concat(texts, '|')
+        for _, text in ipairs({ 'cumprida: O personagem', 'destacar no m\225ximo 4 itens.', 'A text of another server.' }) do
+            eq(all:find(text, 1, true) ~= nil, true, text)
+        end
     end, 'ct_15_summary_pt')
 
     step('closing and reopening starts clean; the end of the game closes it', function()

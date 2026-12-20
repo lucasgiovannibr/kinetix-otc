@@ -165,6 +165,19 @@ local LINE_ICONS = {
     warning = { '/images/icons/icon-exclamationmark', 4, 10 }
 }
 
+-- the conditions, errors and highlights come ready from the server; two of them carry another text inside
+local function serverText(text)
+    local condition = text:match('^Condition not fulfilled: (.+)$')
+    if condition then
+        return tr('Condition not fulfilled: %s', trServer(condition))
+    end
+    local achievement = text:match('^Achievement "(.+)" accomplished$')
+    if achievement then
+        return tr('Achievement "%s" accomplished', achievement)
+    end
+    return trServer(text)
+end
+
 -- a line of the conditions and of the summary; kind is a key of LINE_ICONS or nil for no icon
 local function addLine(rows, kind, text, color, colored)
     local row = g_ui.createWidget('CharacterTradeLine', rows)
@@ -203,7 +216,7 @@ local function drawConditions()
     end
     for _, condition in ipairs(state.base.conditions) do
         -- CharacterTradeNotifications.qml: the text is always Dialog, only the icon tells the state
-        addLine(rows, condition[2] and 'yes' or 'no', condition[1], COLOR_TEXT)
+        addLine(rows, condition[2] and 'yes' or 'no', serverText(condition[1]), COLOR_TEXT)
     end
 end
 
@@ -315,7 +328,7 @@ local function drawSummary()
     end
 
     for _, message in ipairs(summary.errors) do
-        addLine(rows, 'no', message, COLOR_TEXT)
+        addLine(rows, 'no', serverText(message), COLOR_TEXT)
     end
 
     -- the official client leaves the page empty when the fee is 0
@@ -596,9 +609,9 @@ local function argumentGroups()
     for _, group in ipairs(state.groups) do
         local entries = {}
         for _, entry in ipairs(group[3]) do
-            entries[#entries + 1] = { store = false, id = entry[1], tier = 0, category = group[1], text = entry[2] }
+            entries[#entries + 1] = { store = false, id = entry[1], tier = 0, category = group[1], text = serverText(entry[2]) }
         end
-        groups[#groups + 1] = { category = group[1], name = group[2], entries = entries }
+        groups[#groups + 1] = { category = group[1], name = serverText(group[2]), entries = entries }
     end
 
     if #state.storeItems > 0 then
