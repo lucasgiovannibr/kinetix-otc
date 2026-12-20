@@ -122,8 +122,10 @@ local function parseHouses(data, result)
             return
         end
         local house = {}
-        eachField(data, first, last, function(key, _, a, b)
-            if key == 2 then
+        eachField(data, first, last, function(key, value, a, b)
+            if key == 1 then
+                house.id = value
+            elseif key == 2 then
                 house.name = data:sub(a, b)
             elseif key == 6 then
                 house.pos = readPosition(data, a, b)

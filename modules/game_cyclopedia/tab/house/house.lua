@@ -13,7 +13,7 @@ local SORTS = { "Sort by name", "Sort by size", "Sort by rent", "Sort by bid", "
 
 -- Why an action is not possible, by the code of the server (0 = it is possible). The three lists and their order are
 -- the ones of client.exe 15.40 (houses_error_message_*). The official texts 4, 12 and 13 of the bid also say until when
--- and how many houses, which come in the packet 0xC6 that the engine drops: here they are without the numbers.
+-- and how many houses, which may come in the packet 0xC6 (read by the map): here they are without the numbers.
 local BID_ERRORS = {
     [1] = "Incorrect character name or password.",
     [2] = "Your character does not live on this game world.",

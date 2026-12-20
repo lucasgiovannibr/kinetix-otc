@@ -469,6 +469,66 @@ local function run()
         eq(list:getChildCount() > 5, true)
     end)
 
+    test('map: house icons by the two lists of 0xC6 (yours, auctioned, others)', function()
+        local function le(value, bytes)
+            local out = ''
+            for _ = 1, bytes do
+                out, value = out .. string.char(value % 256), math.floor(value / 256)
+            end
+            return out
+        end
+        -- ProtocolGame::sendHousesInfo: u32, 6 x u8, u8 n x u32 (own), u16 n x u32 (auctioned)
+        local function housesInfo(own, auctioned)
+            local out = string.char(0xC6) .. le(own[1] or 0, 4) .. string.char(0, #own, 0, 3, 3, 1, #own)
+            for _, id in ipairs(own) do out = out .. le(id, 4) end
+            out = out .. le(#auctioned, 2)
+            for _, id in ipairs(auctioned) do out = out .. le(id, 4) end
+            return out
+        end
+        local houses = {}
+        for _, house in ipairs(cyclopedia.CyclopediaMapData.get(1540).houses) do
+            local distance = math.abs(house.pos.x - 32369) + math.abs(house.pos.y - 32241)
+            if house.pos.z == 7 and distance < 130 then houses[#houses + 1] = { distance, house } end
+        end
+        table.sort(houses, function(a, b) return a[1] < b[1] end)
+        assert(#houses >= 4, 'houses of Thais')
+        local ids = {}
+        for i = 1, 4 do ids[i] = houses[i][2].id end
+        assert(ids[1] and ids[1] > 0, 'house id')
+
+        local protocol = ProtocolGame.create()
+        protocol:parseTestBuffer(housesInfo({ ids[1], ids[2] }, { ids[3], ids[1] })) -- at login, with the tab closed
+        cyclopedia.SelectWindow('map', false)
+        C.focusMap({ x = 32369, y = 32241, z = 7 })
+        find('MarkList'):getChildById('house'):setChecked(true)
+        local function icon(i)
+            for _, widget in ipairs(find('minimap'):getChildren()) do
+                if widget.pos and widget:getTooltip() and widget:getTooltip():find(houses[i][2].name, 1, true) then
+                    return widget:getImageClip().x .. ' ' .. widget:getTooltip():match('\n(.*)$')
+                end
+            end
+            error('no icon for ' .. houses[i][2].name)
+        end
+        local yours, auctioned = tr('You own this house.'), tr('This house is currently auctioned.')
+        local others = tr('This house is currently rented or unrentable.')
+        eq(icon(1), '0 ' .. yours, 'first house')
+        eq(icon(2), '0 ' .. yours, 'second house')
+        eq(icon(3), '16 ' .. auctioned, 'auctioned')
+        eq(icon(4), '32 ' .. others, 'rented')
+        -- someone bought the third and the first was left: the open map changes at once
+        protocol:parseTestBuffer(housesInfo({}, { ids[1] }))
+        eq(icon(1), '16 ' .. auctioned, 'left')
+        eq(icon(3), '32 ' .. others, 'bought')
+
+        -- the reader of the engine takes the same bytes: the packet after it is still read
+        unregisterOpcode(0xC6)
+        protocol:parseTestBuffer(housesInfo({ ids[1], ids[2] }, { ids[3] }) .. string.char(0xDD, 8) .. le(35, 2) .. '\1')
+        C.registerMapPackets()
+        registerOpcode(0xC6, C.onHousesInfoPacket)
+        eq(C.getMapExploration().bestiary[35], true, 'packet after the one of the houses')
+        protocol:parseTestBuffer(housesInfo({ ids[1] }, { ids[3] }))
+    end)
+
     controller.ui:hide()
 end
 

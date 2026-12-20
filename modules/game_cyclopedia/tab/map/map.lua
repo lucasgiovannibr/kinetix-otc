@@ -35,12 +35,23 @@ local HIGHLIGHT_PERIOD = 1600 -- milliseconds, fade in and out
 -- are ASSUMED(15.40): the client gives only the layout (see Cyclopedia.readMapData).
 local OPCODE_MAP_DATA = 0xDD
 local OPCODE_MAP_ACTION = 0xDB
+-- 0xC6 CYCLOPEDIASTATICHOUSEDATA, 15.40 (client.exe 0x140672900): ids of the houses for the icons of the map
+local OPCODE_HOUSES_INFO = 0xC6
 local MAP_ACTION_START_DISCOVERING = 0 -- u16 subarea  ASSUMED(15.40)
 local MAP_ACTION_DONATE = 1 -- u16 area, u32 gold (CyclopediaMapDialog.qml donateMoneyForArea)
 local MAP_ACTION_RESET_POINTS = 2 -- u16 subarea  ASSUMED(15.40)
 
 -- what the server told about the exploration of this character
 local exploration
+
+-- The three states of a house on the map, in the order of the icons of icon-map-house-status
+local HOUSE_OWNED, HOUSE_AUCTIONED, HOUSE_UNAVAILABLE = 0, 1, 2
+local HOUSE_TOOLTIPS = {
+    [HOUSE_OWNED] = "You own this house.",
+    [HOUSE_AUCTIONED] = "This house is currently auctioned.",
+    [HOUSE_UNAVAILABLE] = "This house is currently rented or unrentable."
+}
+local houseStates = {} -- [house id] = HOUSE_OWNED or HOUSE_AUCTIONED
 
 local function resetExploration()
     exploration = {
@@ -490,8 +501,9 @@ refreshAssetWidgets = function()
                 local widget = addAssetWidget(minimapWidget, "MinimapFlag", house.pos)
                 widget:setSize({ width = 16, height = 16 })
                 widget:setImageSource("/game_cyclopedia/images/map/icon-map-house-status")
-                widget:setImageClip({ x = 32, y = 0, width = 16, height = 16 })
-                widget:setTooltip(house.name .. "\n" .. tr('This house is currently rented or unrentable.'))
+                local state = houseStates[house.id] or HOUSE_UNAVAILABLE
+                widget:setImageClip({ x = state * 16, y = 0, width = 16, height = 16 })
+                widget:setTooltip(house.name .. "\n" .. tr(HOUSE_TOOLTIPS[state]))
             end
         end
     end
@@ -1065,13 +1077,38 @@ function Cyclopedia.onMapDataPacket(protocol, msg)
     return true
 end
 
+-- ASSUMED(15.40): the first list has the houses of the character and the second the auctioned ones; the client only
+-- gives the layout and the three states
+function Cyclopedia.onHousesInfoPacket(protocol, msg)
+    msg:getU32() -- house of the character
+    for _ = 1, 6 do
+        msg:getU8() -- limits of the account, not used by the map
+    end
+    local own = {}
+    for _ = 1, msg:getU8() do
+        own[#own + 1] = msg:getU32()
+    end
+    houseStates = {}
+    for _ = 1, msg:getU16() do
+        houseStates[msg:getU32()] = HOUSE_AUCTIONED
+    end
+    for _, id in ipairs(own) do
+        houseStates[id] = HOUSE_OWNED
+    end
+    refreshAssetWidgets()
+    return true
+end
+
 function Cyclopedia.registerMapPackets()
+    ProtocolGame.unregisterOpcode(OPCODE_HOUSES_INFO)
+    ProtocolGame.registerOpcode(OPCODE_HOUSES_INFO, Cyclopedia.onHousesInfoPacket)
     ProtocolGame.unregisterOpcode(OPCODE_MAP_DATA)
     ProtocolGame.registerOpcode(OPCODE_MAP_DATA, Cyclopedia.onMapDataPacket)
 end
 
 function Cyclopedia.unregisterMapPackets()
     ProtocolGame.unregisterOpcode(OPCODE_MAP_DATA)
+    ProtocolGame.unregisterOpcode(OPCODE_HOUSES_INFO)
 end
 
 Cyclopedia.resetMapExploration = resetExploration
@@ -1079,3 +1116,5 @@ Cyclopedia.resetMapExploration = resetExploration
 -- the data arrives at any time (login, walking), with the tab closed too
 Cyclopedia.registerMapPackets()
 connect(g_game, { onGameStart = resetExploration, onGameEnd = resetExploration })
+-- only here: the list of the houses comes with the login
+connect(g_game, { onGameEnd = function() houseStates = {} end })

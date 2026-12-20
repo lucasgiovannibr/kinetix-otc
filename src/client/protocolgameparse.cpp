@@ -5076,14 +5076,16 @@ void ProtocolGame::parseCyclopediaHousesInfo(const InputMessagePtr& msg)
 
     msg->getU8(); // 0x01
 
-    msg->getU8(); // 0x01
-    msg->getU32(); // houseClientId
-
-    const uint16_t housesList = msg->getU16(); // g_game().map.houses.getHouses()
-    for (auto i = 0; i < housesList; ++i) {
-        msg->getU32(); // getClientId
+    // the Cyclopedia map (Lua) reads the two lists: houses of the character and auctioned houses
+    const uint8_t ownHouses = msg->getU8();
+    for (auto i = 0; i < ownHouses; ++i) {
+        msg->getU32(); // house id
     }
-    // TO-DO Lua // Otui
+
+    const uint16_t auctionedHouses = msg->getU16();
+    for (auto i = 0; i < auctionedHouses; ++i) {
+        msg->getU32(); // house id
+    }
 }
 
 void ProtocolGame::parseCyclopediaHouseList(const InputMessagePtr& msg)
