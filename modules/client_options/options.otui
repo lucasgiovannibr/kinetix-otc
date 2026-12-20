@@ -249,26 +249,10 @@ TibiaMainDialog
     margin-left: 6
     padding: 7
 
-  TibiaButton
+  LocaleComboBox
     id: languageButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    !tooltip: tr('Change language')
-    @onClick: modules.client_locales.createWindow()
-
-    UIWidget
-      id: flag
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      size: 18 18
-      phantom: true
-
-    UIWidget
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      size: 7 7
-      image-source: /images/ui/icon-arrow7x7-down
-      phantom: true
 
   TibiaButton
     id: exportButton

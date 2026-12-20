@@ -14,42 +14,68 @@ function sendLocale(localeName)
     return false
 end
 
-function createWindow()
-    localesWindow = g_ui.displayUI('locales')
-    local localesPanel = localesWindow:getChildById('localesPanel')
-    local layout = localesPanel:getLayout()
-    local spacing = layout:getCellSpacing()
-    local size = layout:getCellSize()
-
-    local count = 0
-    for name, locale in pairs(installedLocales) do
-        local widget = g_ui.createWidget('LocalesButton', localesPanel)
-        widget:setImageSource('/images/flags/' .. name .. '')
-        widget:setText(locale.languageName)
-        widget.onClick = function()
-            selectFirstLocale(name)
-        end
-        count = count + 1
+-- installed languages in the order of their names
+local function getSortedLocales()
+    local locales = {}
+    for _, locale in pairs(installedLocales) do
+        locales[#locales + 1] = locale
     end
-
-    count = math.max(1, math.min(count, 3))
-    localesPanel:setWidth(size.width * count + spacing * (count - 1))
-
-    addEvent(function()
-        addEvent(function()
-            localesWindow:raise()
-            localesWindow:focus()
-        end)
-    end)
+    table.sort(locales, function(a, b) return a.languageName < b.languageName end)
+    return locales
 end
 
-function selectFirstLocale(name)
-    if localesWindow then
-        localesWindow:destroy()
-        localesWindow = nil
+function setupLocaleComboBox(comboBox)
+    comboBox.flag:setImageSource('/images/flags/' .. currentLocale.name)
+    comboBox.onMousePress = function(widget, mousePos, mouseButton)
+        if mouseButton == MouseLeftButton then
+            openLocaleMenu(widget)
+        end
+        return true
     end
+end
+
+function openLocaleMenu(comboBox)
+    local menu = g_ui.createWidget('LocalePopupMenu')
+    menu:setId('localePopupMenu')
+    for _, locale in ipairs(getSortedLocales()) do
+        if locale ~= currentLocale then
+            menu:addOption(locale.languageName, function()
+                -- the reload destroys the widget being clicked: let the click end first
+                addEvent(function() changeLocale(locale.name) end)
+            end)
+            menu:getLastChild().flag:setImageSource('/images/flags/' .. locale.name)
+        end
+    end
+    connect(menu, {
+        onDestroy = function() comboBox:setOn(false) end
+    })
+    comboBox:setOn(true)
+
+    -- the layout only gives the list its height later: add it up here. Without room below, the list opens above the
+    -- select and never over it
+    local height = menu:getPaddingTop() + menu:getPaddingBottom()
+    for _, entry in ipairs(menu:getChildren()) do
+        height = height + entry:getHeight()
+    end
+    menu:setHeight(height)
+    local y = comboBox:getY() + comboBox:getHeight()
+    if y + height > rootWidget:getHeight() then
+        y = math.max(0, comboBox:getY() - height)
+    end
+    menu:display({ x = comboBox:getX(), y = y })
+end
+
+-- every text is translated when its window is created, so the modules are loaded again; the options window, where the
+-- language is chosen, comes back open
+function changeLocale(name)
+    local options = modules.client_options
+    local optionsWindow = options and options.controller and options.controller.ui
+    local reopen = optionsWindow and optionsWindow:isVisible()
     if setLocale(name) then
         g_modules.reloadModules()
+        if reopen then
+            addEvent(function() modules.client_options.show() end)
+        end
     end
 end
 
@@ -68,6 +94,7 @@ end
 -- public functions
 function init()
     installedLocales = {}
+    g_ui.importStyle('localeselector')
 
     installLocales('/locales')
 
@@ -76,15 +103,6 @@ function init()
         pdebug('Using configured locale: ' .. userLocaleName)
     else
         setLocale(defaultLocaleName)
-        if g_app.hasUpdater() then
-            connect(g_app, {
-                onUpdateFinished = createWindow,
-            })
-        else
-            connect(g_app, {
-                onRun = createWindow,
-            })
-        end
     end
 
     ProtocolGame.registerExtendedOpcode(ExtendedIds.Locale, onExtendedLocales)
@@ -98,15 +116,6 @@ function terminate()
     currentLocale = nil
 
     ProtocolGame.unregisterExtendedOpcode(ExtendedIds.Locale)
-    if g_app.hasUpdater() then
-        disconnect(g_app, {
-            onUpdateFinished = createWindow,
-        })
-    else
-        disconnect(g_app, {
-            onRun = createWindow,
-        })
-    end
     disconnect(g_game, {
         onGameStart = onGameStart
     })

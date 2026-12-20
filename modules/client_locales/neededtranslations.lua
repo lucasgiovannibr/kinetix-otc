@@ -78,7 +78,7 @@ neededTranslations = {'1a) Offensive Name', '1b) Invalid Name Format', '1c) Unsu
                       'Report Rule Violation', 'Reserved for more functionality later.', 'Reset All', 'Reset Market',
                       'Reset selection, filters & search', 'Revoke %s\'s party invitation', 'Rotate', 'Rule Violation',
                       'Rule Violations', 'Save', 'Save Messages', 'Search', 'Search all items', 'Secondary', 'Select',
-                      'Select all', 'Select object', 'Select Outfit', 'Select your language', 'Sell', 'Sell All',
+                      'Select all', 'Select object', 'Select Outfit', 'Sell', 'Sell All',
                       'Seller Name', 'Sell Now', 'Sell Offers', 'Send', 'Send automatically', 'Send Message', 'Server',
                       'Server list', 'Server List', 'Server Log', 'Set Outfit', '%s has finished the request',
                       '%s has logged in.', 'Shielding', 'Show all items', 'Show connection ping',

@@ -399,7 +399,6 @@ locale = {
     ["Select all"] = "Alle auswählen",
     ["Select monster"] = false,
     ["Select object"] = "Objekt auswählen",
-    ["Select your language"] = "Wählen Sie Ihre Sprache",
     ["Sell"] = "Verkaufen",
     ["Sell All"] = "Alles verkaufen",
     ["Sell Now"] = "Jetzt verkaufen",

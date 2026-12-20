@@ -231,29 +231,11 @@ local function run()
         end
     end)
 
-    test('15-4 language screen: title TibiaText, black cover from the palette', function()
-        local window = g_ui.loadUI('/modules/client_locales/locales', rootWidget)
-        local ok, err = pcall(function()
-            local title
-            for _, child in ipairs(window:getChildren()) do
-                if child:getStyleName() == 'LocalesMainLabel' then
-                    title = child
-                end
-            end
-            assert(title, 'title not found')
-            eq(title:getFont(), 'sans-bold-16px', 'title font')
-            eq(colorOf(title), '#c0c0c0', 'title colour')
-            eq(colortostring(window:getBackgroundColor()):lower():sub(1, 7), '#000000', 'cover')
-        end)
-        window:destroy()
-        assert(ok, err)
-    end)
-
     test('15-18 no loose hex colour nor old Label left in the migrated .otui files', function()
         local files = {
             '/modules/client_topmenu/topmenu.otui', '/modules/client_topmenu/pingFps.otui',
             '/modules/client_bottommenu/bottommenu.otui', '/modules/client_serverlist/serverlist.otui',
-            '/modules/client_serverlist/addserver.otui', '/modules/client_locales/locales.otui',
+            '/modules/client_serverlist/addserver.otui', '/modules/client_locales/localeselector.otui',
         }
         for _, path in ipairs(files) do
             local code = read(path)

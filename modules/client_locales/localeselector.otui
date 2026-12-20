@@ -1,0 +1,29 @@
+// project component (no official counterpart): the language select. Closed it shows the flag of the language in use;
+// the list offers the others (modules/client_locales/locales.lua, openLocaleMenu)
+LocaleComboBox < TibiaComboBox
+  width: 50
+  mouse-scroll: false
+  !tooltip: tr('Change language')
+  @onSetup: modules.client_locales.setupLocaleComboBox(self)
+
+  UIWidget
+    id: flag
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    size: 20 15
+    phantom: true
+
+LocalePopupMenu < TibiaComboBoxPopupMenu
+
+LocalePopupMenuButton < TibiaComboBoxPopupMenuButton
+  height: 21
+  text-offset: 31 0
+
+  UIWidget
+    id: flag
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    size: 20 15
+    phantom: true

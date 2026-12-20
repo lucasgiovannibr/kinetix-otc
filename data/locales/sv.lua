@@ -315,7 +315,6 @@ locale = {
     ["Select all"] = "Välj alla",
     ["Select object"] = "Välj objekt",
     ["Select Outfit"] = "Välj outfit",
-    ["Select your language"] = "Välj ditt språk",
     ["Sell"] = "Sälj",
     ["Sell All"] = "Sälj alla",
     ["Sell Now"] = "Sälj nu",

@@ -1913,7 +1913,6 @@ locale = {
     ["Select all"] = "Selecionar tudo",
     ["Select monster"] = "Selecione o monstro",
     ["Select object"] = "Selecionar objeto",
-    ["Select your language"] = "Selecione sua língua",
     ["Sell"] = "Vender",
     ["Sell All"] = "Vender Todos",
     ["Sell Now"] = "Vender agora",

@@ -1071,10 +1071,6 @@ function controller:onInit()
     refreshHelpPage()
 
     controller.ui.versionLabel:setText(tr('Version: %s', g_app.getVersion()))
-    local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
-    if locale then
-        controller.ui.languageButton.flag:setImageSource('/images/flags/' .. locale.name)
-    end
 
     addEvent(setup)
     scheduleEvent(showImportDone, 1500)
