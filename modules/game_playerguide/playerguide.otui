@@ -6,7 +6,7 @@
 //     5 px above its bottom (white1), then, with new spells, a separator (marginWide sides, marginNarrow top),
 //     "Newly available spells:" and the rows, "New learnable spells:" and the rows (icon 32, name, 2 px apart)
 //   unlocked entries: "Recently unlocked:" with a two-line button, separator, "Other unlocks:" and one button per
-//     entry (news entries of the Player Guide; no source in this client yet, see playerguide.lua)
+//     entry (Player Guide entries of the Compendium, see playerguide.lua)
 // Rows of spells: PlayerGuideSpellRow.
 
 PlayerGuideSpellRow < UIWidget
@@ -173,6 +173,7 @@ MiniWindow
 
     UIWidget
       id: previousList
+      margin-top: 5
       phantom: true
       visible: false
       layout:

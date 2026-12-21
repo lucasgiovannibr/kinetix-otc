@@ -394,6 +394,64 @@ local function testPlayerGuide()
     end)
 end
 
+-- --------------------------------------------------------------------- unlocked entries of the Compendium
+
+local function testUnlockedEntries()
+    local P, C = modules.game_playerguide, modules.game_compendium
+    assert(C and C.getUnlockedGuides, 'game_compendium not loaded')
+    local function headers(level)
+        local names = {}
+        for _, entry in ipairs(C.getUnlockedGuides(level)) do names[#names + 1] = entry.header end
+        return table.concat(names, ' | ')
+    end
+    local function contents() return P.playerGuideWindow:getChildById('contentsPanel') end
+    local function child(id) return contents():recursiveGetChildById(id) end
+
+    test('unlocked entries: highest level first, then the name, three at most', function()
+        eq(headers(1), 'Basics | Combat and Hunting | NPC Interaction', 'level 1')
+        eq(headers(3), 'Quest Log and Tracker | Basics | Combat and Hunting', 'level 3')
+        eq(headers(10), 'Depot Chest and Inboxes | The Market | The Stash', 'level 10')
+        eq(headers(50), 'Tibiadrome | Improved Respawn Rate | Bestiary and Charms', 'level 50')
+        eq(headers(500), 'Exaltation Forge | Bosstiary | The Soulpit', 'level 500')
+    end)
+
+    test('unlocked entries: the widget shows them and a click opens the entry', function()
+        local level, opened = 12, {}
+        withStubs(g_game, { getLocalPlayer = function() return { getLevel = function() return level end } end,
+            getCharacterName = function() return 'Guide Test' end }, function()
+            P.offline()
+            P.refreshView()
+            eq(child('recentTitle'):isExplicitlyVisible(), true, 'title')
+            eq(child('recentButton'):getText(), 'Daily Rewards', 'recent')
+            eq(child('previousList'):getChildCount(), 2, 'others')
+            eq(child('previousList'):getChildByIndex(1):getText(), "Temple and Adventurers' Guild", 'second')
+            withStubs(C, { showEntry = function(id) opened[#opened + 1] = id end }, function()
+                child('recentButton'):onClick()
+                child('previousList'):getChildByIndex(2):onClick()
+            end)
+            level = 4
+            P.refreshView()
+            eq(child('recentButton'):getText(), 'Quest Log and Tracker', 'a lost level takes the entry away')
+        end)
+        eq(#opened, 2, 'clicks')
+        assert(tostring(opened[1]):find('30$'), 'Daily Rewards is the entry 30')
+    end)
+
+    test('unlocked entries: the Compendium opens on the entry', function()
+        local id = C.getUnlockedGuides(12)[1].newsEntryID
+        withStubs(C, { requestRemoteNews = function() end }, function() eq(C.showEntry(id), true, 'found') end)
+        local ui = C.compendiumController.ui
+        eq(ui:isExplicitlyVisible(), true, 'window')
+        local tree = ui:recursiveGetChildById('compendiumTreeView')
+        eq(tree:getSelectedSubCategory().flags.id, id, 'entry selected')
+        eq(tree:getSelectedSubCategory():isExplicitlyVisible(), true, 'entry listed')
+        eq(C.showEntry('nothing'), false, 'unknown entry')
+        ui:raise()
+        eq(C.showEntry(id), true, 'again')
+        eq(tree:getSelectedSubCategory().flags.id, id, 'still selected')
+    end)
+end
+
 -- --------------------------------------------------------------------- level milestones 9, 10 and 20
 
 local function testMilestones()
@@ -642,6 +700,7 @@ local function run(finish)
         { 'dawnport popup', testDawnportPopup },
         { 'overlays', testOverlays },
         { 'player guide', testPlayerGuide },
+        { 'unlocked entries', testUnlockedEntries },
         { 'milestones', testMilestones },
         { 'lens help', testLensHelp }
     }

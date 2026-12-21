@@ -6,6 +6,9 @@ local IMAGES_PATH = "/game_compendium/images/"
 local MAX_NEWS_FILE_SIZE = 10 * 1024 * 1024
 
 local OTC_CATEGORY = "OTC"
+local GUIDE_CATEGORY = "PLAYER GUIDE"
+-- entries the Player Guide widget shows at most
+local MAX_GUIDE_ENTRIES = 3
 local OTC_REDEMPTION_TITLE = "OTC Redemption"
 local OTC_REDEMPTION_URL = "https://raw.githubusercontent.com/opentibiabr/otclient/refs/heads/main/docs/game_compendium.html"
 
@@ -237,6 +240,41 @@ local function loadLocalNews()
         return cached
     end
     return bundled
+end
+
+-- News of a server without its own Player Guide keep the guides that come with the client: the Player Guide widget and
+-- its category need them. Their ids become text, so that they never meet the ids of the server.
+local function withBundledGuides(data)
+    if not data then
+        return nil
+    end
+    for _, entry in ipairs(data.gamenews) do
+        if type(entry) == "table" and normalizeCategory(entry.category) == GUIDE_CATEGORY then
+            return data
+        end
+    end
+
+    local result = table.copy(data)
+    result.gamenews = table.copy(data.gamenews)
+    local bundled = readNewsFile(BUNDLED_NEWS_FILE)
+    for _, entry in ipairs(bundled and bundled.gamenews or {}) do
+        if type(entry) == "table" and normalizeCategory(entry.category) == GUIDE_CATEGORY then
+            local guide = table.copy(entry)
+            guide.id = "guide-" .. tostring(entry.id)
+            if (tonumber(entry.groupheaderid) or 0) ~= 0 then
+                guide.groupheaderid = "guide-" .. tostring(entry.groupheaderid)
+            end
+            table.insert(result.gamenews, guide)
+        end
+    end
+    return result
+end
+
+local function ensureNews()
+    if not newsData then
+        newsData = withBundledGuides(loadLocalNews())
+        needsRebuild = true
+    end
 end
 
 local function saveNewsCache(data)
@@ -585,10 +623,13 @@ local function requestRemoteNews()
         end
 
         saveNewsCache(remoteNews)
-        newsData = remoteNews
+        newsData = withBundledGuides(remoteNews)
         needsRebuild = true
         if isUiAlive() and compendiumController.ui:isVisible() then
             buildNewsUI()
+        end
+        if modules.game_playerguide and modules.game_playerguide.refreshView then
+            modules.game_playerguide.refreshView()
         end
     end, false)
 end
@@ -609,10 +650,7 @@ function show()
         compendiumButton:setOn(true)
     end
 
-    if not newsData then
-        newsData = loadLocalNews()
-        needsRebuild = true
-    end
+    ensureNews()
     if needsRebuild then
         buildNewsUI()
     end
@@ -628,6 +666,95 @@ function hide()
     if compendiumButton then
         compendiumButton:setOn(false)
     end
+end
+
+-- Player Guide entries the level has unlocked, for the Player Guide widget (15.40 client.exe 1405c81f0): highest
+-- unlock level first, then by headline, three at most. Group headers never count.
+function getUnlockedGuides(level)
+    ensureNews()
+    local result = {}
+    for _, entry in ipairs(newsData and newsData.gamenews or {}) do
+        if type(entry) == "table" and normalizeCategory(entry.category) == GUIDE_CATEGORY and
+            tostring(entry.type):upper() ~= "GROUP HEADER" and (tonumber(entry.unlocklevel) or 0) <= level then
+            result[#result + 1] = {
+                newsEntryID = entry.id,
+                header = tostring(entry.headline or ""),
+                level = tonumber(entry.unlocklevel) or 0
+            }
+        end
+    end
+    table.sort(result, function(a, b)
+        if a.level ~= b.level then
+            return a.level > b.level
+        end
+        return a.header < b.header
+    end)
+    while #result > MAX_GUIDE_ENTRIES do
+        table.remove(result)
+    end
+    return result
+end
+
+local function findEntryWidget(id)
+    for _, category in ipairs(treeView:getAllCategories()) do
+        if category.flags.id == id then
+            return category
+        end
+        for _, subCategory in ipairs(category.subCategories) do
+            if subCategory.flags.id == id then
+                return category, subCategory
+            end
+        end
+    end
+end
+
+-- Brings the chosen entry into the visible part of the list once the tree has its new height.
+local function scrollToEntry(widget)
+    addEvent(function()
+        addEvent(function()
+            if not isUiAlive() or widget:isDestroyed() then
+                return
+            end
+            local entryList = compendiumController:findWidget("#entryList")
+            local scrollBar = entryList and entryList.verticalScrollBar
+            if not scrollBar then
+                return
+            end
+            entryList:updateScrollBars()
+            local area = entryList:getPaddingRect()
+            local below = widget:getY() + widget:getHeight() - area.y - area.height
+            local above = area.y - widget:getY()
+            if below > 0 then
+                scrollBar:setValue(scrollBar:getValue() + below)
+            elseif above > 0 then
+                scrollBar:setValue(scrollBar:getValue() - above)
+            end
+        end)
+    end)
+end
+
+-- Opens the window on one entry (showPreviousUnlockedPlayerGuide(newsEntryID) of the official widget).
+function showEntry(id)
+    show()
+    if not treeView or not isUiAlive() then
+        return false
+    end
+    local category, subCategory = findEntryWidget(id)
+    if not category then
+        return false
+    end
+    for _, button in ipairs(compendiumController:findWidget("#categoryPanel"):getChildren()) do
+        if button.categoryId == category.flags.category then
+            categoryRadioGroup:selectWidget(button)
+        end
+    end
+    if subCategory then
+        treeView:selectSubCategory(category, subCategory)
+    elseif treeView:getSelectedCategory() ~= category then
+        treeView:selectCategory(category)
+    end
+    scrollToEntry(subCategory or category)
+    return true
 end
 
 function toggle()
@@ -727,6 +854,9 @@ function compendiumController:onTerminate()
 end
 
 function compendiumController:onGameStart()
+    -- the Player Guide widget shows entries of the news before this window is ever opened
+    ensureNews()
+    requestRemoteNews()
 
     if not compendiumButton then
         compendiumButton = modules.game_mainpanel.addToggleButton("compendiumButton", tr("Compendium"),

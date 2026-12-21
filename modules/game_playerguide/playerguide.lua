@@ -5,9 +5,8 @@
 --     the spells of the vocation that the new level makes available ("Newly available spells:", already learnt: 0x2E
 --     UNLOCKEDSPELLS) and the ones still to learn ("New learnable spells:"), from SpellInfo
 --   * level milestones (9, 10 and 20): after the level-up view, a button that opens the picture dialog (milestones.lua)
---   * unlocked entries ("Recently unlocked:", "Other unlocks:"): the official list comes from the Player Guide news
---     entries (newsEntryID, news category "playerguide"), not from a game packet; nothing feeds it in this client yet,
---     so the view stays empty until setUnlockedEntries() is called.
+--   * unlocked entries ("Recently unlocked:", "Other unlocks:"): the Player Guide entries of the news (Compendium) whose
+--     unlock level the character has reached, three at most; the first is the recent one, a click opens the entry
 
 playerGuideWindow = nil
 playerGuideButton = nil
@@ -18,7 +17,7 @@ local SPLIT_DELAY_MS = 500
 
 local levelUpEvent = nil
 local splitEvent = nil
-local entries = { recent = nil, previous = {} }
+local recentEntry = nil
 local view = "entries"
 
 local function contents()
@@ -117,20 +116,28 @@ local function showEntries()
     view = "entries"
     setVisible(LEVEL_IDS, false)
     setVisible(MILESTONE_IDS, false)
-    local hasRecent = entries.recent ~= nil
-    local hasPrevious = #entries.previous > 0
+    local player = g_game.getLocalPlayer()
+    local compendium = modules.game_compendium
+    local entries = player and compendium and compendium.getUnlockedGuides and
+        compendium.getUnlockedGuides(player:getLevel()) or {}
+    recentEntry = table.remove(entries, 1)
+    local hasRecent = recentEntry ~= nil
+    local hasPrevious = #entries > 0
     setVisible({ "recentTitle", "recentButton" }, hasRecent)
     setVisible({ "previousSeparator", "previousTitle", "previousList" }, hasPrevious)
     if hasRecent then
-        child("recentButton"):setText(entries.recent.header)
+        child("recentButton"):setText(recentEntry.header)
     end
     local list = child("previousList")
     if list then
         list:destroyChildren()
-        for _, entry in ipairs(entries.previous) do
+        for _, entry in ipairs(entries) do
             local button = g_ui.createWidget("TibiaButton", list)
             button:setText(entry.header)
-            button:setTextAlign(AlignLeft)
+            button:setTextAlign(AlignLeftCenter)
+            button:setTextOffset({ x = 5, y = 1 })
+            button:setMarginLeft(5)
+            button:setMarginRight(5)
             button.onClick = function()
                 showUnlockedEntry(entry)
             end
@@ -224,26 +231,16 @@ function onLevelChange(localPlayer, level, levelPercent, oldLevel)
     end, SPLIT_DELAY_MS)
 end
 
--- entry = { header = text, newsEntryID = number }
-function setUnlockedEntries(recent, previous)
-    entries.recent = recent
-    entries.previous = previous or {}
-    if view == "entries" then
-        refreshView()
-    end
-end
-
 function showUnlockedEntry(entry)
-    -- the official opens the news entry of the Player Guide (showPreviousUnlockedPlayerGuide(newsEntryID))
     local compendium = modules.game_compendium
-    if compendium and compendium.show then
-        compendium.show()
+    if compendium and compendium.showEntry then
+        compendium.showEntry(entry.newsEntryID)
     end
 end
 
 function showLatestUnlockedEntry()
-    if entries.recent then
-        showUnlockedEntry(entries.recent)
+    if recentEntry then
+        showUnlockedEntry(recentEntry)
     end
 end
 
