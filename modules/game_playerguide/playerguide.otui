@@ -1,3 +1,5 @@
+// Level milestone (levelSpecialPopupContentLayout): the button in the middle of the widget, in the golden frame, and the
+// text 15 px above it.
 // Player Guide (15.40 PlayerGuideWidget.qml): TibiaSidebarWidget "Player Guide" with icon-playerguide-widget,
 // minContentHeight 200 and a scroll view with three views:
 //   level up (15 s after a level up, TPlayerGuideWidgetController timer): playerguide-icon-levelup with the level
@@ -49,6 +51,39 @@ MiniWindow
   // fit-children layout fights those anchors in an endless relayout (client never shows its window)
   MiniWindowContents
     layout: verticalBox
+
+    UIWidget
+      id: milestoneView
+      phantom: true
+      visible: false
+
+      TibiaText
+        id: milestoneCaption
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: milestoneButton.top
+        margin-left: 5
+        margin-right: 5
+        margin-bottom: 15
+        text-align: center
+        text-wrap: true
+        text-auto-resize: true
+        !text: tr('Congratulations!\n\nMilestone unlocked:')
+        phantom: true
+
+      TibiaButton
+        id: milestoneButton
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 5
+        margin-right: 5
+        height: 45
+        text-wrap: true
+        text-elide: false
+        font: $font-default
+
+        TibiaRectangleHighlight
 
     UIWidget
       id: levelUpImage

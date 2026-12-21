@@ -1,0 +1,87 @@
+// Picture dialog of the level milestones (15.40 ShowImageDialog.qml with showCrestHeader and without caption).
+// The controller places the picture frame and sets the size of the window for each page.
+
+// TibiaButton of buttonHeightAppearance (36), checkable and never enabled: it only shows the current page. The icon
+// goes 1 px down and to the right with the pressed look of the button.
+PlayerGuidePageIcon < TibiaButton
+  size: 36 36
+  phantom: true
+
+  UIWidget
+    id: icon
+    anchors.centerIn: parent
+    phantom: true
+
+NewHeadlessWindow
+  id: playerGuideMilestoneWindow
+  size: 886 510
+  @onEnter: modules.game_playerguide.closeMilestoneDialog()
+  @onEscape: modules.game_playerguide.closeMilestoneDialog()
+
+  UIWidget
+    id: crest
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -33
+    size: 145 56
+    image-source: /images/game/tutorial/backdrop_crest
+    phantom: true
+
+  UIWidget
+    id: banner
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 16
+    size: 316 44
+    phantom: true
+
+  UIWidget
+    id: iconRow
+    anchors.top: banner.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: $margin-related
+    margin-left: $dialog-margin-border
+    height: 36
+    phantom: true
+    visible: false
+    layout:
+      type: horizontalBox
+      spacing: 2
+
+  TibiaFrame1PixelDown
+    id: pictureFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: $dialog-margin-border
+    phantom: true
+
+    UIWidget
+      id: picture
+      anchors.fill: parent
+      margin: 1
+      phantom: true
+
+  HorizontalSeparator
+    anchors.bottom: nextButton.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: $margin-unrelated
+    margin-left: $dialog-margin-border
+    margin-right: $dialog-margin-border
+
+  QtButton
+    id: nextButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: $dialog-margin-border
+    margin-right: $dialog-margin-border
+    @onClick: modules.game_playerguide.milestoneNext()
+
+  QtButton
+    id: backButton
+    anchors.bottom: nextButton.bottom
+    anchors.right: nextButton.left
+    margin-right: $margin-related
+    !text: tr('Back')
+    @onClick: modules.game_playerguide.milestoneBack()

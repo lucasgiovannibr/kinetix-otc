@@ -9,6 +9,10 @@ PlayerGuideTranslations = {
         ["New learnable spells:"] = "Magias para aprender:",
         ["Recently unlocked:"] = "Desbloqueado há pouco:",
         ["Other unlocks:"] = "Outros desbloqueios:",
+        ["Congratulations!\n\nMilestone unlocked:"] = "Parabéns!\n\nMarco alcançado:",
+        ["Managing your riches"] = "Cuidando das suas riquezas",
+        ["Your journey has just begun!"] = "Sua jornada só está começando!",
+        ["Adventure awaits!"] = "A aventura espera por você!",
     },
     es = {
         ["Player Guide"] = "Guía del jugador",
@@ -18,6 +22,10 @@ PlayerGuideTranslations = {
         ["New learnable spells:"] = "Hechizos por aprender:",
         ["Recently unlocked:"] = "Desbloqueado hace poco:",
         ["Other unlocks:"] = "Otros desbloqueos:",
+        ["Congratulations!\n\nMilestone unlocked:"] = "¡Felicidades!\n\nHito alcanzado:",
+        ["Managing your riches"] = "Cuidando tus riquezas",
+        ["Your journey has just begun!"] = "¡Tu viaje acaba de empezar!",
+        ["Adventure awaits!"] = "¡La aventura te espera!",
     },
 }
 

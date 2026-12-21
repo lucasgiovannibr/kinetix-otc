@@ -4,6 +4,7 @@
 --   * level up: for 15 s (single-shot QTimer of 15000 ms in the controller) the level-up picture with the new level,
 --     the spells of the vocation that the new level makes available ("Newly available spells:", already learnt: 0x2E
 --     UNLOCKEDSPELLS) and the ones still to learn ("New learnable spells:"), from SpellInfo
+--   * level milestones (9, 10 and 20): after the level-up view, a button that opens the picture dialog (milestones.lua)
 --   * unlocked entries ("Recently unlocked:", "Other unlocks:"): the official list comes from the Player Guide news
 --     entries (newsEntryID, news category "playerguide"), not from a game packet; nothing feeds it in this client yet,
 --     so the view stays empty until setUnlockedEntries() is called.
@@ -86,11 +87,36 @@ local function setVisible(ids, visible)
 end
 
 local LEVEL_IDS = { "levelUpImage", "autoSeparator", "autoTitle", "autoList", "manualTitle", "manualList" }
+local MILESTONE_IDS = { "milestoneView" }
 local ENTRY_IDS = { "recentTitle", "recentButton", "previousSeparator", "previousTitle", "previousList" }
+
+-- the milestone view takes the whole height of the widget
+local function fitMilestoneView()
+    local panel = contents()
+    if panel and view == "milestone" then
+        child("milestoneView"):setHeight(panel:getHeight() - panel:getPaddingTop() - panel:getPaddingBottom())
+    end
+end
+
+local function showMilestone(level)
+    view = "milestone"
+    setVisible(LEVEL_IDS, false)
+    setVisible(ENTRY_IDS, false)
+    setVisible(MILESTONE_IDS, true)
+    fitMilestoneView()
+    local button = child("milestoneButton")
+    button:setText(tr(Milestones[level].name))
+    button.onClick = function()
+        showMilestoneDialog(level)
+        confirmMilestone(level)
+        refreshView()
+    end
+end
 
 local function showEntries()
     view = "entries"
     setVisible(LEVEL_IDS, false)
+    setVisible(MILESTONE_IDS, false)
     local hasRecent = entries.recent ~= nil
     local hasPrevious = #entries.previous > 0
     setVisible({ "recentTitle", "recentButton" }, hasRecent)
@@ -112,12 +138,27 @@ local function showEntries()
     end
 end
 
+-- the level-up view runs its 15 s, then a pending milestone, then the unlocked entries
+function refreshView()
+    if not playerGuideWindow or levelUpEvent then
+        return
+    end
+    local player = g_game.getLocalPlayer()
+    local level = getPendingMilestone(player and player:getLevel() or 0)
+    if level then
+        showMilestone(level)
+    else
+        showEntries()
+    end
+end
+
 function showLevelUp(level, spells)
     if not playerGuideWindow then
         return
     end
     view = "levelup"
     setVisible(ENTRY_IDS, false)
+    setVisible(MILESTONE_IDS, false)
     local auto, manual = splitSpells(spells or {})
     local image = child("levelUpImage")
     image:setVisible(true)
@@ -134,7 +175,7 @@ function showLevelUp(level, spells)
     end
     levelUpEvent = scheduleEvent(function()
         levelUpEvent = nil
-        showEntries()
+        refreshView()
     end, LEVEL_UP_MS)
 end
 
@@ -142,9 +183,30 @@ function getView()
     return view
 end
 
+-- the choice of the player to keep the widget open or closed, nil while there is none
+local function savedWindow()
+    local settings = g_settings.getNode("CharMiniWindows")
+    local char = g_game.getCharacterName()
+    return settings and settings[char] and settings[char][playerGuideWindow:getId()]
+end
+
+-- the official widget starts open, ours closed: a milestone opens it unless the player already opened or closed it
+local function openForMilestone()
+    if playerGuideWindow and not savedWindow() and playerGuideButton and not playerGuideButton:isOn() then
+        toggle()
+    end
+end
+
 function onLevelChange(localPlayer, level, levelPercent, oldLevel)
     if not localPlayer or not localPlayer:isLocalPlayer() then
         return
+    end
+    -- ASSUMED(15.40): the level received at the login counts too, as any change of the level
+    if registerMilestone(level) then
+        openForMilestone()
+    end
+    if level ~= oldLevel then
+        refreshView()
     end
     oldLevel = tonumber(oldLevel) or 0
     -- the first value after the login is not a level up
@@ -167,7 +229,7 @@ function setUnlockedEntries(recent, previous)
     entries.recent = recent
     entries.previous = previous or {}
     if view == "entries" then
-        showEntries()
+        refreshView()
     end
 end
 
@@ -239,9 +301,7 @@ end
 
 function online()
     createButton()
-    local settings = g_settings.getNode("CharMiniWindows")
-    local char = g_game.getCharacterName()
-    local saved = settings and settings[char] and settings[char][playerGuideWindow:getId()]
+    local saved = savedWindow()
     playerGuideWindow:setupOnStart()
     -- closed until the player opens it the first time
     if not saved then
@@ -250,7 +310,7 @@ function online()
     if playerGuideWindow:isVisible() and playerGuideButton then
         onMiniWindowOpen()
     end
-    showEntries()
+    refreshView()
 end
 
 function offline()
@@ -263,6 +323,7 @@ function offline()
         splitEvent = nil
     end
     view = "entries"
+    closeMilestoneDialog()
 end
 
 function init()
@@ -270,6 +331,11 @@ function init()
     playerGuideWindow = g_ui.loadUI("playerguide")
     playerGuideWindow:setContentMinimumHeight(200)
     playerGuideWindow:setup()
+    contents().onGeometryChange = function(_, oldRect, newRect)
+        if oldRect.height ~= newRect.height then
+            addEvent(fitMilestoneView)
+        end
+    end
 
     connect(g_game, { onGameStart = online, onGameEnd = offline })
     connect(LocalPlayer, { onLevelChange = onLevelChange })

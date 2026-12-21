@@ -2,7 +2,7 @@ Module
   name: game_playerguide
   description: Player Guide sidebar widget (15.40 PlayerGuideWidget.qml)
   sandboxed: true
-  scripts: [ translations, playerguide ]
+  scripts: [ translations, milestones, playerguide ]
   autoload: true
   autoload-priority: 1200
   dependencies:
