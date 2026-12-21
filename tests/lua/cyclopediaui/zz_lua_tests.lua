@@ -6,6 +6,7 @@
 -- Each result goes to the log as "LUATEST PASS|FAIL <name>". Nothing here talks to a server.
 
 local passed, failed = 0, 0
+local shots = {} -- pages photographed after the tests: { name, function that shows it }
 local handlers = {} -- opcode readers the screens register
 
 local DIALOG, SELECTED = '#c0c0c0', '#f4f4f4'
@@ -228,15 +229,19 @@ local function run()
         local function load(speed, sword)
             C.loadCharacterGeneralStats({
                 level = 412, levelPercent = 34, baseExpGain = 100, XpBoostPercent = 50, staminaMinutes = 2450,
+                lowLevelExpBonus = 0, staminaExpBonus = 150, XpBoostBonusRemainingTime = 1800,
                 maxHealth = 6320, mana = 2000, soul = 200, speed = speed, baseSpeed = 520, regenerationCondition = 600,
                 offlineTrainingTime = 300, magicLevel = 13, baseMagicLevel = 13, magicLevelPercent = 4500
-            }, { { 10, 10, 5 }, { 120, 120, 60 }, { sword, 118, 70 }, { 10, 10, 0 }, { 14, 14, 40 }, { 112, 110, 30 }, { 10, 12, 3 } })
+            }, { { 10, 10, 5 }, { 120, 120, 60 }, { sword, 118, 70 }, { 10, 10, 0 }, { 14, 14, 40 }, { 112, 110, 30 }, { 10, 12, 3 } }, {}, { 0, 600, 4 })
         end
         local speed, sword = find('speed'), find('skill4')
         load(620, 125)
         eq(color(speed.Value), POSITIVE)
         eq(color(sword.Value), POSITIVE)
         eq(sword.tooltip, '118 +7')
+        -- (100 + 50 + 4) x 1.5, the same account and tooltip of the Skills window
+        eq(find('xprate').Value:getText(), '231%')
+        assert(find('xprate').tooltip:find('Daily Reward', 1, true), 'boosts in the tooltip')
         load(400, 110)
         eq(color(speed.Value), MODIFIER_NEGATIVE)
         eq(color(sword.Value), MODIFIER_NEGATIVE)
@@ -268,6 +273,151 @@ local function run()
         eq(color(rows:getChildByIndex(2).Value), POSITIVE)
         eq(color(rows:getChildByIndex(3).Value), MODIFIER_NEGATIVE)
         eq(color(rows:getChildByIndex(4).Value), POSITIVE)
+    end)
+
+    -- texts of a column, one string per row: "value|name" of a source, "name=value" of a block
+    local function texts(side)
+        local out = {}
+        for _, row in ipairs(find('Columns')[side].list:getChildren()) do
+            if row:getStyleName() == 'CharSubRow' then
+                out[#out + 1] = row.Value:getText() .. '|' .. row.Name:getText()
+            elseif row:getStyleName() == 'CharStatRow' then
+                out[#out + 1] = row.Name:getText() .. '=' .. row.Value:getText()
+            end
+        end
+        return out
+    end
+
+    local function has(list, text)
+        for index, entry in ipairs(list) do
+            if entry == text then
+                return index
+            end
+        end
+        error('missing "' .. text .. '" in: ' .. table.concat(list, ' ; '), 2)
+    end
+
+    local function hasNot(list, part)
+        for _, entry in ipairs(list) do
+            assert(not entry:find(part, 1, true), 'not expected: ' .. entry)
+        end
+    end
+
+    -- the texts below are the official ones; the photos show the language of the user
+    local function testInEnglish(name, fn)
+        test(name, function()
+            local locales = modules.client_locales
+            local before = locales.getCurrentLocale().name
+            locales.setLocale('en')
+            local ok, err = pcall(fn)
+            locales.setLocale(before)
+            assert(ok, err)
+        end)
+    end
+
+    testInEnglish('character offence: sources in the official order, only when there are two or more', function()
+        local function load()
+            menu('offence')
+            C.onCyclopediaCharacterOffenceStats({
+                flatDamage = 90, flatDamageBase = 90, flatDamageWheel = 0,
+                weaponAttack = 321, weaponElement = 0, weaponFlatModifier = 90, weaponDamage = 52, weaponSkillType = 8,
+                weaponSkillLevel = 120, weaponSkillModifier = 59, weaponElementDamage = 0.1, weaponElementType = 1,
+                lifeLeechTotal = 0.25, lifeLeechEquipament = 0, lifeLeechImbuement = 0.25, lifeLeechWheel = 0, lifeLeechEventBonus = 0,
+                manaLeechTotal = 0.1, manaLeechEquipament = 0.02, manaLeechImbuement = 0.08, manaLeechWheel = 0, manaLeechEventBonus = 0,
+                onslaught = 0.11, onslaughtBase = 0.05, onslaughtBonus = 0.02, onslaughtEventBonus = 0, onslaughtReward = 0.04,
+                critChanceTotal = 0.2, critChanceFlat = 0.05, critChanceEquipament = 0.03, critChanceImbuement = 0.1, critChanceWheel = 0.02,
+                critDamageTotal = 0.6, critDamageFlat = 0.1, critDamageEquipament = 0, critDamageImbuement = 0.5,
+                damageElements = { { element = 1, value = 0.03 } }, offensiveRuneDamage = 0, autoAttackDamage = 0.02,
+                damagePowerfulFoes = 0.05, damageSpecificTargets = { { name = 'Dragons', value = 0.02 } },
+                weaponAccuracy = { { range = 1, chance = 0.7 }, { range = 2, chance = 0.9 }, { range = 3, chance = 0.9 } },
+                perfectShotDamage = { 0, 0, 0, 65, 0, 0, 0 }, lifeGainHit = 11, manaGainKill = 14,
+                extraDamageSkills = { { skillId = 8, valueA = 0.1, valueB = 12 } }, damageHighHp = 0.07, damageLowHp = 0,
+                elementalPierce = { { element = 3, value = 0.04 } }
+            })
+        end
+        load()
+        shots[#shots + 1] = { 'offence', load }
+        local left, right = texts('Left'), texts('Right')
+        has(left, 'Flat Damage and Healing=90')
+        hasNot(left, 'from Character Level')
+        local first = has(left, 'Attack Value=321')
+        eq(left[first + 1], '90|from Flat Bonus')
+        eq(left[first + 2], '52|from Equipment')
+        eq(left[first + 3], '120|from Sword Fighting')
+        eq(left[first + 4], '59|from Offensive Tactics')
+        has(left, 'Life Leech=+25%')
+        eq(left[has(left, 'Life Leech=+25%') + 1], 'Life Gain on Hit=+11', 'one source is not listed')
+        first = has(left, 'Mana Leech=+10%')
+        eq(left[first + 1], '+2%|from Equipment')
+        eq(left[first + 2], '+8%|from Imbuement')
+        first = has(left, 'Onslaught=+11%')
+        eq(left[first + 2], '+2%|from Amplification')
+        eq(left[first + 3], '+4%|from Ann. Calendar')
+        has(left, '+5%|against powerful foes')
+        has(left, '+2%|against Dragons')
+        has(left, 'Auto-Attack Extra Damage=+12')
+        has(left, '+12|from Sword Fighting')
+        first = has(right, 'Chance=+20%')
+        eq(right[first + 1], '+5%|from Flat Bonus')
+        eq(right[first + 4], '+2%|from Wheel of Destiny')
+        has(right, '+3%|for Fire Spells and Runes')
+        has(right, '+2%|for Auto-Attack')
+        has(right, '70%|from Range 1')
+        has(right, '90%|from Range 2 - 3')
+        has(right, '+65|from Range 4')
+        has(right, 'Damage against targets\nabove 95% hit points=+7%')
+        hasNot(right, 'below 30%')
+        has(right, '+4%|from Energy')
+        for _, row in ipairs(find('Columns').Left.list:getChildren()) do
+            if row:getStyleName() == 'CharSubRow' and row.Name:getText() == 'from Offensive Tactics' then
+                eq(row.tooltip, 'This bonus is permanently active.')
+            end
+        end
+    end)
+
+    testInEnglish('character defence: the mitigation multipliers and the ones that change nothing', function()
+        local function load()
+            menu('defence')
+            C.onCyclopediaCharacterDefenceStats({ defense = 38, defenseEquipment = 30, defenseSkillType = 6, shieldingSkill = 110,
+                defenseWheel = 0, armor = 45, mantra = 7, mitigation = 0.0486, mitigationEquipment = 1, mitigationDefence = 0.003,
+                mitigationSkill = 0.0456, mitigationWheel = 1.05, dodgeTotal = 0.03, dodgeBase = 0.03,
+                magicShieldCapacity = 300, magicShieldCapacityFlat = 200, magicShieldCapacityPercent = 0.5 })
+        end
+        load()
+        shots[#shots + 1] = { 'defence', load }
+        local left = texts('Left')
+        has(left, 'Mantra Value=7')
+        local first = has(left, 'Mitigation=+4.86%')
+        eq(left[first + 1], '+0.3%|from Defence')
+        eq(left[first + 2], '+4.56%|from Shielding')
+        eq(left[first + 3], '* 105%|from Wheel of Destiny')
+        eq(left[first + 4], 'Magic Shield Capacity=+300')
+        has(left, '+50%|from Percentage Bonus')
+        eq(left[#left], 'Dodge=+3%')
+    end)
+
+    testInEnglish('character misc: augments with their value and slots of the concoctions', function()
+        local function load()
+            menu('misc')
+            C.onCyclopediaCharacterMiscStats({ momentumTotal = 0.22, momentumBase = 0.05, momentumBonus = 0.01, momentumWheel = 0.03,
+                momentumReward = 0.13, dodgeTotal = 0, damageReflectionTotal = 0.1, damageReflectionBase = 0.1, haveBlesses = 5,
+                totalBlesses = 7, concoctions = { { id = 36723, duration = 600 } }, activeFoods = {},
+                weaponProficiencyAugments = {}, wheelAugments = {},
+                equippedAugments = { { spellId = 105, type = 6, value = -4 }, { spellId = 105, type = 2, value = 0.08 },
+                    { spellId = 105, type = 8, value = 1 } } })
+        end
+        load()
+        shots[#shots + 1] = { 'misc', load }
+        local left = texts('Left')
+        has(left, '+13%|from Ann. Calendar')
+        eq(left[has(left, 'Amplification=+10%') + 1], 'Blessings=5/7')
+        local first = has(left, 'Equipment Spell Augments=')
+        eq(left[first + 2], '+8%|Base Damage')
+        eq(left[first + 3], '-4s|Cooldown')
+        eq(left[first + 4], '|Affected area enlarged')
+        local rows = find('Columns').Right.list
+        eq(rows:getChildByIndex(1).Name:getText(), 'Active Concoctions:')
+        eq(rows:getChildByIndex(2):getChildByIndex(1).Time:getText(), '10m')
     end)
 
     test('character kills: status colours, kept when the row is chosen', function()
@@ -530,6 +680,8 @@ local function run()
     end)
 
     controller.ui:hide()
+    shots.ui = controller.ui
+    shots.open = function() menu('general') end
 end
 
 local function guarded(fn)
@@ -546,7 +698,18 @@ function init()
         scheduleEvent(function()
             guarded(run)
             g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
-            scheduleEvent(function() g_app.exit() end, 300)
+            shots.ui:show()
+            modules.game_cyclopedia.SelectWindow('character', false)
+            shots.open()
+            for index, shot in ipairs(shots) do
+                scheduleEvent(function()
+                    shots.ui:show()
+                    shots.ui:raise()
+                    shot[2]()
+                end, index * 600)
+                scheduleEvent(function() g_app.doScreenshot('wtest_cyclopediaui_' .. shot[1] .. '.png') end, index * 600 + 300)
+            end
+            scheduleEvent(function() g_app.exit() end, (#shots + 1) * 600 + 1200)
         end, 600)
     end, 2500)
 end

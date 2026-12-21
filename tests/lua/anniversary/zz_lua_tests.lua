@@ -167,20 +167,6 @@ local function run(finish)
         g_game.getProtocolGame, g_game.getLocalPlayer = protocol, localPlayer
         assert(ok, err)
     end)
-    test('XP bonus: 1% for each claimed day, at most 30, in the tooltip of the Skills', function()
-        local date, calendar = os.date, modules.game_anniversary
-        local month, day = 12, 19
-        os.date = function(format, ...) if format == '*t' and not ... then return { month = month, day = day } end return date(format, ...) end
-        local ok, err = pcall(function()
-            eq(calendar.getExperienceBonus(), 1, 'one claim')
-            local tooltip = modules.game_skills.getXpGainTooltip(setmetatable({}, { __index = function() return function() return 0 end end }), 101, 100)
-            assert(tooltip:find('- Anniversary Calendar bonus: +1%', 1, true), tooltip)
-            month, day = 1, 15
-            eq(calendar.getExperienceBonus(), 0, 'after the end')
-        end)
-        os.date = date
-        assert(ok, err)
-    end)
     test('window stays closed when the packet says open = 0', function()
         eq(controller.ui:isVisible(), false)
     end)

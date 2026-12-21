@@ -3734,6 +3734,9 @@ function LocalPlayer:getMaxManaShield() end
 function LocalPlayer:getStoreExpBoostTime() end
 
 ---@return integer
+function LocalPlayer:getDailyExpBoostTime() end
+
+---@return integer
 function LocalPlayer:getBaseCapacity() end
 
 ---@param itemId integer

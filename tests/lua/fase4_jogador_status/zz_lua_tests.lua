@@ -57,13 +57,15 @@ end
 
 local realGetLocalPlayer, realRequestBless
 local premium, blessings = false, 0
+local storeTime, dailyTime = 3600, 0
 
 local function fakePlayer()
     return {
         isPremium = function() return premium end,
         getBlessings = function() return blessings end,
         getId = function() return 1 end,
-        getStoreExpBoostTime = function() return 3600 end,
+        getStoreExpBoostTime = function() return storeTime end,
+        getDailyExpBoostTime = function() return dailyTime end,
         getStamina = function() return 2460 end
     }
 end
@@ -339,6 +341,25 @@ local function skillsTests()
         has(tooltip, '\n- Store XP boost: +50% (01:00 h remaining)', 'xp_gain_storeboost_running_tooltip')
         has(tooltip, '\n- Stamina bonus: x1.5 (', 'xp_gain_hunting_bonus_tooltip')
         eq(hex(row.value:getColor()), '#44ad25', 'ModifierPositive above 100%')
+        assert(not tooltip:find('Daily Reward', 1, true), 'no Daily Reward line without time left')
+        -- the Daily Reward boost and the Calendar are summed before the stamina factor: (100+50+50+50+5) x 1.5
+        dailyTime = 1741
+        skills.onExperienceRateChange(player, ExperienceRate.DAILY_REWARD_BOOST, 50)
+        skills.onExperienceRateChange(player, ExperienceRate.CALENDAR, 5)
+        tooltip = row:getTooltip()
+        has(tooltip, 'amounts to 382.5%.', 'total with the two bonuses')
+        eq(row.value:getText(), '382.5%', 'value of the row')
+        has(tooltip, '\n- Daily Reward XP boost: +50% (00:30 h remaining)\n- Anniversary Calendar bonus: +5%', 'lines and their order, minutes rounded up')
+        -- time left and no percentage: paused
+        skills.onExperienceRateChange(player, ExperienceRate.DAILY_REWARD_BOOST, 0)
+        skills.onExperienceRateChange(player, ExperienceRate.XP_BOOST, 0)
+        has(row:getTooltip(), '\n- Store XP boost: +0% (paused)\n- Daily Reward XP boost: +0% (paused)', 'paused boosts')
+        -- the time ended
+        storeTime, dailyTime = 0, 0
+        skills.onExpBoostTimeChange(player)
+        assert(not row:getTooltip():find('XP boost', 1, true), 'no line without time left')
+        storeTime = 3600
+        skills.onExperienceRateChange(player, ExperienceRate.CALENDAR, 0)
         skills.onExperienceRateChange(player, ExperienceRate.LOW_LEVEL, 0)
         skills.onExperienceRateChange(player, ExperienceRate.XP_BOOST, 0)
         skills.onExperienceRateChange(player, ExperienceRate.STAMINA_MULTIPLIER, 50)

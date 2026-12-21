@@ -73,7 +73,7 @@ public:
     void setCombatAbsorbValues(const std::map<uint8_t, double>& absorbValues);
     void setForgeBonuses(double momentum, double transcendence, double amplification);
     void setExperienceRate(Otc::ExperienceRate_t type, uint16_t value);
-    void setStoreExpBoostTime(uint16_t value);
+    void setExpBoostTimes(uint16_t store, uint16_t dailyReward);
     void setHarmony(uint8_t harmony);
     void setSerene(bool serene);
     void setBakragoreTaint(uint8_t level);
@@ -101,6 +101,7 @@ public:
     uint16_t getRegenerationTime() { return m_regenerationTime; }
     uint16_t getOfflineTrainingTime() { return m_offlineTrainingTime; }
     uint16_t getStoreExpBoostTime() { return m_storeExpBoostTime; }
+    uint16_t getDailyExpBoostTime() { return m_dailyExpBoostTime; }
 
     auto getStates() { return m_states; }
     uint32_t getMana() { return m_mana; }
@@ -240,6 +241,7 @@ private:
     uint16_t m_regenerationTime{ 0 };
     uint16_t m_offlineTrainingTime{ 0 };
     uint16_t m_storeExpBoostTime{ 0 };
+    uint16_t m_dailyExpBoostTime{ 0 };
 
     uint8_t m_attackElement{ 0 };
     uint8_t m_convertedElement{ 0 };

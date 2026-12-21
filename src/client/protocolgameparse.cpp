@@ -2635,17 +2635,17 @@ void ProtocolGame::parsePlayerStats(const InputMessagePtr& msg) const
     const uint16_t regeneration = msg->getU16();
     const uint16_t training = msg->getU16();
 
-    m_localPlayer->setStoreExpBoostTime(msg->getU16()); // xp boost time (seconds)
+    const uint16_t storeBoostTime = msg->getU16(); // seconds
     msg->getU8(); // enables exp boost in the store
 
     manaShield = msg->getU32(); // remaining mana shield
     maxManaShield = msg->getU32(); // total mana shield
 
-    // 15.40 (client.exe 14065fdc0): three u16 close the 0xA0 (+0x70, +0x74 and one more); ASSUMED(15.40): meaning
-    // unknown, not used yet
-    msg->getU16();
-    msg->getU16();
-    msg->getU16();
+    // Daily Reward boost (percent and seconds left) and Anniversary Calendar bonus: the last lines of the XP gain
+    // tooltip. A boost with time left and 0% is paused
+    m_localPlayer->setExperienceRate(Otc::EXP_DAILYREWARDBOOST, msg->getU16());
+    m_localPlayer->setExpBoostTimes(storeBoostTime, msg->getU16());
+    m_localPlayer->setExperienceRate(Otc::EXP_CALENDAR, msg->getU16());
 
     m_localPlayer->setHealth(health, maxHealth);
     m_localPlayer->setFreeCapacity(freeCapacity);
@@ -5648,7 +5648,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
                 combats.emplace_back(element, specializedMagicLevel);
             }
 
-            // three u16 close the type 1 (+0x94, +0x98 and one more); ASSUMED(15.40): meaning unknown
+            // ASSUMED(15.40): Daily Reward boost, its seconds left and Calendar bonus, as at the end of the 0xA0 (same types)
             std::vector<uint16_t> closingValues;
             for (auto i = 0; i < 3; ++i) {
                 closingValues.emplace_back(msg->getU16());
@@ -6027,21 +6027,19 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             CyclopediaCharacterOffenceStats data;
 
             data.critChanceTotal = msg->getDouble();
-            data.critChanceEquipament = msg->getDouble();
+            // order of the sources: the official 15.40 reader (client.exe 140665ab0) and the lists of the character
+            // page (140626850 to 140629190), which name each value
             data.critChanceFlat = msg->getDouble();
+            data.critChanceEquipament = msg->getDouble();
             data.critChanceImbuement = msg->getDouble();
             data.critChanceWheel = msg->getDouble();
             data.critChanceConcoction = msg->getDouble();
-            // Official 15.40 reader (client.exe 140665ab0): one more double in the groups below. In the forge
-            // groups (onslaught, dodge, momentum, transcendence, amplification) it is the Reward of the Month
-            // bonus (charinfo_source_reward_month). ASSUMED(15.40): its place inside each group (read last) and
-            // the meaning of the seventh critical chance value.
-            msg->getDouble();
+            data.critChanceEvent = msg->getDouble();
 
             // Critical hit damage
             data.critDamageTotal = msg->getDouble();
-            data.critDamageEquipament = msg->getDouble();
             data.critDamageFlat = msg->getDouble();
+            data.critDamageEquipament = msg->getDouble();
             data.critDamageImbuement = msg->getDouble();
             data.critDamageWheel = msg->getDouble();
             data.critDamageConcoction = msg->getDouble();
@@ -6065,7 +6063,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.onslaughtBase = msg->getDouble();
             data.onslaughtBonus = msg->getDouble();
             data.onslaughtEventBonus = msg->getDouble();
-            data.onslaughtReward = msg->getDouble(); // Reward of the Month
+            data.onslaughtReward = msg->getDouble(); // Anniversary Calendar
 
             data.cleavePercent = msg->getDouble();
 
@@ -6175,12 +6173,9 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.dodgeTotal = msg->getDouble();
             data.dodgeBase = msg->getDouble();
             data.dodgeBonus = msg->getDouble();
-            msg->getDouble(); // unused
+            data.dodgeEvent = msg->getDouble();
             data.dodgeWheel = msg->getDouble();
-            // Official 15.40 reader (client.exe 140665ab0): 6 doubles here (the sixth is the Reward of the Month
-            // bonus, ASSUMED(15.40) to be the last), no u16 after the wheel defence, 5 mitigation doubles and
-            // every resistance entry with the same 7 bytes.
-            data.dodgeReward = msg->getDouble();
+            data.dodgeReward = msg->getDouble(); // Anniversary Calendar
 
             data.magicShieldCapacity = msg->getU32();
             data.magicShieldCapacityFlat = msg->getU16();
@@ -6188,7 +6183,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
 
             data.reflectPhysical = msg->getU16();
             data.armor = msg->getU16();
-            msg->getU16(); // MANTRA
+            data.mantra = msg->getU16();
 
             data.defense = msg->getU16();
             data.defenseEquipment = msg->getU16();
@@ -6197,11 +6192,10 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.defenseWheel = msg->getU16();
 
             data.mitigation = msg->getDouble();
-            data.mitigationBase = msg->getDouble();
             data.mitigationEquipment = msg->getDouble();
-            data.mitigationShield = msg->getDouble();
+            data.mitigationDefence = msg->getDouble();
+            data.mitigationSkill = msg->getDouble();
             data.mitigationWheel = msg->getDouble();
-            data.mitigationCombatTactics = 0.0;
             const uint8_t combatsCount = msg->getU8();
             for (int i = 0; i < combatsCount; ++i) {
                 uint8_t elementType = msg->getU8();
@@ -6224,20 +6218,18 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.momentumBase = msg->getDouble();
             data.momentumBonus = msg->getDouble();
             data.momentumWheel = msg->getDouble();
-            msg->getDouble(); // unused
-            // Official 15.40 reader (client.exe 140665ab0): 6, 5 and 4 doubles in these three groups; the new one
-            // is the Reward of the Month bonus, ASSUMED(15.40) to be the last of each group.
-            data.momentumReward = msg->getDouble();
+            data.momentumEvent = msg->getDouble();
+            data.momentumReward = msg->getDouble(); // Anniversary Calendar
 
             data.dodgeTotal = msg->getDouble();
             data.dodgeBase = msg->getDouble();
             data.dodgeBonus = msg->getDouble();
-            data.dodgeWheel = msg->getDouble();
+            data.dodgeEvent = msg->getDouble();
             data.dodgeReward = msg->getDouble();
 
             data.damageReflectionTotal = msg->getDouble();
             data.damageReflectionBase = msg->getDouble();
-            data.damageReflectionBonus = msg->getDouble();
+            data.damageReflectionEvent = msg->getDouble();
             data.damageReflectionReward = msg->getDouble();
 
             data.haveBlesses = msg->getU8();

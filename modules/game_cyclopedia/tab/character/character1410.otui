@@ -157,7 +157,7 @@ CharSubRow < UIWidget
     anchors.left: parent.left
     margin-top: 2
     margin-left: 4
-    width: 78
+    width: 60
     text-auto-resize: false
     text-align: right
 
@@ -167,6 +167,29 @@ CharSubRow < UIWidget
     anchors.left: Value.right
     margin-top: 2
     margin-left: 7
+
+// slots of the active concoctions, six in a row
+CharItemGrid < UIWidget
+  phantom: true
+  padding-left: 14
+  layout:
+    type: grid
+    cell-size: 34 34
+    cell-spacing: 3
+    num-columns: 6
+
+CharItemSlot < Item
+  size: 34 34
+  virtual: true
+
+  TibiaText
+    id: Time
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 2
+    margin-bottom: 1
+    text-auto-resize: true
+    phantom: true
 
 // gap between two groups of a column
 CharLine < UIWidget

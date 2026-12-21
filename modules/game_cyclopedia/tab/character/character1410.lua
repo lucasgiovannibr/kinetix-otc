@@ -415,7 +415,8 @@ local function setSkill(index, level, base, percent)
     row.Bar:setTooltip(tr("You have %s percent to go", 100 - percent))
 end
 
-local function loadStats(data, skills)
+-- extra: Daily Reward boost, its seconds left and Calendar bonus
+local function loadStats(data, skills, _, extra)
     local player = g_game.getLocalPlayer()
     if not alive() or not player then
         return
@@ -423,11 +424,16 @@ local function loadStats(data, skills)
     setRow("level", comma_value(data.level), data.levelPercent, "#c00000",
         tr("You have %s percent to go", 100 - data.levelPercent))
     setRow("experience", comma_value(state.target and data.experience or player:getExperience()))
-    local rate = data.baseExpGain + data.XpBoostPercent
-    if data.staminaMinutes >= 180 then
-        rate = rate * 1.5
-    end
-    setRow("xprate", comma_value(math.floor(rate)) .. "%")
+    extra = extra or { 0, 0, 0 }
+    local _, rateTooltip, rate = modules.game_skills.getXpGain({
+        base = data.baseExpGain, lowLevel = data.lowLevelExpBonus or 0, storeBoost = data.XpBoostPercent,
+        dailyBoost = extra[1], calendar = extra[3], stamina = data.staminaExpBonus or 100,
+        storeTime = data.XpBoostBonusRemainingTime or 0, dailyTime = extra[2], staminaMinutes = data.staminaMinutes,
+        premium = not state.target and player:isPremium()
+    })
+    local rateRow = setRow("xprate", rate .. "%")
+    rateRow:setPhantom(false)
+    rateRow:setTooltip(rateTooltip)
     setRow("health", comma_value(data.maxHealth))
     setRow("mana", comma_value(data.mana))
     setRow("soul", tostring(data.soul))
@@ -486,6 +492,41 @@ local function loadBadges(showAccountInformation, online, premium, loyaltyTitle,
 end
 
 -- offence, defence and misc columns ------------------------------------------------------------------
+-- Sources of a combat value (ECombatStatSource of the official client), in the order the page lists them
+local TACTICS_TOOLTIP = "This bonus is permanently active."
+local EQUIPMENT_TOOLTIP = "Modifying effects come from all worn equipment, excluding imbuements."
+local WHEEL_TOOLTIP = "Sources include all unlocked perks from your Wheel of Destiny."
+local FLAT_TOOLTIP = "This flat bonus is the main source of your character's power, added to most of the damage and healing values you cause."
+local SOURCES = {
+    { key = "flat", name = "Flat Bonus", tooltip = FLAT_TOOLTIP },
+    { key = "level", name = "Character Level" },
+    { key = "equipment", name = "Equipment", tooltip = EQUIPMENT_TOOLTIP },
+    { key = "amplification", name = "Amplification" },
+    { key = "imbuement", name = "Imbuement" },
+    { key = "skill", name = "Skill" },
+    { key = "wheel", name = "Wheel of Destiny", tooltip = WHEEL_TOOLTIP },
+    { key = "concoction", name = "Concoction" },
+    { key = "event", name = "Event Bonus" },
+    { key = "tactics", name = "Offensive Tactics", tooltip = TACTICS_TOOLTIP },
+    -- the Shielding skill and the defence value have the same name in some languages
+    { key = "defence", name = "Defence", from = "from Defence" },
+    { key = "calendar", name = "Ann. Calendar", tooltip = "Anniversary Calendar" }
+}
+-- the mitigation has its own order: the two sums first, then the multipliers
+local MITIGATION_SOURCES = { "defence", "skill", "equipment", "wheel", "tactics" }
+local MITIGATION_SUMS = { defence = true, skill = true }
+-- caption of each augment type; the types in AUGMENT_WITHOUT_VALUE only show the caption
+local AUGMENTS = {
+    "Mana Cost", "Base Damage", "Healing", "Duration increased", "Additional Targets", "Cooldown",
+    "Secondary group cooldown", "Affected area enlarged", "Increased Damage Reduction", "Range",
+    "Affected area enlarged", "Enhanced effect", "Increased skill", "Life Leech", "Mana Leech",
+    "Critical Extra Damage", "Critical Hit Chance", nil, "Expanded Shape", "Reduced Delay",
+    "damage from the next hostile auto attack"
+}
+local AUGMENT_WITHOUT_VALUE = { [4] = true, [8] = true, [11] = true, [12] = true, [19] = true }
+local AUGMENT_PLAIN = { [1] = true, [5] = true, [6] = true, [7] = true, [10] = true, [20] = true }
+local AUGMENT_SECONDS = { [6] = true, [7] = true, [20] = true }
+
 local function column(side)
     return UI.Columns[side].list
 end
@@ -496,34 +537,112 @@ local function line(side)
     end
 end
 
-local function stat(side, name, value, element)
+local function describe(row, text)
+    if text and text ~= "" then
+        row:setPhantom(false)
+        row:setTooltip(text)
+    end
+end
+
+local function stat(side, name, value, element, tooltip)
     local row = g_ui.createWidget("CharStatRow", column(side))
     row.Name:setText(name)
     row.Value:setText(value or "")
+    if name:find("\n", 1, true) then
+        row:setHeight(32)
+        row.Name:setHeight(28)
+    end
     if element and Cyclopedia.clientCombat[element] then
         row.Icon:setImageSource(Cyclopedia.clientCombat[element].path)
         -- the value stays left of the icon
         row.Value:setMarginRight(19)
     end
+    describe(row, tooltip)
     return row
 end
 
-local function indented(side, name, value, element)
-    local row = stat(side, name, value, element)
+local function indented(side, name, value, element, tooltip)
+    local row = stat(side, name, value, element, tooltip)
     row.Name:setMarginLeft(14)
     return row
 end
 
-local function sub(side, value, name)
-    local row = g_ui.createWidget("CharSubRow", column(side))
-    row.Value:setText(value)
-    row.Name:setText(name)
+-- "from Equipment"; the skill has its own name
+local function fromSource(source, skillType)
+    if source.from then
+        return tr(source.from)
+    end
+    return tr("from %s", tr(source.key == "skill" and SKILL_NAMES[skillType] or source.name))
 end
 
--- adds the "from" line only when there is something to show
-local function from(side, value, name, isPercent)
-    if value and value ~= 0 then
-        sub(side, isPercent and percentText(value, true) or comma_value(value), name)
+-- lines of the sources with a value, in the official order
+local function sourceLines(values, isPercent, skillType)
+    local lines = {}
+    for _, source in ipairs(SOURCES) do
+        local value = values[source.key]
+        if value and value ~= 0 then
+            table.insert(lines, {
+                value = isPercent and percentText(value, true) or comma_value(value),
+                name = fromSource(source, skillType),
+                tooltip = source.tooltip and tr(source.tooltip)
+            })
+        end
+    end
+    return lines
+end
+
+-- CharacterCombatStatBlock.qml: the value and, when there are two or more (or always), the lines of its sources
+local function block(side, name, total, options)
+    options = options or {}
+    local lines = options.lines or {}
+    if options.margin ~= false then
+        line(side)
+    end
+    local row = (options.indent and indented or stat)(side, name, total, options.element, options.tooltip)
+    if #lines > 1 or options.always then
+        for _, entry in ipairs(lines) do
+            local source = g_ui.createWidget("CharSubRow", column(side))
+            source.Value:setText(entry.value)
+            source.Name:setText(entry.name)
+            if options.indent then
+                source.Value:setMarginLeft(14)
+            end
+            -- a name that does not fit in the column is complete in the tooltip
+            local room = column(side):getWidth() - source.Value:getWidth() - (options.indent and 40 or 30)
+            local tooltip = entry.tooltip or ""
+            if source.Name:getTextSize().width > room then
+                tooltip = entry.name .. (tooltip ~= "" and "\n" .. tooltip or "")
+            end
+            describe(source, tooltip)
+        end
+    end
+    return row
+end
+
+-- block of a percentage: hidden while the total is zero
+local function percentBlock(side, name, total, values, tooltip, options)
+    if not total or total == 0 then
+        return
+    end
+    options = options or {}
+    options.lines = options.lines or sourceLines(values or {}, true)
+    options.tooltip = tooltip and tr(tooltip, percentText(total):sub(1, -2))
+    return block(side, name, percentText(total, true), options)
+end
+
+-- block that only has lines ("Critical Chance by Type"): hidden without any
+local function linesBlock(side, name, lines, tooltip, options)
+    if #lines == 0 then
+        return
+    end
+    options = options or {}
+    options.lines, options.always, options.tooltip = lines, true, tooltip and tr(tooltip)
+    return block(side, name, options.total or "", options)
+end
+
+local function gainBlock(side, name, value, tooltip)
+    if value and value > 0 then
+        block(side, tr(name), "+" .. comma_value(value), { tooltip = tr(tooltip) })
     end
 end
 
@@ -550,15 +669,55 @@ local function resetColumns()
     end)
 end
 
-local function percentBlock(side, name, total, parts)
-    if not total or total == 0 then
-        return
+-- extra critical chance or damage of a kind of attack
+local function criticalByType(elements, runes, autoAttack)
+    local lines = {}
+    local function add(value, name)
+        if value and value ~= 0 then
+            table.insert(lines, { value = percentText(value, true), name = tr("for %s", name) })
+        end
     end
-    line(side)
-    stat(side, name, percentText(total, true))
-    for _, part in ipairs(parts or {}) do
-        from(side, part[1], part[2], true)
+    for _, entry in ipairs(elements or {}) do
+        add(entry.value, tr("%s Spells and Runes", elementName(entry.element)))
     end
+    add(runes, tr("Offensive Runes"))
+    add(autoAttack, tr("Auto-Attack"))
+    return lines
+end
+
+-- "12 from Sword Fighting": extra damage or healing worth a part of the skill
+local function skillBonus(entries, tooltip)
+    local lines, total = {}, 0
+    for _, entry in ipairs(entries or {}) do
+        local skill = tr(SKILL_NAMES[entry.skillId] or "Skill")
+        total = total + entry.valueB
+        table.insert(lines, {
+            value = "+" .. comma_value(entry.valueB),
+            name = tr("from %s", skill),
+            tooltip = tr(tooltip, percentText(entry.valueA):sub(1, -2), skill)
+        })
+    end
+    return lines, "+" .. comma_value(total)
+end
+
+-- neighbour distances with the same chance share a line; a single chance is the value itself
+local function accuracyLines(entries)
+    local groups = {}
+    for _, entry in ipairs(entries or {}) do
+        local last = groups[#groups]
+        if last and last.chance == entry.chance and last.to == entry.range - 1 then
+            last.to = entry.range
+        else
+            table.insert(groups, { from = entry.range, to = entry.range, chance = entry.chance })
+        end
+    end
+    local lines = {}
+    for _, group in ipairs(groups) do
+        local range = group.from == group.to and tr("Range %s", group.from) or
+            tr("Range %s - %s", group.from, group.to)
+        table.insert(lines, { value = percentText(group.chance or 0), name = tr("from %s", range) })
+    end
+    return lines
 end
 
 local function loadOffence(data)
@@ -566,47 +725,129 @@ local function loadOffence(data)
         return
     end
     resetColumns()
-    stat("Left", tr("Flat Damage and Healing"), comma_value(data.flatDamage or 0))
-    line("Left")
-    stat("Left", tr("Attack Value"), comma_value(data.weaponAttack or 0), data.weaponElement)
-    from("Left", data.weaponFlatModifier, tr("from Flat Bonus"))
-    from("Left", data.weaponDamage, tr("from Equipment"))
-    from("Left", data.weaponSkillLevel, tr("from " .. (SKILL_NAMES[data.weaponSkillType] or "Fighting Skill")))
-    from("Left", data.weaponSkillModifier, tr("from Offensive Tactics"))
+    block("Left", tr("Flat Damage and Healing"), comma_value(data.flatDamage or 0), {
+        tooltip = tr(FLAT_TOOLTIP),
+        lines = sourceLines({ level = data.flatDamageBase, wheel = data.flatDamageWheel })
+    })
+    block("Left", tr("Attack Value"), comma_value(data.weaponAttack or 0), {
+        element = data.weaponElement,
+        tooltip = tr("This is your character's basic attack power whenever you enter a fight with a weapon or your fists. It does not apply to any spells you cast. The attack value is calculated from the weapon's attack value, the corresponding weapon skill, the bonus received from the Revelation Perks and the player's level. The value represents the average damage you would inflict on a creature which had no kind of defence or protection."),
+        lines = sourceLines({ flat = data.weaponFlatModifier, equipment = data.weaponDamage,
+            skill = data.weaponSkillLevel, tactics = data.weaponSkillModifier }, false, data.weaponSkillType)
+    })
     if (data.weaponElementDamage or 0) > 0 then
-        percentBlock("Left", tr("Converted Damage"), data.weaponElementDamage,
-            { { data.weaponElementDamage, tr("to %s", elementName(data.weaponElementType)) } })
+        block("Left", tr("Converted Damage"), percentText(data.weaponElementDamage), {
+            element = data.weaponElementType,
+            tooltip = tr("%s of your attack value will be converted into %s damage.",
+                percentText(data.weaponElementDamage), elementName(data.weaponElementType))
+        })
     end
-    percentBlock("Left", tr("Life Leech"), data.lifeLeechTotal)
-    percentBlock("Left", tr("Mana Leech"), data.manaLeechTotal)
-    percentBlock("Left", tr("Onslaught"), data.onslaught,
-        { { data.onslaughtBase, tr("from Equipment") }, { data.onslaughtBonus, tr("from Amplification") },
-            { data.onslaughtReward, tr("from Reward of the Month") } })
-    if (data.lifeGainHit or 0) > 0 or (data.manaGainHit or 0) > 0 then
-        line("Left")
-        stat("Left", tr("Life Gain on Hit"), tostring(data.lifeGainHit or 0))
-        stat("Left", tr("Mana Gain on Hit"), tostring(data.manaGainHit or 0))
-    end
+    percentBlock("Left", tr("Life Leech"), data.lifeLeechTotal, { equipment = data.lifeLeechEquipament,
+        imbuement = data.lifeLeechImbuement, wheel = data.lifeLeechWheel, event = data.lifeLeechEventBonus },
+        "You get %s%% of the damage dealt as hit points")
+    gainBlock("Left", "Life Gain on Hit", data.lifeGainHit, "Gain hit points on bloody hits.")
+    gainBlock("Left", "Life Gain on Kill", data.lifeGainKill, "Gain hit points when you kill an enemy.")
+    percentBlock("Left", tr("Mana Leech"), data.manaLeechTotal, { equipment = data.manaLeechEquipament,
+        imbuement = data.manaLeechImbuement, wheel = data.manaLeechWheel, event = data.manaLeechEventBonus },
+        "You get %s%% of the damage dealt as mana")
+    gainBlock("Left", "Mana Gain on Hit", data.manaGainHit, "Gain mana on bloody hits.")
+    gainBlock("Left", "Mana Gain on Kill", data.manaGainKill, "Gain mana when you kill an enemy.")
+    percentBlock("Left", tr("Onslaught"), data.onslaught, { equipment = data.onslaughtBase,
+        amplification = data.onslaughtBonus, event = data.onslaughtEventBonus, calendar = data.onslaughtReward },
+        "You have a %s%% chance to trigger Onslaught, granting you 60%% increased damage for all attacks.")
 
-    stat("Right", tr("Critical Hit:"))
-    indented("Right", tr("Chance"), percentText(data.critChanceTotal or 0, true))
-    indented("Right", tr("Extra Damage"), percentText(data.critDamageTotal or 0, true))
-    percentBlock("Right", tr("Cleave"), data.cleavePercent)
-    percentBlock("Right", tr("Armor Penetration"), data.armorPenetration)
-    if data.elementalPierce and #data.elementalPierce > 0 then
-        line("Right")
-        stat("Right", tr("Elemental Pierce:"))
-        for _, entry in ipairs(data.elementalPierce) do
-            indented("Right", elementName(entry.element), percentText(entry.value, true), entry.element)
+    local targets = {}
+    if (data.damagePowerfulFoes or 0) ~= 0 then
+        table.insert(targets, { value = percentText(data.damagePowerfulFoes, true),
+            name = tr("against %s", tr("powerful foes")) })
+    end
+    for _, entry in ipairs(data.damageSpecificTargets or {}) do
+        table.insert(targets, { value = percentText(entry.value, true), name = tr("against %s", entry.name) })
+    end
+    linesBlock("Left", tr("Damage against specific targets"), targets,
+        "Grants additional damage when attacking specific creatures.")
+
+    local lines, total = skillBonus(data.extraDamageSkills, "Auto-attacks deal extra damage equal to %s%% of your %s.")
+    linesBlock("Left", tr("Auto-Attack Extra Damage"), lines,
+        "Auto-attacks deal extra damage based on a percentage of your skill level.", { total = total })
+    lines, total = skillBonus(data.extraDamageSpells, "Spells deal extra damage equal to %s%% of your %s.")
+    linesBlock("Left", tr("Extra Spell Damage"), lines,
+        "Adds extra spell damage based on a percentage of your skill level.", { total = total })
+    lines, total = skillBonus(data.extraHealingSpells, "Spells provide extra healing equal to %s%% of your %s.")
+    linesBlock("Left", tr("Extra Spell Healing"), lines,
+        "Adds extra spell healing based on a percentage of your skill level.", { total = total })
+
+    local critical = tr("You have a %s%% chance to cause %s%% extra damage",
+        percentText(data.critChanceTotal or 0):sub(1, -2), percentText(data.critDamageTotal or 0):sub(1, -2))
+    stat("Right", tr("Critical Hit:"), nil, nil, tr("Critical Hits deal more damage than normal attacks. They have a chance to be triggered during combat, inflicting additional damage beyond the standard amount."))
+    block("Right", tr("Chance"), percentText(data.critChanceTotal or 0, true), {
+        indent = true, margin = false, tooltip = critical,
+        lines = sourceLines({ flat = data.critChanceFlat, equipment = data.critChanceEquipament,
+            imbuement = data.critChanceImbuement, wheel = data.critChanceWheel,
+            concoction = data.critChanceConcoction, event = data.critChanceEvent }, true)
+    })
+    linesBlock("Right", tr("Critical Chance by Type"),
+        criticalByType(data.damageElements, data.offensiveRuneDamage, data.autoAttackDamage),
+        "Additional critical hit chances for specific attack types.", { indent = true })
+    block("Right", tr("Extra Damage"), percentText(data.critDamageTotal or 0, true), {
+        indent = true, tooltip = critical,
+        lines = sourceLines({ flat = data.critDamageFlat, equipment = data.critDamageEquipament,
+            imbuement = data.critDamageImbuement, wheel = data.critDamageWheel,
+            concoction = data.critDamageConcoction }, true)
+    })
+    linesBlock("Right", tr("Critical Damage by Type"),
+        criticalByType(data.critDamageElements, data.critDamageOffensiveRunes, data.critDamageAutoAttack),
+        "Additional critical hit damage for specific attack types.", { indent = true })
+    percentBlock("Right", tr("Cleave"), data.cleavePercent, nil, "You cause %s%% cleave damage to nearby enemies")
+
+    local accuracy = accuracyLines(data.weaponAccuracy)
+    if #accuracy > 0 then
+        block("Right", tr("Distance Fighting Accuracy"), #accuracy == 1 and accuracy[1].value or "", {
+            lines = accuracy,
+            tooltip = tr("Shows your chance to hit creatures with your currently equipped ranged weapon and ammunition. Area of effect ammunition always has a 100%% chance to hit.")
+        })
+    end
+    local shots = {}
+    for range, damage in ipairs(data.perfectShotDamage or {}) do
+        if damage > 0 then
+            table.insert(shots, { value = "+" .. damage, name = tr("from %s", tr("Range %s", range)),
+                tooltip = tr("You deal additional +%s damage to enemies at range %s", damage, range) })
         end
     end
-    if data.weaponAccuracy and #data.weaponAccuracy > 0 then
-        line("Right")
-        stat("Right", tr("Distance Accuracy:"))
-        for _, entry in ipairs(data.weaponAccuracy) do
-            indented("Right", tr("Range %s", entry.range), percentText(entry.chance or 0))
+    linesBlock("Right", tr("Perfect Shot Damage Bonus:"), shots)
+    percentBlock("Right", tr("Damage against targets\nabove 95%% hit points"), data.damageHighHp, nil,
+        "%s %% from Weapon Proficiency")
+    percentBlock("Right", tr("Damage against targets\nbelow 30%% hit points"), data.damageLowHp, nil,
+        "%s %% from Weapon Proficiency")
+    percentBlock("Right", tr("Armor Penetration"), data.armorPenetration, nil,
+        "%s %% from Weapon Proficiency (max: 100%%)")
+    local pierce = {}
+    for _, entry in ipairs(data.elementalPierce or {}) do
+        table.insert(pierce, { value = percentText(entry.value, true), name = tr("from %s", elementName(entry.element)) })
+    end
+    linesBlock("Right", tr("Elemental Pierce"), pierce, "Elemental Pierce from Weapon Proficiency")
+end
+
+-- defence and skill add up; equipment and wheel multiply the sum ("* 105%") and are left out while they change nothing
+local function mitigationLines(data)
+    local values = { defence = data.mitigationDefence, skill = data.mitigationSkill,
+        equipment = data.mitigationEquipment, wheel = data.mitigationWheel }
+    local lines = {}
+    for _, key in ipairs(MITIGATION_SOURCES) do
+        local value = values[key]
+        if value and value ~= 0 and (MITIGATION_SUMS[key] or value ~= 1) then
+            local source
+            for _, entry in ipairs(SOURCES) do
+                source = entry.key == key and entry or source
+            end
+            table.insert(lines, {
+                value = MITIGATION_SUMS[key] and percentText(value, true) or "* " .. percentText(value),
+                name = fromSource(source, data.defenseSkillType),
+                tooltip = source.tooltip and tr(source.tooltip)
+            })
         end
     end
+    return lines
 end
 
 local function loadDefence(data)
@@ -614,36 +855,124 @@ local function loadDefence(data)
         return
     end
     resetColumns()
-    stat("Left", tr("Defence Value"), comma_value(data.defense or 0))
-    from("Left", data.defenseEquipment, tr("from Equipment"))
-    from("Left", data.shieldingSkill, tr("from Shielding"))
-    from("Left", data.defenseWheel, tr("from Wheel"))
-    line("Left")
-    stat("Left", tr("Armor Value"), comma_value(data.armor or 0))
-    percentBlock("Left", tr("Mitigation"), data.mitigation, {
-        { data.mitigationBase, tr("from Base") }, { data.mitigationEquipment, tr("from Defence") },
-        { data.mitigationShield, tr("from Shielding") }, { data.mitigationWheel, tr("from Wheel") }
+    block("Left", tr("Defence Value"), comma_value(data.defense or 0), {
+        tooltip = tr("This is your protection against all physical attacks in close combat as well as all distance physical attacks. The higher the defence value, the less damage you will take from melee physical hits. The defence value is calculated from your shield and/or weapon defence and the corresponding skill. Careful! Your defence value protects you only from hits of two creatures in a single round."),
+        lines = sourceLines({ equipment = data.defenseEquipment, skill = data.shieldingSkill,
+            wheel = data.defenseWheel }, false, data.defenseSkillType)
     })
-    percentBlock("Left", tr("Dodge"), data.dodgeTotal, {
-        { data.dodgeBase, tr("from Equipment") }, { data.dodgeBonus, tr("from Amplification") },
-        { data.dodgeWheel, tr("from Wheel") }, { data.dodgeReward, tr("from Reward of the Month") }
-    })
-    if (data.magicShieldCapacity or 0) > 0 then
-        line("Left")
-        stat("Left", tr("Magic Shield Capacity"), comma_value(data.magicShieldCapacity))
+    block("Left", tr("Armor Value"), comma_value(data.armor or 0),
+        { tooltip = tr("This shows how well your armor protects you from all physical attacks.") })
+    if (data.mantra or 0) > 0 then
+        block("Left", tr("Mantra Value"), comma_value(data.mantra),
+            { tooltip = tr("This shows how well your mantra protects you from all elemental attacks.") })
     end
+    percentBlock("Left", tr("Mitigation"), data.mitigation, nil,
+        "Mitigation reduces most of the damage you take and varies based on your shielding skill, equipped weapon and any mitigation multipliers acquired in your Wheel of Destiny.",
+        { lines = mitigationLines(data) })
+    if (data.magicShieldCapacity or 0) > 0 then
+        local percent = percentText(data.magicShieldCapacityPercent or 0, true)
+        local lines = {}
+        if (data.magicShieldCapacityFlat or 0) > 0 then
+            table.insert(lines, { value = "+" .. comma_value(data.magicShieldCapacityFlat),
+                name = tr("from %s", tr("Direct Bonus")) })
+        end
+        if (data.magicShieldCapacityPercent or 0) ~= 0 then
+            table.insert(lines, { value = percent, name = tr("from %s", tr("Percentage Bonus")) })
+        end
+        block("Left", tr("Magic Shield Capacity"), "+" .. comma_value(data.magicShieldCapacity), {
+            lines = lines,
+            tooltip = tr("Your Magic Shield Capacity is increased by +%s and %s%%",
+                comma_value(data.magicShieldCapacityFlat or 0), (percent:gsub("[+%%]", "")))
+        })
+    end
+    percentBlock("Left", tr("Dodge"), data.dodgeTotal, { equipment = data.dodgeBase, amplification = data.dodgeBonus,
+        event = data.dodgeEvent, wheel = data.dodgeWheel, calendar = data.dodgeReward },
+        "When attacked, you have a %s%% chance to trigger Dodge, which will fully mitigate the damage.")
     if (data.reflectPhysical or 0) > 0 then
-        line("Left")
-        stat("Left", tr("Reflect Physical"), comma_value(data.reflectPhysical))
+        block("Left", tr("Damage Reflection Amount"), comma_value(data.reflectPhysical),
+            { tooltip = tr("You reflect %s of the taken damage to the attacker", comma_value(data.reflectPhysical)) })
     end
 
-    stat("Right", tr("Damage Reduction:"))
+    local note = tr("Note that the damage reduction is calculated from the individual damage reductions of your equipment as well as from bonuses unlocked in the Wheel of Destiny. However, these values are not simply added up. It depends on various factors to which extent the damage reduction is added to your overall damage reduction. For example, the benefit of damage reduction diminishes when wearing equipment with the same damage resistance.")
+    stat("Right", tr("Damage Reduction:"), nil, nil, note)
     for _, entry in ipairs(data.resistances or {}) do
-        local row = indented("Right", elementName(entry.element), percentText(entry.value, true), entry.element)
+        local text = entry.value < 0 and "Any %s damage you receive from attacks is increased by %s%%.\n%s" or
+            "Any %s damage you receive from attacks is reduced by %s%%.\n%s"
+        local row = indented("Right", elementName(entry.element), percentText(entry.value, true), entry.element,
+            tr(text, elementName(entry.element), percentText(math.abs(entry.value)):sub(1, -2), note))
         -- official: negative orange, anything else green
         row.Value:setOn(entry.value >= 0)
         row.Value:setChecked(entry.value < 0)
     end
+end
+
+-- "-4s", "+8%", "+1"; the penalty of the next auto attack comes positive and is shown negative
+local function augmentValue(kind, value)
+    if AUGMENT_WITHOUT_VALUE[kind] then
+        return ""
+    end
+    local shown = kind == 21 and -value or value
+    local text = math.floor(shown * (AUGMENT_PLAIN[kind] and 100 or 10000) + 0.5) / 100
+    return (shown >= 0 and "+" or "") .. text .. (AUGMENT_PLAIN[kind] and "" or "%") .. (AUGMENT_SECONDS[kind] and "s" or "")
+end
+
+-- one block per spell, with its augments below
+local function augmentBlocks(side, header, tooltip, list)
+    local spells, order = {}, {}
+    for _, augment in ipairs(list or {}) do
+        if not spells[augment.spellId] then
+            local spell = Spells.getSpellDataById(augment.spellId)
+            spells[augment.spellId] = { name = spell and spell.name or tr("Spell %s", augment.spellId), augments = {} }
+            table.insert(order, spells[augment.spellId])
+        end
+        table.insert(spells[augment.spellId].augments, augment)
+    end
+    if #order == 0 then
+        return
+    end
+    table.sort(order, function(a, b) return a.name < b.name end)
+    line(side)
+    stat(side, tr(header), nil, nil, tr(tooltip))
+    for _, spell in ipairs(order) do
+        table.sort(spell.augments, function(a, b) return a.type < b.type end)
+        local lines = {}
+        for _, augment in ipairs(spell.augments) do
+            table.insert(lines, { value = augmentValue(augment.type, augment.value),
+                name = tr(AUGMENTS[augment.type] or "Unknown") })
+        end
+        block(side, spell.name, "", { indent = true, margin = false, always = true, lines = lines })
+    end
+end
+
+local function shortTime(seconds)
+    if seconds >= 86400 then
+        return math.floor(seconds / 86400) .. "d"
+    elseif seconds >= 3600 then
+        return math.floor(seconds / 3600) .. "h"
+    elseif seconds >= 60 then
+        return math.floor(seconds / 60) .. "m"
+    end
+    return seconds .. "s"
+end
+
+-- slots of the active concoctions and of the consumables on cooldown, with the time left
+local function itemSlots(side, header, list)
+    if not list or #list == 0 then
+        return
+    end
+    line(side)
+    stat(side, tr(header))
+    local grid = g_ui.createWidget("CharItemGrid", column(side))
+    for _, entry in ipairs(list) do
+        local slot = g_ui.createWidget("CharItemSlot", grid)
+        slot:setItemId(entry.id)
+        slot.Time:setText(shortTime(entry.duration))
+        local thing = g_things.getThingType(entry.id, ThingCategoryItem)
+        local name = thing and thing:getMarketData().name or ""
+        local left = clock(math.ceil(entry.duration / 60))
+        slot:setTooltip(name ~= "" and name .. ": " .. left or left)
+    end
+    grid:setHeight(math.ceil(#list / 6) * 39)
 end
 
 local function loadMisc(data)
@@ -651,21 +980,22 @@ local function loadMisc(data)
         return
     end
     resetColumns()
-    percentBlock("Left", tr("Momentum"), data.momentumTotal, {
-        { data.momentumBase, tr("from Equipment") }, { data.momentumBonus, tr("from Amplification") },
-        { data.momentumWheel, tr("from Wheel") }, { data.momentumReward, tr("from Reward of the Month") }
-    })
-    -- 15.40: the second and third groups of the packet are Transcendence and Amplification
-    percentBlock("Left", tr("Transcendence"), data.dodgeTotal, {
-        { data.dodgeBase, tr("from Equipment") }, { data.dodgeBonus, tr("from Amplification") },
-        { data.dodgeReward, tr("from Reward of the Month") }
-    })
-    percentBlock("Left", tr("Amplification"), data.damageReflectionTotal, {
-        { data.damageReflectionBase, tr("from Equipment") }, { data.damageReflectionReward, tr("from Reward of the Month") }
-    })
+    percentBlock("Left", tr("Momentum"), data.momentumTotal, { equipment = data.momentumBase,
+        amplification = data.momentumBonus, wheel = data.momentumWheel, event = data.momentumEvent,
+        calendar = data.momentumReward },
+        "During combat, you have a %s%% chance to trigger Momentum, which reduces all spell cooldowns by 2 seconds.")
+    -- the second and third groups of the packet are Transcendence and Amplification
+    percentBlock("Left", tr("Transcendence"), data.dodgeTotal, { equipment = data.dodgeBase,
+        amplification = data.dodgeBonus, event = data.dodgeEvent, calendar = data.dodgeReward },
+        "During combat, you have a %s%% chance to trigger Transcendence, which transforms your character into a vocation-specific avatar for 7 seconds. While in this form, you will benefit from a 15%% damage reduction and guaranteed critical hits that deal an additional 15%% damage.")
+    percentBlock("Left", tr("Amplification"), data.damageReflectionTotal, { equipment = data.damageReflectionBase,
+        event = data.damageReflectionEvent, calendar = data.damageReflectionReward },
+        "Effects of tiered items are amplified by %s%%.")
     line("Left")
     local blessings = stat("Left", tr("Blessings"),
-        string.format("%d/%d", data.haveBlesses or 0, data.totalBlesses or 0))
+        string.format("%d/%d", data.haveBlesses or 0, data.totalBlesses or 0), nil,
+        tr("You are protected by %s out of %s blessings, which lower your death penalty and item loss.",
+            data.haveBlesses or 0, data.totalBlesses or 0))
     blessings.Value:setMarginRight(22)
     blessings.Icon:setSize({ width = 12, height = 12 })
     blessings.Icon:setMarginTop(5)
@@ -683,20 +1013,14 @@ local function loadMisc(data)
         end
     end
 
-    local function augments(list, header)
-        if not list or #list == 0 then
-            return
-        end
-        line("Right")
-        stat("Right", tr(header))
-        for _, augment in ipairs(list) do
-            local spell = Spells.getSpellDataById(augment.spellId)
-            indented("Right", spell and spell.name or tr("Spell %s", augment.spellId))
-        end
-    end
-    augments(data.weaponProficiencyAugments, "Proficiency Augments:")
-    augments(data.wheelAugments, "Wheel Augments:")
-    augments(data.equippedAugments, "Equipment Augments:")
+    augmentBlocks("Left", "Weapon Proficiency Spell Augments",
+        "Spell augments granted by the weapon proficiency tree.", data.weaponProficiencyAugments)
+    augmentBlocks("Left", "Wheel of Destiny Spell Augments",
+        "Spell augments granted by the Wheel of Destiny.", data.wheelAugments)
+    augmentBlocks("Left", "Equipment Spell Augments",
+        "Spell augments granted by your equipment.", data.equippedAugments)
+    itemSlots("Right", "Active Concoctions:", data.concoctions)
+    itemSlots("Right", "Consumable Cooldowns:", data.activeFoods)
 end
 
 -- deaths and kills ------------------------------------------------------------------------------------

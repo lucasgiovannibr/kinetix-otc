@@ -48,11 +48,11 @@ end
 local function defence(armor, resistances)
     local out = {
         b8(0xDA), b8(14), b8(0),
-        doubles(0.065, 0.02, 0.005, 0, 0.01, 0.03), -- dodge; the sixth is the Reward of the Month
+        doubles(0.065, 0.02, 0.005, 0.006, 0.01, 0.03), -- dodge; the sixth is the Anniversary Calendar
         b32(300), b16(200), bdouble(0.5),        -- magic shield capacity
         b16(12), b16(armor), b16(7),             -- reflect physical, armor, mantra
         b16(38), b16(30), b8(6), b16(110), b16(4),
-        doubles(0.1234, 0, 0.003, 0.0456, 0.02), -- mitigation
+        doubles(0.1234, 0.9, 0.003, 0.0456, 1.02), -- mitigation: equipment and wheel are multipliers
         b8(#resistances)
     }
     for _, entry in ipairs(resistances) do
@@ -64,11 +64,11 @@ end
 local function offence()
     return table.concat({
         b8(0xDA), b8(13), b8(0),
-        doubles(0.15, 0.1, 0.03, 0.01, 0.01, 0, 0), -- critical chance, 7 values
+        doubles(0.15, 0.1, 0.03, 0.01, 0.01, 0, 0.007), -- critical chance, 7 values
         doubles(0.6, 0.5, 0.05, 0.03, 0.02, 0),     -- critical damage
         doubles(0.08, 0.05, 0.02, 0.01, 0),         -- life leech
         doubles(0.04, 0.02, 0.01, 0.01, 0),         -- mana leech
-        doubles(0.11, 0.05, 0.02, 0, 0.04),         -- onslaught; the fifth is the Reward of the Month
+        doubles(0.11, 0.05, 0.02, 0, 0.04),         -- onslaught; the fifth is the Anniversary Calendar
         bdouble(0.25),                              -- cleave
         b16(1), b16(2), b16(3), b16(4), b16(5), b16(6), b16(7), -- perfect shot
         b16(40), b16(30), b16(10),                  -- flat damage and healing
@@ -92,7 +92,7 @@ end
 local function misc()
     return table.concat({
         b8(0xDA), b8(15), b8(0),
-        doubles(0.22, 0.05, 0.01, 0.03, 0, 0.13), -- momentum, 6 values
+        doubles(0.22, 0.05, 0.01, 0.03, 0.008, 0.13), -- momentum, 6 values
         doubles(0.07, 0.05, 0.01, 0.02, 0.01),    -- transcendence, 5 values
         doubles(0.36, 0.1, 0.01, 0.25),           -- amplification, 4 values
         b8(5), b8(7),
@@ -141,10 +141,12 @@ local function run(done)
         local data = got.defence[1]
         assert(data, 'no onCyclopediaCharacterDefenceStats')
         near(data.dodgeTotal, 0.065, 'dodgeTotal')
-        near(data.dodgeReward, 0.03, 'dodge from Reward of the Month')
+        near(data.dodgeReward, 0.03, 'dodge from Anniversary Calendar')
         near(data.dodgeBase, 0.02, 'dodgeBase')
         near(data.dodgeBonus, 0.005, 'dodgeBonus')
         near(data.dodgeWheel, 0.01, 'dodgeWheel')
+        near(data.dodgeEvent, 0.006, 'dodge from Event Bonus')
+        eq(data.mantra, 7, 'mantra')
         eq(data.magicShieldCapacity, 300, 'magicShieldCapacity')
         eq(data.magicShieldCapacityFlat, 200, 'magicShieldCapacityFlat')
         near(data.magicShieldCapacityPercent, 0.5, 'magicShieldCapacityPercent')
@@ -156,10 +158,10 @@ local function run(done)
         eq(data.shieldingSkill, 110, 'shieldingSkill')
         eq(data.defenseWheel, 4, 'defenseWheel')
         near(data.mitigation, 0.1234, 'mitigation')
-        near(data.mitigationBase, 0, 'mitigationBase')
-        near(data.mitigationEquipment, 0.003, 'mitigationEquipment')
-        near(data.mitigationShield, 0.0456, 'mitigationShield')
-        near(data.mitigationWheel, 0.02, 'mitigationWheel')
+        near(data.mitigationEquipment, 0.9, 'mitigationEquipment')
+        near(data.mitigationDefence, 0.003, 'mitigationDefence')
+        near(data.mitigationSkill, 0.0456, 'mitigationSkill')
+        near(data.mitigationWheel, 1.02, 'mitigationWheel')
         eq(#data.resistances, 2, 'resistances')
         eq(data.resistances[1].element, 1, 'first element')
         near(data.resistances[1].value, 0.08, 'first value')
@@ -180,11 +182,16 @@ local function run(done)
         assert(data, 'no onCyclopediaCharacterOffenceStats')
         near(data.critChanceTotal, 0.15, 'critChanceTotal')
         near(data.critChanceConcoction, 0, 'critChanceConcoction')
+        near(data.critChanceFlat, 0.1, 'critical chance: flat comes first')
+        near(data.critChanceEquipament, 0.03, 'critical chance from Equipment')
+        near(data.critChanceEvent, 0.007, 'critical chance from Event Bonus')
         near(data.critDamageTotal, 0.6, 'critDamageTotal')
+        near(data.critDamageFlat, 0.5, 'critical damage: flat comes first')
+        near(data.critDamageEquipament, 0.05, 'critical damage from Equipment')
         near(data.lifeLeechTotal, 0.08, 'lifeLeechTotal')
         near(data.manaLeechTotal, 0.04, 'manaLeechTotal')
         near(data.onslaught, 0.11, 'onslaught')
-        near(data.onslaughtReward, 0.04, 'onslaught from Reward of the Month')
+        near(data.onslaughtReward, 0.04, 'onslaught from Anniversary Calendar')
         near(data.onslaughtBase, 0.05, 'onslaughtBase')
         near(data.onslaughtBonus, 0.02, 'onslaughtBonus')
         near(data.cleavePercent, 0.25, 'cleavePercent')
@@ -212,18 +219,20 @@ local function run(done)
         local data = got.misc[1]
         assert(data, 'no onCyclopediaCharacterMiscStats')
         near(data.momentumTotal, 0.22, 'momentumTotal')
-        near(data.momentumReward, 0.13, 'momentum from Reward of the Month')
+        near(data.momentumReward, 0.13, 'momentum from Anniversary Calendar')
         near(data.momentumBase, 0.05, 'momentumBase')
         near(data.momentumBonus, 0.01, 'momentumBonus')
         near(data.momentumWheel, 0.03, 'momentumWheel')
+        near(data.momentumEvent, 0.008, 'momentum from Event Bonus')
         near(data.dodgeTotal, 0.07, 'transcendence total')
-        near(data.dodgeReward, 0.01, 'transcendence from Reward of the Month')
+        near(data.dodgeReward, 0.01, 'transcendence from Anniversary Calendar')
         near(data.dodgeBase, 0.05, 'transcendence base')
         near(data.dodgeBonus, 0.01, 'transcendence bonus')
+        near(data.dodgeEvent, 0.02, 'transcendence from Event Bonus')
         near(data.damageReflectionTotal, 0.36, 'amplification total')
-        near(data.damageReflectionReward, 0.25, 'amplification from Reward of the Month')
+        near(data.damageReflectionReward, 0.25, 'amplification from Anniversary Calendar')
         near(data.damageReflectionBase, 0.1, 'amplification base')
-        near(data.damageReflectionBonus, 0.01, 'amplification bonus')
+        near(data.damageReflectionEvent, 0.01, 'amplification from Event Bonus')
         sentinel(got, 1)
     end)
 

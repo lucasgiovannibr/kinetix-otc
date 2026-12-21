@@ -529,7 +529,9 @@ ExperienceRate = {
     VOUCHER = 1,
     LOW_LEVEL = 2,
     XP_BOOST = 3,
-    STAMINA_MULTIPLIER = 4
+    STAMINA_MULTIPLIER = 4,
+    DAILY_REWARD_BOOST = 5,
+    CALENDAR = 6
 }
 
 PriceTypeEnum = {

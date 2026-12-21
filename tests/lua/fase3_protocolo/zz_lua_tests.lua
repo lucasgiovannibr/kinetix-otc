@@ -377,13 +377,15 @@ local function testSmallReaders()
         eq(calls.onImpactTracker[2][4], 'Rat', 'target')
     end)
 
-    -- ProtocolGame::AddPlayerStats (protocolgame.cpp:10154): three u16 0 after the mana shield in the 15.40 profile
+    -- ProtocolGame::AddPlayerStats (protocolgame.cpp:10154): after the mana shield, the percent and the seconds of the Daily
+    -- Reward boost and the Calendar bonus
     test('03-6: 0xA0 reads the three closing u16', function()
         local bytes = b8(0xA0) .. b32(150) .. b32(200) .. b32(120000) .. b64(1000) .. b16(8) .. b16(5000) ..
             b16(100) .. b16(0) .. b16(0) .. b16(100) ..
             b32(40) .. b32(50) .. b8(100) .. b16(2520) .. b16(220) .. b16(0) .. b16(0) .. b16(0) .. b8(1) ..
-            b32(0) .. b32(0) .. b16(0) .. b16(0) .. b16(0)
+            b32(0) .. b32(0) .. b16(50) .. b16(1741) .. b16(7)
         sentinelArrived(parse(bytes .. sentinel(21, 22)), 21, 22)
+        eq(g_game.getLocalPlayer():getDailyExpBoostTime(), 1741, 'seconds left of the Daily Reward boost')
     end)
 end
 

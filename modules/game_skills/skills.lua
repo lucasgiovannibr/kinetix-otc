@@ -159,6 +159,7 @@ function skillController:onInit()
         onCombatAbsorbValuesChange = onCombatAbsorbValuesChange,
         onForgeBonusesChange = onForgeBonusesChange,
         onExperienceRateChange = onExperienceRateChange,
+        onExpBoostTimeChange = onExpBoostTimeChange,
         -- 15.24
         onMultiOfflineTrainingDialog = onMultiOfflineTrainingDialog
     })
@@ -1154,6 +1155,8 @@ function getStaminaTooltip(hours, minutes, stamina)
     return tr(STAMINA_TEXTS.left, time)
 end
 
+local updateExperienceRate
+
 function onStaminaChange(localPlayer, stamina)
     local hours = math.floor(stamina / 60)
     local minutes = stamina % 60
@@ -1174,6 +1177,7 @@ function onStaminaChange(localPlayer, stamina)
     
     setSkillPercent('stamina', percent, tooltip, color)
     setSkillTooltip('stamina', tooltip)
+    updateExperienceRate(localPlayer)
 end
 
 function onOfflineTrainingChange(localPlayer, offlineTrainingTime)
@@ -1256,75 +1260,78 @@ function onBaseSkillChange(localPlayer, id, baseLevel)
     setSkillBase('skillId' .. id, localPlayer:getSkillLevel(id), baseLevel)
 end
 
--- client.en.qm xp_gain_*_tooltip: the default text and one line per active modifier, in the .qm order. The 0xA0
--- gives the base rate, the low level and Store boost addends, the stamina factor and the boost time; the Daily Reward
--- boost and the paused state are not read yet (ASSUMED(15.40) in the three u16 at the end of the 0xA0), so those lines
--- are not shown. The Anniversary Calendar bonus comes from the claimed days of its own packet (0x5A)
+-- client.en.qm xp_gain_*_tooltip: the default text and one line per active modifier, in the .qm order
 local XP_GAIN_TEXTS = {
-    default = "Your current XP gain rate amounts to %d%%.\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%",
+    default = "Your current XP gain rate amounts to %s%%.\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%",
     lowLevel = "\n- Low level bonus: +%d%% (until level 50)",
+    storeBoostPaused = "\n- Store XP boost: +%d%% (paused)",
     storeBoostRunning = "\n- Store XP boost: +%d%% (%s h remaining)",
+    dailyBoostPaused = "\n- Daily Reward XP boost: +%d%% (paused)",
+    dailyBoostRunning = "\n- Daily Reward XP boost: +%d%% (%s h remaining)",
     calendar = "\n- Anniversary Calendar bonus: +%d%%",
     huntingBonus = "\n- Stamina bonus: x%s (%s h remaining)",
     huntingMalus = "\n- Stamina malus: x%s",
 }
 
-local function getCalendarBonus()
-    local calendar = modules.game_anniversary
-    return calendar and calendar.getExperienceBonus and calendar.getExperienceBonus() or 0
+-- a boost only has a line while it has time left; with time left and no percentage it is paused
+local function boostLine(percent, seconds, running, paused)
+    if seconds <= 0 then
+        return ""
+    elseif percent == 0 then
+        return tr(paused, percent)
+    end
+    return tr(running, percent, formatTimeByMinutes(math.ceil(seconds / 60)))
 end
 
-function getXpGainTooltip(localPlayer, total, baseRate)
-    local tooltip = tr(XP_GAIN_TEXTS.default, total, baseRate)
-    local lowLevel = ExpRating[ExperienceRate.LOW_LEVEL] or 0
-    if lowLevel > 0 then
-        tooltip = tooltip .. tr(XP_GAIN_TEXTS.lowLevel, lowLevel)
+-- the additions are summed before the stamina factor. Also used by the character page of the Cyclopedia.
+-- values: base, lowLevel, storeBoost, dailyBoost, calendar and stamina (percent), storeTime and dailyTime (seconds),
+-- staminaMinutes and premium
+function getXpGain(values)
+    local total = (values.base + values.lowLevel + values.storeBoost + values.dailyBoost + values.calendar) *
+        values.stamina / 100
+    local shown = string.format("%.6g", total)
+    local tooltip = tr(XP_GAIN_TEXTS.default, shown, values.base)
+    if values.lowLevel > 0 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.lowLevel, values.lowLevel)
     end
-    local storeBoost = ExpRating[ExperienceRate.XP_BOOST] or 0
-    if storeBoost > 0 then
-        tooltip = tooltip .. tr(XP_GAIN_TEXTS.storeBoostRunning, storeBoost,
-            formatTimeBySeconds(localPlayer:getStoreExpBoostTime()))
+    tooltip = tooltip .. boostLine(values.storeBoost, values.storeTime, XP_GAIN_TEXTS.storeBoostRunning,
+        XP_GAIN_TEXTS.storeBoostPaused)
+    tooltip = tooltip .. boostLine(values.dailyBoost, values.dailyTime, XP_GAIN_TEXTS.dailyBoostRunning,
+        XP_GAIN_TEXTS.dailyBoostPaused)
+    if values.calendar > 0 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.calendar, values.calendar)
     end
-    local calendar = getCalendarBonus()
-    if calendar > 0 then
-        tooltip = tooltip .. tr(XP_GAIN_TEXTS.calendar, calendar)
+    if values.stamina > 100 then
+        local left = values.premium and math.max(0, values.staminaMinutes - 2340) or 0
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.huntingBonus, string.format("%.2g", values.stamina / 100),
+            formatTimeByMinutes(left))
+    elseif values.stamina < 100 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.huntingMalus, string.format("%.2g", values.stamina / 100))
     end
-    local factor = ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100
-    if factor > 100 then
-        tooltip = tooltip .. tr(XP_GAIN_TEXTS.huntingBonus, string.format("%.1f", factor / 100),
-            formatTimeByMinutes(math.max(0, localPlayer:getStamina() - 2340)))
-    elseif factor < 100 then
-        tooltip = tooltip .. tr(XP_GAIN_TEXTS.huntingMalus, string.format("%.1f", factor / 100))
-    end
-    return tooltip
+    return total, tooltip, shown
 end
 
-local function updateExperienceRate(localPlayer)
-    local baseRate = ExpRating[ExperienceRate.BASE] or 100
-    local expRateTotal = baseRate + getCalendarBonus()
-
-    for type, value in pairs(ExpRating) do
-        if type ~= ExperienceRate.BASE and type ~= ExperienceRate.STAMINA_MULTIPLIER then
-            expRateTotal = expRateTotal + (value or 0)
-        end
-    end
-
-    local staminaMultiplier = ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100
-    expRateTotal = expRateTotal * staminaMultiplier / 100
-
-    local xpgainrate = skillsWindow:recursiveGetChildById("xpGainRate")
-    if not xpgainrate then
-        return
-    end
-
-    local widget = xpgainrate:getChildById("value")
+function updateExperienceRate(localPlayer)
+    local xpgainrate = skillsWindow and skillsWindow:recursiveGetChildById("xpGainRate")
+    local widget = xpgainrate and xpgainrate:getChildById("value")
     if not widget then
         return
     end
 
-    widget:setText(math.floor(expRateTotal) .. "%")
-
-    xpgainrate:setTooltip(getXpGainTooltip(localPlayer, math.floor(expRateTotal), baseRate))
+    local expRateTotal, tooltip, shown = getXpGain({
+        base = getExpRating(ExperienceRate.BASE, 100),
+        lowLevel = getExpRating(ExperienceRate.LOW_LEVEL),
+        storeBoost = getExpRating(ExperienceRate.XP_BOOST),
+        dailyBoost = getExpRating(ExperienceRate.DAILY_REWARD_BOOST),
+        calendar = getExpRating(ExperienceRate.CALENDAR),
+        stamina = getExpRating(ExperienceRate.STAMINA_MULTIPLIER, 100),
+        storeTime = localPlayer:getStoreExpBoostTime(),
+        dailyTime = localPlayer:getDailyExpBoostTime(),
+        staminaMinutes = localPlayer:getStamina(),
+        premium = localPlayer:isPremium()
+    })
+    widget:setText(shown .. "%")
+    xpgainrate:setTooltip(tooltip)
 
     -- value styleType of SkillWidgetEntry.qml: ModifierZero, ModifierPositive, ModifierNegative or Dialog
     local color = UISkillEntry.COLORS.default
@@ -1338,12 +1345,9 @@ local function updateExperienceRate(localPlayer)
     widget:setColor(color)
 end
 
--- the calendar changed
-function refreshExperienceRate()
-    local player = g_game.getLocalPlayer()
-    if player and skillsWindow then
-        updateExperienceRate(player)
-    end
+-- the time left of the Store and Daily Reward boosts
+function onExpBoostTimeChange(localPlayer)
+    updateExperienceRate(localPlayer)
 end
 
 function onExperienceRateChange(localPlayer, type, value)
@@ -1452,7 +1456,7 @@ function onAttackInfoChange(localPlayer, attackValue, attackElement)
     if char and skillSettings and skillSettings[char] and skillSettings[char]['offenceStats_visible'] ~= false then
         skillsWindow:recursiveGetChildById("separadorOnOffenceInfoChange"):setVisible(true)
     end
-    local tooltips = "This is your character's basic attack power whenever you enter a\nfight with a weapon or your fists. It does not apply to any spells\nyou cast. The attack value is calculated from the weapon's attack\nvalue, the corresponding weapon skill, combat tactics, the bonus\nreceived from the Revelation Perks and the player's level. The\nvalue represents the average damage you would inflict on a\ncreature which had no kind of defence or protection."
+    local tooltips = "This is your character's basic attack power whenever you enter a\nfight with a weapon or your fists. It does not apply to any spells\nyou cast. The attack value is calculated from the weapon's attack\nvalue, the corresponding weapon skill, the bonus\nreceived from the Revelation Perks and the player's level. The\nvalue represents the average damage you would inflict on a\ncreature which had no kind of defence or protection."
     setSkillValueWithTooltips('attackValue', attackValue, tr(tooltips), false)
     local skill = skillsWindow:recursiveGetChildById("attackValue")
     if skill then
@@ -1570,8 +1574,8 @@ function onDefenseInfoChange(localPlayer, defense, armor, mantra, mitigation, do
         defense = "This is your protection against all physical attacks in close combat\nas well as all distance physical attacks. The higher the defence value,\nthe less damage you will take from melee physical hits. The defence\nvalue is calculated from your shield and/or weapon defence and the\ncorresponding skill. Careful! Your defence value protects you only\nfrom hits of two creatures in a single round.",
         armor = "This shows how well your armor protects you from all physical\nattacks.",
         mantra = "Mantra is a special bonus stat granted by certain monk equipment.\nIt improves your monk-specific abilities and combat effectiveness.",
-        mitigation = "Mitigation reduces most of the damage you take and varies based\non your shielding skill, equipped weapon, chosen combat tactics\nand any mitigation multipliers acquired in your Wheel of Destiny.",
-        dodge = tr('You have a +%s%% chance to trigger Dodge, which\nwill fully mitigate the damage.',
+        mitigation = "Mitigation reduces most of the damage you take and varies based\non your shielding skill, equipped weapon\nand any mitigation multipliers acquired in your Wheel of Destiny.",
+        dodge = tr('When attacked, you have a +%s%% chance to trigger Dodge, which\nwill fully mitigate the damage.',
                               math.floor((dodge or 0) * 10000 + 0.5) / 100)
     }
     
@@ -1607,32 +1611,6 @@ function onForgeBonusesChange(localPlayer, momentum, transcendence, amplificatio
 end
 
 -- Function to get experience rate values for other modules
-function getExpRating(type)
-    if type then
-        return ExpRating[type] or 0
-    else
-        return ExpRating
-    end
-end
-
--- Function to calculate the total experience rate multiplier (excluding base rate)
-function getTotalExpRateMultiplier()
-    local baseRate = ExpRating[ExperienceRate.BASE] or 100
-    local expRateTotal = baseRate + getCalendarBonus()
-
-    for type, value in pairs(ExpRating) do
-        if type ~= ExperienceRate.BASE and type ~= ExperienceRate.STAMINA_MULTIPLIER then
-            expRateTotal = expRateTotal + (value or 0)
-        end
-    end
-
-    local staminaMultiplier = ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100
-    expRateTotal = expRateTotal * staminaMultiplier / 100
-
-    return expRateTotal / 100  -- Return as a decimal multiplier
-end
-
--- Function to get just the base experience rate
-function getBaseExpRate()
-    return ExpRating[ExperienceRate.BASE] or 100
+function getExpRating(type, default)
+    return ExpRating[type] or default or 0
 end

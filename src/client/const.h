@@ -843,7 +843,9 @@ namespace Otc
         EXP_VOUCHER = 1,
         EXP_LOWLEVEL = 2,
         EXP_XPBOOST = 3,
-        EXP_STANINAMULTIPLIER = 4
+        EXP_STANINAMULTIPLIER = 4,
+        EXP_DAILYREWARDBOOST = 5,
+        EXP_CALENDAR = 6
     };
 
     enum MarketItemDescription : uint8_t

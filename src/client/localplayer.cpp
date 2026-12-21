@@ -743,12 +743,15 @@ void LocalPlayer::setExperienceRate(Otc::ExperienceRate_t type, uint16_t value)
     callLuaField("onExperienceRateChange", type, value);
 }
 
-void LocalPlayer::setStoreExpBoostTime(uint16_t value)
+void LocalPlayer::setExpBoostTimes(uint16_t store, uint16_t dailyReward)
 {
-    if (m_storeExpBoostTime == value)
+    if (m_storeExpBoostTime == store && m_dailyExpBoostTime == dailyReward)
         return;
 
-    m_storeExpBoostTime = value;
+    m_storeExpBoostTime = store;
+    m_dailyExpBoostTime = dailyReward;
+
+    callLuaField("onExpBoostTimeChange", store, dailyReward);
 }
 
 void LocalPlayer::setHarmony(const uint8_t harmony)

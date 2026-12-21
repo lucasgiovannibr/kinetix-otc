@@ -802,6 +802,7 @@ struct CyclopediaCharacterOffenceStats
     double critChanceImbuement;
     double critChanceWheel;
     double critChanceConcoction;
+    double critChanceEvent;
 
     double critDamageTotal;
     double critDamageFlat;
@@ -826,7 +827,7 @@ struct CyclopediaCharacterOffenceStats
     double onslaughtBase;
     double onslaughtBonus;
     double onslaughtEventBonus;
-    double onslaughtReward{ 0.0 }; // Reward of the Month (15.40)
+    double onslaughtReward{ 0.0 }; // Anniversary Calendar
 
     double cleavePercent;
 
@@ -884,8 +885,9 @@ struct CyclopediaCharacterDefenceStats
     double dodgeTotal;
     double dodgeBase;
     double dodgeBonus;
+    double dodgeEvent;
     double dodgeWheel;
-    double dodgeReward{ 0.0 }; // Reward of the Month (15.40)
+    double dodgeReward{ 0.0 }; // Anniversary Calendar
 
     uint32_t magicShieldCapacity;
     uint16_t magicShieldCapacityFlat;
@@ -893,6 +895,7 @@ struct CyclopediaCharacterDefenceStats
 
     uint16_t reflectPhysical;
     uint16_t armor;
+    uint16_t mantra;
 
     uint16_t defense;
     uint16_t defenseEquipment;
@@ -901,11 +904,10 @@ struct CyclopediaCharacterDefenceStats
     uint16_t defenseWheel;
 
     double mitigation;
-    double mitigationBase;
-    double mitigationEquipment;
-    double mitigationShield;
-    double mitigationWheel;
-    double mitigationCombatTactics;
+    double mitigationEquipment; // multiplier, 1 = no change
+    double mitigationDefence;
+    double mitigationSkill;
+    double mitigationWheel; // multiplier, 1 = no change
 
     struct ElementalResistance
     {
@@ -922,18 +924,19 @@ struct CyclopediaCharacterMiscStats
     double momentumBase;
     double momentumBonus;
     double momentumWheel;
-    double momentumReward{ 0.0 }; // Reward of the Month (15.40)
+    double momentumEvent;
+    double momentumReward{ 0.0 }; // Anniversary Calendar
 
     double dodgeTotal;
     double dodgeBase;
     double dodgeBonus;
-    double dodgeWheel;
-    double dodgeReward{ 0.0 }; // Reward of the Month (15.40)
+    double dodgeEvent;
+    double dodgeReward{ 0.0 }; // Anniversary Calendar
 
     double damageReflectionTotal;
     double damageReflectionBase;
-    double damageReflectionBonus;
-    double damageReflectionReward{ 0.0 }; // Reward of the Month (15.40)
+    double damageReflectionEvent;
+    double damageReflectionReward{ 0.0 }; // Anniversary Calendar
 
     uint8_t haveBlesses;
     uint8_t totalBlesses;

@@ -281,17 +281,6 @@ local confirmBox
 local PREY_WILDCARD_LIMIT = 50
 local KIND_PREY_WILDCARDS = 2
 
--- rewardmonth_claim_reward_text, rewardmonth_hint_text: +1% XP for each claimed day, until the server save of January 15
-local MAX_EXPERIENCE_BONUS = 30
-
-function getExperienceBonus()
-    local date = os.date('*t')
-    if not data or not (date.month == 12 or date.month == 1 and date.day < 15) then
-        return 0
-    end
-    return math.min(MAX_EXPERIENCE_BONUS, data.claims)
-end
-
 -- how many wildcards of the reward would be lost
 local function discardedWildcards(day)
     local amount = 0
@@ -395,9 +384,6 @@ end
 
 local function onCalendarPacket(_, msg)
     data = readCalendar(msg)
-    if modules.game_skills and modules.game_skills.refreshExperienceRate then
-        modules.game_skills.refreshExperienceRate()
-    end
     if not window then
         return true
     end
