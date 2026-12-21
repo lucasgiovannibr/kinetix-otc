@@ -397,6 +397,119 @@ local function migrationTests()
     end)
 end
 
+--------------------------------------------------------------------------- Offline training (0x1B, answered by 0x74)
+
+local function offlineTrainingTests()
+    test('Offline training: 0x1B opens the dialog and each Train sends the EOfflineTrainingSkillType of client.exe', function()
+        local controller = skills.skillController or rawget(_G, 'skillController')
+        local sent = {}
+        local realSend, realPlayer = g_game.sendStartOfflineTraining, g_game.getLocalPlayer
+        local level = function() return 10 end
+        g_game.getLocalPlayer = function()
+            return {
+                getMagicLevel = level, getBaseMagicLevel = level, getMagicLevelPercent = level,
+                getSkillLevel = level, getSkillBaseLevel = level, getSkillLevelPercent = level
+            }
+        end
+        g_game.sendStartOfflineTraining = function(skill) sent[#sent + 1] = skill end
+        local ok, err = pcall(function()
+            local function trainButtons()
+                local modal = controller.offlineTrainingModal
+                if not modal then
+                    skills.onMultiOfflineTrainingDialog()
+                    modal = controller.offlineTrainingModal
+                end
+                assert(modal and modal.ui, 'dialog not opened by 0x1B')
+                local buttons = {}
+                local function walk(widget)
+                    for _, child in ipairs(widget:getChildren()) do
+                        if child:getText() == 'Train' then buttons[#buttons + 1] = child end
+                        walk(child)
+                    end
+                end
+                walk(modal.ui)
+                return buttons
+            end
+            eq(#trainButtons(), 6, 'Train buttons')
+            for i = 1, 6 do
+                local button = trainButtons()[i]
+                signalcall(button.onClick, button)
+                eq(controller.offlineTrainingModal, nil, 'dialog closed after Train')
+            end
+            -- rows in the order of the window: Magic, Fist, Club, Sword, Axe, Distance
+            eq(table.concat(sent, ','), '5,6,3,1,2,4', 'skill types sent')
+        end)
+        g_game.sendStartOfflineTraining, g_game.getLocalPlayer = realSend, realPlayer
+        pcall(function() controller:hideOfflineTrainingDialog() end)
+        assert(ok, err)
+    end)
+
+    -- The explanation wraps to 4 lines: the label grows to the text and the window down to Cancel
+    -- (the fit runs on the next events, so the check is the following step).
+    local fitUi, fitPlayer
+    test('Offline training: open the dialog to check the wrapped explanation', function()
+        local lv = function() return 10 end
+        fitPlayer = g_game.getLocalPlayer
+        g_game.getLocalPlayer = function()
+            return { getMagicLevel = lv, getBaseMagicLevel = lv, getMagicLevelPercent = lv,
+                getSkillLevel = lv, getSkillBaseLevel = lv, getSkillLevelPercent = lv,
+                getPosition = function() return { x = 100, y = 200, z = 7 } end }
+        end
+        skills.onMultiOfflineTrainingDialog()
+        fitUi = skills.skillController.offlineTrainingModal.ui
+        assert(fitUi, 'dialog')
+    end)
+    test('Offline training: whole explanation visible, window 240 wide, Cancel inside', function()
+        local ok, err = pcall(function()
+            local label = fitUi:recursiveGetChildById('offlineDescription')
+            local cancel = fitUi:recursiveGetChildById('offlineCancel')
+            local list = fitUi:recursiveGetChildById('skillsList')
+            eq(fitUi:getWidth(), 240, 'width (MultiOfflineTrainingDialog.qml)')
+            assert(label:getHeight() >= label:getTextSize().height, 'text taller than the label')
+            assert(label:getHeight() > 30, 'explanation still one line high: ' .. label:getHeight())
+            eq(list:getY() - (label:getY() + label:getHeight()), 10, 'gap text to skills (marginUnrelated)')
+            assert(cancel:getY() + cancel:getHeight() < fitUi:getY() + fitUi:getHeight(), 'Cancel outside the window')
+            eqText(fitUi:getText(), 'Offline Training', 'title')
+            eq(fitUi:getY() + fitUi:getHeight() - (cancel:getY() + cancel:getHeight()), 35, 'space below Cancel')
+        end)
+        if not ok then
+            g_game.getLocalPlayer = fitPlayer
+            pcall(function() skills.skillController:hideOfflineTrainingDialog() end)
+        end
+        assert(ok, err)
+    end)
+    test('Offline training: a wrong height (640, seen in game) comes back when the text is laid out again', function()
+        local ok, err = pcall(function()
+            local cancel = fitUi:recursiveGetChildById('offlineCancel')
+            local label = fitUi:recursiveGetChildById('offlineDescription')
+            fitUi:setHeight(640)
+            assert(label.onGeometryChange, 'height does not follow the text')
+            label.onGeometryChange(label)
+            eq(fitUi:getY() + fitUi:getHeight() - (cancel:getY() + cancel:getHeight()), 35, 'space below Cancel')
+        end)
+        if not ok then
+            g_game.getLocalPlayer = fitPlayer
+            pcall(function() skills.skillController:hideOfflineTrainingDialog() end)
+        end
+        assert(ok, err)
+    end)
+    test('Offline training: walking away closes the dialog, turning in place does not', function()
+        local controller = skills.skillController
+        local ok, err = pcall(function()
+            local origin = controller.offlineTrainingOrigin
+            assert(origin, 'opening position not kept')
+            local me = { isLocalPlayer = function() return true end }
+            controller.closeOfflineTrainingOnWalk(me, { x = origin.x, y = origin.y, z = origin.z }, origin)
+            assert(controller.offlineTrainingModal, 'closed without moving')
+            controller.closeOfflineTrainingOnWalk(me, { x = origin.x + 1, y = origin.y, z = origin.z }, origin)
+            eq(controller.offlineTrainingModal, nil, 'still open after a step')
+        end)
+        g_game.getLocalPlayer = fitPlayer
+        pcall(function() controller:hideOfflineTrainingDialog() end)
+        assert(ok, err)
+    end)
+end
+
 --------------------------------------------------------------------------- run
 
 local function setup()
@@ -416,6 +529,7 @@ local function setup()
     blessingTests()
     inspectTests()
     skillsTests()
+    offlineTrainingTests()
     migrationTests()
 end
 

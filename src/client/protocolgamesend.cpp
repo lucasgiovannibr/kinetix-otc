@@ -306,7 +306,8 @@ void ProtocolGame::sendGmTeleport(const Position& pos)
 
 void ProtocolGame::sendStartOfflineTraining(const uint8_t skillType)
 {
-    if (std::cmp_greater(skillType, static_cast<uint8_t>(Otc::Fishing))) {
+    // EOfflineTrainingSkillType of the official client: 1 sword, 2 axe, 3 club, 4 distance, 5 magic, 6 fist
+    if (skillType < 1 || skillType > 6) {
         return;
     }
 
