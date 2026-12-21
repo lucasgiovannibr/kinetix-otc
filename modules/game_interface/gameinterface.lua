@@ -439,6 +439,18 @@ function tryExit()
         exitWindow = nil
     end
 
+    local tutorial = modules.game_tutorial
+    if tutorial and tutorial.isSessionActive and tutorial.isSessionActive() then
+        exitWindow = displayGeneralBox(tr('Exit'),
+            tr('If you "Exit" the client now, you will have to restart the tutorial later.') .. '\n' ..
+            tr('Click on "Cancel" to stay in Tibia and to continue the tutorial.'), {
+                { text = tr('Cancel'), callback = cancelFunc },
+                { text = tr('Exit'), callback = exitFunc },
+                anchor = AnchorHorizontalCenter
+            }, cancelFunc, cancelFunc)
+        return true
+    end
+
     exitWindow = displayGeneralBox(tr('Exit'), tr(
             'If you shut down the program, your character might stay in the game.\nClick on \'Logout\' to ensure that you character leaves the game properly.\nClick on \'Exit\' if you want to exit the program without logging out your character.'),
         {

@@ -404,6 +404,27 @@ local function tryLogin(charInfo, tries)
 
     CharacterList.hide()
 
+    -- a new character that chose "Play Tutorial": the recorded lesson comes first and then the login; who leaves in the
+    -- middle goes back to the list and starts it again the next time
+    local tutorial = modules.game_tutorial and modules.game_tutorial.TutorialController
+    if charInfo.tutorial and tutorial and tutorial.startSession and tutorial:startSession({
+        female = charInfo.female,
+        onEnd = function(completed)
+            if completed then
+                for _, info in ipairs(G.characters or {}) do
+                    if info.name == charInfo.characterName and info.worldName == charInfo.worldName then
+                        info.tutorial = false
+                    end
+                end
+                CharacterList.rebuildCharactersList()
+                charInfo.tutorial = false
+                tryLogin(charInfo)
+            end
+        end
+    }) then
+        return
+    end
+
     g_game.loginWorld(G.account, G.password, charInfo.worldName, charInfo.worldHost, charInfo.worldPort,
                       charInfo.characterName, G.authenticatorToken, G.sessionKey)
 
@@ -476,7 +497,9 @@ local function getLoginInfo(row)
         worldHost = row.worldHost,
         worldPort = row.worldPort,
         worldName = row.worldName,
-        characterName = row.characterName
+        characterName = row.characterName,
+        tutorial = row.tutorial,
+        female = row.female
     }
 end
 
@@ -825,6 +848,8 @@ local function addCharacterRow(info, showOutfits, pinned)
     row.worldName = info.worldName
     row.worldHost = info.worldIp
     row.worldPort = info.worldPort
+    row.tutorial = info.tutorial
+    row.female = info.isMale == false
     row.onDoubleClick = function()
         CharacterList.doLogin()
         return true

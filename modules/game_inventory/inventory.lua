@@ -794,6 +794,12 @@ function changeInventorySize()
     end
 end
 
+-- the widget that holds the item of an inventory slot (InventorySlot...)
+function getSlotWidget(slot)
+    local getSlotInfo = getSlotPanelBySlot[slot]
+    return getSlotInfo and (getSlotInfo(getInventoryUi()))
+end
+
 function getSlot5()
     return inventoryController.ui.onPanel.shield
 end

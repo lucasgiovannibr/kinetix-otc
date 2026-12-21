@@ -394,6 +394,118 @@ local function testPlayerGuide()
     end)
 end
 
+-- --------------------------------------------------------------------- level milestones 9, 10 and 20
+
+local function testMilestones()
+    local P = modules.game_playerguide
+    local node = 'PlayerGuideMilestones'
+    local original = g_settings.getNode(node)
+    local char, level = 'Milestone Test', 8
+    local event = { cancel = function() end }
+    local player = {
+        isLocalPlayer = function() return true end,
+        getVocation = function() return 3 end,
+        getLevel = function() return level end
+    }
+    local gameStubs = { getCharacterName = function() return char end, getLocalPlayer = function() return player end }
+    local function levelTo(value)
+        local old = level
+        level = value
+        P.onLevelChange(player, value, 0, old)
+    end
+    local function contents() return P.playerGuideWindow:getChildById('contentsPanel') end
+
+    withStubs(g_game, gameStubs, function()
+        g_settings.setNode(node, {})
+        P.offline()
+
+        test('milestones: only levels 9, 10 and 20, once per character', function()
+            for _, value in ipairs({ 1, 8, 11, 19, 21, 100 }) do
+                eq(P.registerMilestone(value), false, 'level ' .. value)
+            end
+            eq(P.registerMilestone(10), true, 'level 10')
+            eq(P.registerMilestone(9), true, 'level 9')
+            eq(P.registerMilestone(9), false, 'level 9 again')
+            eq(P.getPendingMilestone(10), 9, 'lowest first')
+            eq(P.getPendingMilestone(8), nil, 'not below its level')
+            P.confirmMilestone(9)
+            eq(P.getPendingMilestone(10), 10, 'then the next')
+            eq(P.registerMilestone(9), false, 'confirmed is not offered again')
+            char = 'Other Character'
+            eq(P.getPendingMilestone(10), nil, 'lists are per character')
+            char = 'Milestone Test'
+            g_settings.setNode(node, {})
+        end)
+
+        test('milestones: the button comes after the level-up view', function()
+            local delayed = {}
+            withStubs(P, { scheduleEvent = function(fn, ms) delayed[ms] = fn; return event end, removeEvent = function() end,
+                toggle = function() end }, function()
+                levelTo(9)
+                delayed[500]()
+                eq(P.getView(), 'levelup', 'first the level up')
+                delayed[15000]()
+            end)
+            eq(P.getView(), 'milestone', 'then the milestone')
+            eq(contents():recursiveGetChildById('milestoneButton'):getText(), tr('Managing your riches'), 'name')
+            eq(contents():recursiveGetChildById('levelUpImage'):isVisible(), false, 'level up hidden')
+        end)
+
+        test('milestones: the click opens the dialog and ends the offer', function()
+            contents():recursiveGetChildById('milestoneButton'):onClick()
+            local dialog = root():getChildById('playerGuideMilestoneWindow')
+            assert(dialog, 'dialog')
+            eq(P.getView(), 'entries', 'button gone')
+            eq(P.getPendingMilestone(9), nil, 'nothing pending')
+            eq(P.getMilestonePage(), 1, 'first page')
+            eq(dialog:getChildById('iconRow'):getChildCount(), 3, 'icons')
+            eq(dialog:getChildById('backButton'):isEnabled(), false, 'back at the first page')
+            eq(dialog:getHeight(), 108 + 305 + 53, 'height of the depot page')
+            P.milestoneNext()
+            eq(dialog:getHeight(), 108 + 358 + 53, 'height of the stash page')
+            eq(dialog:getChildById('backButton'):isEnabled(), true, 'back at the second page')
+            P.milestoneNext()
+            eq(P.getMilestonePage(), 3, 'third page')
+            eq(dialog:getChildById('nextButton'):getText(), tr('Close'), 'close at the last page')
+            P.milestoneBack()
+            eq(P.getMilestonePage(), 2, 'back')
+            P.milestoneNext()
+            P.milestoneNext()
+            eq(root():getChildById('playerGuideMilestoneWindow'), nil, 'closed')
+        end)
+
+        test('milestones: one picture has no icons and no Back', function()
+            local dialog = P.showMilestoneDialog(20)
+            eq(dialog:getChildById('iconRow'):isVisible(), false, 'icons')
+            eq(dialog:getChildById('backButton'):isVisible(), false, 'back')
+            eq(dialog:getChildById('nextButton'):getText(), tr('Close'), 'close')
+            eq(dialog:getHeight(), 510, 'height')
+            P.closeMilestoneDialog()
+        end)
+
+        test('milestones: opens the widget only without a choice of the player', function()
+            local opened = 0
+            local stubs = { toggle = function() opened = opened + 1 end,
+                playerGuideButton = { isOn = function() return false end },
+                scheduleEvent = function() return event end, removeEvent = function() end }
+            local windows = g_settings.getNode('CharMiniWindows')
+            withStubs(P, stubs, function()
+                levelTo(10)
+                eq(opened, 1, 'opened')
+                local changed = table.copy(windows or {})
+                changed[char] = { playerGuideWindow = { closed = true } }
+                g_settings.setNode('CharMiniWindows', changed)
+                levelTo(20)
+            end)
+            g_settings.setNode('CharMiniWindows', windows or {})
+            eq(opened, 1, 'not opened again')
+        end)
+
+        P.offline()
+        g_settings.setNode(node, original or {})
+    end)
+end
+
 -- --------------------------------------------------------------------- 14-17 lens help
 
 local function testLensHelp()
@@ -530,6 +642,7 @@ local function run(finish)
         { 'dawnport popup', testDawnportPopup },
         { 'overlays', testOverlays },
         { 'player guide', testPlayerGuide },
+        { 'milestones', testMilestones },
         { 'lens help', testLensHelp }
     }
     for _, suite in ipairs(suites) do

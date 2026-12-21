@@ -195,14 +195,18 @@ function CreateCharacter.show()
     sexGroup:addWidget(part('female'))
     sexGroup:selectWidget(part('male'))
 
-    -- The 15.40 tutorial is played inside the client from recordings (TSessiondumpPlayer), which this client
-    -- does not have: "No" is fixed (official canChangePlayTutorial = false).
+    -- the tutorial is played inside the client from a recording: without it "No" is fixed (official
+    -- canChangePlayTutorial = false)
+    local tutorial = modules.game_tutorial and modules.game_tutorial.TutorialController
+    local canPlay = tutorial ~= nil and tutorial.canPlaySession ~= nil and tutorial:canPlaySession()
     tutorialGroup = UIRadioGroup.create()
     tutorialGroup:addWidget(part('tutorialYes'))
     tutorialGroup:addWidget(part('tutorialNo'))
-    tutorialGroup:selectWidget(part('tutorialNo'))
-    part('tutorialYes'):setEnabled(false)
-    part('tutorialNo'):setEnabled(false)
+    -- ASSUMED(15.40): the default comes from the controller; "Yes" for the first character of the account
+    local firstCharacter = #(G.characters or {}) == 0
+    tutorialGroup:selectWidget(part(canPlay and firstCharacter and 'tutorialYes' or 'tutorialNo'))
+    part('tutorialYes'):setEnabled(canPlay)
+    part('tutorialNo'):setEnabled(canPlay)
 
     -- the second radio keeps the official position (235) and moves right when a translation is longer
     for _, pair in ipairs({ { 'male', 'female' }, { 'tutorialYes', 'tutorialNo' } }) do

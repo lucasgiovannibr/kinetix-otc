@@ -221,6 +221,7 @@ function TutorialController.hintBoxPosition(rect, boxSize, anchor, offset)
     elseif anchor == "rightBottom" then x, y = rect.x + rect.width + offset, rect.y + rect.height - boxSize.height
     elseif anchor == "rightCenter" then x, y = rect.x + rect.width + offset, cy
     elseif anchor == "rightTop" then x, y = rect.x + rect.width + offset, rect.y
+    elseif anchor == "center" then x, y = cx, cy
     else -- topCenter (default state)
         x, y = cx, rect.y - offset - boxSize.height
     end
@@ -241,6 +242,12 @@ local function sizeHintBox(box)
     box:setSize({ width = contentWidth + 2 * HINT_PADDING, height = height + 2 * HINT_PADDING })
 end
 
+function TutorialController.fillHintBox(box, caption, text)
+    box:getChildById("caption"):setText(caption and tr(caption) or "")
+    box:getChildById("text"):setText(text and TutorialController.plainText(tr(text)) or "")
+    sizeHintBox(box)
+end
+
 -- Adds the blinking frame (and, with caption or text, the green box) around a widget.
 --   target: widget or widget id; options: { caption, text, anchor = "topCenter", showBorder = true, blockInput }
 function TutorialController:addTutorialMarker(target, options)
@@ -258,9 +265,7 @@ function TutorialController:addTutorialMarker(target, options)
     end
     if (options.caption and options.caption ~= "") or (options.text and options.text ~= "") then
         local box = g_ui.createWidget("TutorialHintBox", root)
-        box:getChildById("caption"):setText(options.caption and tr(options.caption) or "")
-        box:getChildById("text"):setText(options.text and TutorialController.plainText(tr(options.text)) or "")
-        sizeHintBox(box)
+        TutorialController.fillHintBox(box, options.caption, options.text)
         local offset = options.showBorder ~= false and HINT_OFFSET_MARKER or HINT_OFFSET
         box:setPosition(TutorialController.hintBoxPosition(widget:getRect(), box:getSize(), options.anchor, offset))
         box:raise()

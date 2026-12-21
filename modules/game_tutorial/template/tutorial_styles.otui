@@ -55,3 +55,37 @@ TutorialHintBox < UIWidget
 TutorialMouseFilter < UIWidget
   focusable: false
   phantom: false
+
+// Tutorial session (controller/tutorial_session.lua): invisible widgets over the target of a step. The first takes the
+// click, the second only holds the frame, so the item under it can be dragged.
+TutorialClickArea < UIWidget
+  focusable: false
+  phantom: false
+
+TutorialSpot < UIWidget
+  focusable: false
+  phantom: true
+
+// a button of the action bar of the lesson, drawn over the bar of the player (which is not changed)
+TutorialActionButton < UIWidget
+  size: 34 34
+  phantom: true
+  focusable: false
+  background-color: #000000
+  border-width: 1
+  border-color: $lenshelp-border
+
+  UIItem
+    id: item
+    anchors.fill: parent
+    phantom: true
+    virtual: true
+
+TutorialSkipButton < TibiaButton
+  !text: tr('Skip Tutorial')
+  anchors.top: parent.top
+  anchors.right: parent.right
+  margin-top: 8
+  margin-right: 8
+  width: 110
+  focusable: false

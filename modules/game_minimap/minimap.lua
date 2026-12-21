@@ -182,6 +182,12 @@ function mapController:onGameStart()
 end
 
 function mapController:onGameEnd()
+    -- the map of the recorded tutorial is not a place the character has been to
+    local tutorial = modules.game_tutorial
+    if tutorial and tutorial.isSessionActive and tutorial.isSessionActive() then
+        return
+    end
+
     -- Save Map
     if otmm then
         g_minimap.saveOtmm('/minimap.otmm')
