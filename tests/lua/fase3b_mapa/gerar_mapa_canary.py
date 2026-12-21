@@ -178,9 +178,11 @@ def item_rules(assets, canary):
 
 
 def read_map(path, blocked, change):
-    """walkable tiles by floor, floor changes [(x, y, z, step)], teleports [(x, y, z, destination)]"""
+    """walkable tiles by floor, floor changes [(x, y, z, step)], teleports [(x, y, z, destination)],
+    house tiles by floor"""
     data = open(path, "rb").read()
     walk = np.zeros((16, SIZE, SIZE), bool)
+    houses = np.zeros((16, SIZE, SIZE), bool)
     changes, teleports = [], []
     token = re.compile(rb"\xfd.|\xfe.|\xff", re.S)
     unescape = re.compile(rb"\xfd(.)", re.S)
@@ -216,6 +218,9 @@ def read_map(path, blocked, change):
                 close_tile()
             p = props(begin, end)
             tile = [base[0] + p[0], base[1] + p[1], base[2], False, False]
+            hx, hy = tile[0] - ORIGIN, tile[1] - ORIGIN
+            if kind == 14 and 0 <= hx < SIZE and 0 <= hy < SIZE:
+                houses[tile[2], hy, hx] = True
             i = 6 if kind == 14 else 2
             while i < len(p):
                 if p[i] == 3:
@@ -258,7 +263,7 @@ def read_map(path, blocked, change):
             kind, begin = data[m.start() + 1], m.end()
     if tile:
         close_tile()
-    return walk, changes, teleports
+    return walk, changes, teleports, houses
 
 
 def build_passages(grid, walk, changes, teleports):
@@ -357,7 +362,7 @@ def main():
     out = os.path.join(canary, "data/modules/scripts/cyclopedia_map")
     grid = build_grid(assets)
     write_grid(grid, os.path.join(out, "grid_data.lua"))
-    walk, changes, teleports = read_map(otbm, *item_rules(assets, canary))
+    walk, changes, teleports, _ = read_map(otbm, *item_rules(assets, canary))
     print("tiles:", int(walk.sum()), "floor changes:", len(changes), "teleports:", len(teleports))
     write_passages(build_passages(grid, walk, changes, teleports), os.path.join(out, "passages_data.lua"))
 
