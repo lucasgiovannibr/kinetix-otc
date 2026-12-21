@@ -32,6 +32,7 @@ LoginDialogs.TEXT = {
     emailResendSuccess = 'A new login code was sent to your email address.',
     emailResendRecently = "You have already requested an email code a few minutes ago! Please check your email account's spam/junk filter.\nIn case you did not receive our email, you can try again later.",
     emailResendFail = 'Resend failed! No new code has been sent. Please try again later!',
+    confirmationText = 'Due to prolonged inactivity, please confirm your login by choosing a method below:',
     confirmationSent = 'A new login code has been sent to you.',
     confirmationFail = 'The login code could not be sent. Please try again later.',
     confirmationWrong = 'The login code you entered is incorrect. Please try again.',
@@ -266,6 +267,7 @@ function LoginDialogs.showLoginConfirmation(body)
             sms = tostring(body.sms or ''),
         },
         hasPendingCode = body.haspendingcode == true,
+        chosen = confirmationState and confirmationState.chosen,
     }
     confirmationDialog = g_ui.createWidget('LoginConfirmationDialog', rootWidget)
     local rows = {
@@ -286,13 +288,15 @@ function LoginDialogs.showLoginConfirmation(body)
         end
     end
 
+    -- the service says why it failed (too many codes, asked a few minutes ago, code no longer valid...)
+    local message = tostring(body.errorMessage or '')
     local info = ''
     if body.loginconfirmationcoderequestsuccessful == true then
         info = tr(LoginDialogs.TEXT.confirmationSent)
+    elseif message ~= '' and message ~= LoginDialogs.TEXT.confirmationText then
+        info = tr(message)
     elseif body.loginconfirmationcoderequestsuccessful == false then
         info = tr(LoginDialogs.TEXT.confirmationFail)
-    elseif body.errorMessage and confirmationState.hasPendingCode then
-        info = body.errorMessage
     end
     confirmationDialog:recursiveGetChildById('additionalInfoText'):setText(info)
     confirmationDialog:recursiveGetChildById('codeField'):setEnabled(confirmationState.hasPendingCode)

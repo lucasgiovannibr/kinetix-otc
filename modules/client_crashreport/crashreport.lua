@@ -5,14 +5,18 @@
 -- "crash_report.log" (Linux/macOS) next to the client (src/framework/platform/*crashhandler.cpp). This module keeps
 -- in g_settings how much of that file it has already shown; a longer file means a new crash.
 --
--- The official client sends the report to CipSoft (crashReportUrl of client.exe points to tibia.com). This server has
--- no such service: "Send Full Report" and Cancel keep the report in the write directory (crashreport-<date>.txt,
--- the minimum data on Cancel, as the official always sends it), so it can be attached to a ticket.
+-- As the official (crashReportUrl), the report goes by HTTP to the site of the server (Services.crashReport): everything
+-- with "Send Full Report", only the minimum data with Cancel. The body is ours (JSON): the official one is a multipart
+-- form with a minidump, which this engine does not write. A copy stays in the write directory
+-- (crashreport-<date>.txt), also when the site does not answer or the service is not configured.
 
 local SEEN_SETTING = 'crashReportSeenSize'
 local CRASH_FILES = { '/crashreport.log', '/crash_report.log' }
 local MINIMAL_KEYS = { 'app name', 'app version', 'build compiler', 'build date', 'build type', 'build revision',
     'crash date', 'exception', 'exception address' }
+
+-- the site refuses longer reports
+local MAX_REPORT_SIZE = 100000
 
 local dialog
 local pending -- { file, size, text }
@@ -82,6 +86,50 @@ function buildReport(minimal, comment, character, full, fullReport)
     return table.concat(parts, '\n') .. '\n'
 end
 
+-- folders of the backtrace can hold the name of the Windows or Linux user: only the file names stay
+function withoutFolders(report)
+    report = (report or ''):gsub('%a:[\\/][^\n]*\\', '')
+    return (report:gsub('(%s)/[^\n]*/', '%1'))
+end
+
+-- the client keeps texts in Latin-1 and JSON is UTF-8
+local function latin1ToUtf8(text)
+    return (text:gsub('[\128-\255]', function(char)
+        local code = char:byte()
+        return string.char(0xC0 + math.floor(code / 64), 0x80 + code % 64)
+    end))
+end
+
+-- body of the request; the comment, the character and the backtrace only go with the full report
+function buildRequest(minimal, comment, character, full, fullReport)
+    local body = { Type = 'crashReport', FullReport = fullReport, MinimalInformation = minimal or '' }
+    if fullReport then
+        body.Comment = comment or ''
+        body.Character = character or ''
+        body.Report = (full or ''):sub(1, MAX_REPORT_SIZE)
+    end
+    for key, value in pairs(body) do
+        if type(value) == 'string' then
+            body[key] = latin1ToUtf8(value)
+        end
+    end
+    return body
+end
+
+local function upload(body)
+    local url = Services and Services.crashReport
+    if not url or url == '' then
+        return
+    end
+    HTTP.post(url, json.encode(body), function(_, err)
+        if err then
+            g_logger.warning('[CrashReport] uploading the report failed: ' .. tostring(err))
+        else
+            g_logger.info('[CrashReport] report sent')
+        end
+    end, false)
+end
+
 local function readCrashLog()
     for _, file in ipairs(CRASH_FILES) do
         if g_resources.fileExists(file) then
@@ -105,6 +153,7 @@ function showDialog(report)
     if dialog then
         dialog:destroy()
     end
+    report = withoutFolders(report)
     dialog = g_ui.createWidget('CrashReportDialog', rootWidget)
     dialog:recursiveGetChildById('minimalInformation'):setText(minimalInformation(report))
     -- official crashreport_dialog_no_log_messages when the report has nothing more
@@ -140,6 +189,7 @@ function sendReport(fullReport)
     else
         g_logger.info('[CrashReport] report saved to ' .. g_resources.getWriteDir() .. fileName:sub(2))
     end
+    upload(buildRequest(minimal, comment, character, full, fullReport == true))
     markSeen()
     dialog:destroy()
     dialog = nil

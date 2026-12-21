@@ -256,6 +256,25 @@ local function run(finish)
         end)
     end)
 
+    test('01-13 Login Confirmation: answers of the service under the methods', function()
+        withoutNewBoxes(function()
+            local function info(body)
+                body.errorCode, body.primaryemail, body.loginconfirmationtoken = 6, 'te*****@example.com', 'abc'
+                failWith(body)
+                return LoginDialogs.getConfirmationDialog():recursiveGetChildById('additionalInfoText'):getText()
+            end
+            eq(info({ errorMessage = LoginDialogs.TEXT.confirmationText, haspendingcode = false }), '', 'first answer')
+            local many = 'You have requested too many login codes. Please wait at least 24 hours before trying again.'
+            eq(info({ errorMessage = many, haspendingcode = false, loginconfirmationcoderequestsuccessful = false }), tr(many), 'too many')
+            eq(info({ haspendingcode = false, loginconfirmationcoderequestsuccessful = false }),
+                tr(LoginDialogs.TEXT.confirmationFail), 'failed without a reason')
+            local old = 'This login code is no longer valid. Please request a new one.'
+            eq(info({ errorMessage = old, haspendingcode = false }), tr(old), 'expired without a pending code')
+            eq(info({ errorMessage = 'x', haspendingcode = true, loginconfirmationcoderequestsuccessful = true }),
+                tr(LoginDialogs.TEXT.confirmationSent), 'sent')
+        end)
+    end)
+
     -- 01-6, 01-13, 07-15, 10-9: success answer -------------------------------------------------------------------
     local function session(extra)
         local s = {
@@ -397,6 +416,57 @@ local function run(finish)
         assert(full:find('comment: fighting', 1, true) and full:find('0: b', 1, true), 'full report')
         local min = crash.buildReport(minimal, 'fighting', 'Sir Test', part, false)
         assert(not min:find('fighting', 1, true) and not min:find('0: b', 1, true), 'minimum report')
+    end)
+
+    test('01-14 crash report: folders with the name of the user are cut', function()
+        local report = crash.withoutFolders('  backtrace:\n    0: D:\\Jogos\\Maria Silva\\OT (x)\\otclient.exe(draw+0x12) [0x00FF]\n' ..
+            '    1: C:\\Windows\\System32\\ntdll.dll [0x01]\n    2: /home/maria/otclient(run+0x1) [0x02]\ncrash date: 2026-12-18 10:00:00')
+        assert(not report:lower():find('maria', 1, true), report)
+        assert(not report:find('System32', 1, true), report)
+        assert(report:find('0: otclient.exe(draw+0x12) [0x00FF]', 1, true), report)
+        assert(report:find('1: ntdll.dll [0x01]', 1, true), report)
+        assert(report:find('2: otclient(run+0x1) [0x02]', 1, true), report)
+        assert(report:find('crash date: 2026-12-18 10:00:00', 1, true), report)
+    end)
+
+    test('01-14 crash report: Send Full Report sends all, Cancel only the minimum, both keep the copy', function()
+        withoutNewBoxes(function()
+            local posts, files = {}, {}
+            local restore = patch({
+                { g_settings, 'getString', function() return 'Sir Test' end },
+                { g_resources, 'writeFileContents', function(name, text) files[#files + 1] = { name, text } return true end },
+                { HTTP, 'post', function(url, data, callback)
+                    posts[#posts + 1] = { url = url, body = json.decode(data), callback = callback }
+                end },
+            })
+            local ok, err = pcall(function()
+                for _, full in ipairs({ true, false }) do
+                    local d = crash.showDialog('== application crashed\napp name: OTClient\n  backtrace:\n    0: a.exe\n')
+                    d:recursiveGetChildById('commentText'):setText('Abri a Cyclop\233dia')
+                    d:recursiveGetChildById(full and 'sendButton' or 'cancelButton'):onClick()
+                    assert(not crash.getDialog(), 'dialog closed')
+                end
+                local savedUrl = Services.crashReport
+                Services.crashReport = nil
+                crash.showDialog('== application crashed\n')
+                crash.sendReport(true)
+                Services.crashReport = savedUrl
+            end)
+            restore()
+            assert(ok, err)
+            eq(#posts, 2, 'requests (none without the service)')
+            eq(#files, 3, 'copies')
+            local full, minimum = posts[1].body, posts[2].body
+            eq(posts[1].url, Services.crashReport, 'url')
+            eq(full.FullReport, true, 'full')
+            eq(full.Comment, 'Abri a Cyclop\195\169dia', 'comment in UTF-8')
+            eq(full.Character, 'Sir Test', 'character')
+            assert(full.Report:find('a.exe', 1, true), 'backtrace')
+            eq(minimum.FullReport, false, 'minimum')
+            assert(minimum.MinimalInformation:find('app name: OTClient', 1, true), 'minimum data')
+            assert(minimum.Comment == nil and minimum.Character == nil and minimum.Report == nil, 'only the minimum')
+            posts[1].callback(nil, 'no connection') -- a site that is down only leaves a warning in the log
+        end)
     end)
 
     test('01-14 crash report dialog: official caption, character row only with a name', function()

@@ -36,8 +36,9 @@ CrashReportDialog < TibiaStaticMainDialog
           anchors.verticalCenter: parent.verticalCenter
 
         TibiaGuiHelp
-          // official crashreport_dialog_basic_report_description (15.40); here nothing is sent to CipSoft
-          !tooltip: tr("The data shown in the box below is always reported to CipSoft - also if you cancel this dialog. This data is used to improve the client's stability. If you like to help us to reduce the number of client crashes even further, please add a comment and also send a full report.")
+          // official crashreport_dialog_basic_report_description (15.40) without the name of the company: the
+          // report goes to the site of the server
+          !tooltip: tr("The data shown in the box below is always reported - also if you cancel this dialog. This data is used to improve the client's stability. If you like to help us to reduce the number of client crashes even further, please add a comment and also send a full report.")
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
 
