@@ -695,10 +695,6 @@ local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, daySt
     state.jokersNeeded = jokersNeeded or 0
     state.streak = dayStreakLevel or 0
     state.streakState = streakState or STREAK.COLLECTED
-    -- the Canary sends "expired" after the reward was collected, where the official number is 0
-    if state.streakState == STREAK.EXPIRED and isLocked() then
-        state.streakState = STREAK.COLLECTED
-    end
 
     if not quiet then
         destroyMessageBox()

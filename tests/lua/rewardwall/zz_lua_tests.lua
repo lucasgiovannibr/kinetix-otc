@@ -254,8 +254,6 @@ local function run(finish)
         check({ streakState = 2, left = 30 }, '< 1 min', '', 'at latest in less than one minute (')
         check({ streakState = 3 }, '', 'icon-lock-red', 'currently paused')
         check({ streakState = 4, streak = 0 }, '', 'icon-checkmark', 'Welcome to the Reward Wall!')
-        -- what the Canary sends after the reward was collected
-        check({ streakState = 1, nextIn = 3600, dayState = 1 }, '', 'icon-checkmark', 'Congratulations! You claimed')
     end)
 
     test('loop arrow is lit when the cycle starts again, not for the first reward ever', function()
