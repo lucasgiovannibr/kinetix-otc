@@ -675,6 +675,27 @@ local steps = {
         shot('pt_bonus')
     end,
     function()
+        local F = forge()
+        F.lastAction = { dust = 100, price = 8000000, leftItemId = 3370, leftTier = 1 }
+        modules.game_forge.forgeResultData({ actionType = 0, convergence = false, success = true, leftItemId = 3370,
+            leftTier = 1, rightItemId = 3370, rightTier = 2, bonus = 9, coreCount = 1 })
+        F.result.tick = 1000
+        F:resultSystemEvent()
+        F.showResult, F.showBonus = false, true
+    end,
+    function()
+        test('bonus 9: the dust with the text of the refilled supply, without an icon in the sentence', function()
+            local result = forge().result
+            eq(result.bonusItem, 37160, 'item')
+            eq(result.bonusTier, 0, 'tier')
+            eq(result.bonusIcon, nil, 'icon')
+            eq(result.bonusLabel, tr('Very convenient! Your dust supply has been completely refilled.'), 'text')
+            assert(result.bonusLabel:find('reabastecido', 1, true), result.bonusLabel)
+            assert(#result.bonusLines > 0, 'lines')
+        end)
+        shot('pt_bonus_dust')
+    end,
+    function()
         forge():closeResult()
         open('pt')
         test('opened by the button: no fusion, and the texts send the player to the forge', function()

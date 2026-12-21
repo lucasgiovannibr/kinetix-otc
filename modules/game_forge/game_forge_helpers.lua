@@ -163,9 +163,7 @@ end
 -- Bonus of a fusion result, as the server rolls it (Canary forgeBonus and Player::forgeFuseItems):
 -- 1 dust kept, 2 exalted cores kept, 3 gold kept, 4 second item kept one tier lower,
 -- 5 second item kept with its tier, 6 second item kept one tier higher, 7 fused item gained two tiers,
--- 8 the fusion failed but the exalted core kept the tier of the second item.
--- (The official list also has "dust refilled to maximum"; the protocol number of that bonus is not known,
--- so neither the server nor this client has it.)
+-- 8 the fusion failed but the exalted core kept the tier of the second item, 9 dust refilled up to its limit.
 -- result.leftItemId/leftTier are the fused item and its tier before the fusion.
 -- Returns the item to show, its tier and the text, or nil when there is nothing to show.
 function Helpers.describeFusionBonus(result, bonus, lastAction)
@@ -207,6 +205,8 @@ function Helpers.describeFusionBonus(result, bonus, lastAction)
             return itemId, tier, tr("Stroke of luck! The second item was not consumed.")
         end
         return itemId, tier, tr("Fortune favoured you! The second item did not lose a tier.")
+    elseif bonus == 9 then
+        return DUST_ITEM, 0, tr("Very convenient! Your dust supply has been completely refilled.")
     end
 
     return nil
