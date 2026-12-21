@@ -61,6 +61,9 @@ local function openContainer(id, item, name, capacity, items, category, categori
     return out .. b8(1) .. b8(1)
 end
 
+-- the same packet with the two last flags off
+local function withoutFlags(packet) return packet:sub(1, -3) .. b8(0) .. b8(0) end
+
 local function gold(count) return b16(GOLD) .. b8(count) end
 
 local function run(finish)
@@ -104,6 +107,29 @@ local function run(finish)
         eq(#categories, 2, 'categories')
         eq(categories[2][1], 3, 'category id'); eq(categories[2][2], 'Animals', 'category name')
         eq(third:isMovable(), true, 'movable'); eq(third:isHeldByPlayer(), true, 'held')
+    end)
+
+    test('footer: "+" and its tooltip only when the size field is at its limit', function()
+        local function open(size)
+            ProtocolGame.create():parseTestBuffer(openContainer(4, containerItem(0), 'chest', 20, { gold(1) }, nil, nil,
+                true, size))
+            return opened[4].window:recursiveGetChildById('pageLabel')
+        end
+        local label = open(65534)
+        eq(label:getText(), tr('Page %d of %d', 1, 3277), 'below the limit')
+        eq(label:getTooltip() or '', '', 'no tooltip')
+        label = open(65535)
+        eq(label:getText(), tr('Page %d of %d', 1, 3277) .. '+', 'at the limit')
+        eq(label:getTooltip(), tr('This container has more than %d pages.', 3277), 'tooltip')
+        eq(label:isPhantom(), false, 'the mouse reaches the label')
+        eq(open(40):getText(), tr('Page %d of %d', 1, 2), 'the window is reused')
+    end)
+
+    test('configuration button: a filter or one of the two last flags', function()
+        local function button() return opened[4].window:recursiveGetChildById('contextMenuButton') end
+        eq(button():isExplicitlyVisible(), true, 'flags on')
+        ProtocolGame.create():parseTestBuffer(withoutFlags(openContainer(4, containerItem(0), 'browse field', 20, { gold(1) })))
+        eq(button():isExplicitlyVisible(), false, 'flags off')
     end)
 
     test('slot marker: the loot container shows its categories in the official words', function()

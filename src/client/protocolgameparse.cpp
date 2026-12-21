@@ -1716,7 +1716,7 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
         storeInboxCategories.emplace_back(categoryId, msg->getString());
     }
 
-    // ASSUMED(15.40): names from Canary, the official client only reads both into the container
+    // ASSUMED(15.40): names from Canary; the official client shows the configuration button if either one is set
     const bool movable = static_cast<bool>(msg->getU8());
     const bool heldByPlayer = static_cast<bool>(msg->getU8());
 

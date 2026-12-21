@@ -613,6 +613,7 @@ locale = {
     ["Friday"] = "Sexta",
     ["Saturday"] = "Sábado",
     ["Sunday"] = "Domingo",
+    ["This container has more than %d pages."] = "Este recipiente tem mais de %d páginas.",
     ["Page %d of %d"] = "Página %d de %d",
     ["Weapons: Ammo"] = "Armas: munição",
     ["Weapons: Axes"] = "Armas: machados",

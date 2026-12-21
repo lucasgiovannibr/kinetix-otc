@@ -679,10 +679,17 @@ local function setupDepotSearchButton(containerWindow, hasDepotSearch, isDepot)
     end
 end
 
+-- the u16 with the number of items stops here: there may be more pages than the ones counted
+local MAX_CONTAINER_SIZE = 65535
+
 function refreshContainerPages(container)
     local currentPage = 1 + math.floor(container:getFirstIndex() / container:getCapacity())
     local pages = 1 + math.floor(math.max(0, (container:getSize() - 1)) / container:getCapacity())
-    container.window:recursiveGetChildById('pageLabel'):setText(tr('Page %d of %d', currentPage, pages))
+    local pageLabel = container.window:recursiveGetChildById('pageLabel')
+    local possiblyMore = container:getSize() >= MAX_CONTAINER_SIZE
+    pageLabel:setText(tr('Page %d of %d', currentPage, pages) .. (possiblyMore and '+' or ''))
+    pageLabel:setPhantom(not possiblyMore)
+    pageLabel:setTooltip(possiblyMore and tr('This container has more than %d pages.', pages) or '')
 
     local prevPageButton = container.window:recursiveGetChildById('prevPageButton')
     local nextPageButton = container.window:recursiveGetChildById('nextPageButton')
@@ -816,9 +823,10 @@ function onContainerOpen(container, previousContainer)
     local lockButton = containerWindow:recursiveGetChildById('lockButton')
     local minimizeButton = containerWindow:recursiveGetChildById('minimizeButton')
 
-    -- Make sure contextMenuButton is visible
+    -- the official window has this button for a store inbox with filters or when one of the two last flags is set
     if contextMenuButton then
-        contextMenuButton:setVisible(true)
+        contextMenuButton:setVisible(#container:getStoreInboxCategories() > 0 or container:isMovable() or
+            container:isHeldByPlayer())
     end
 
     if contextMenuButton and minimizeButton then
