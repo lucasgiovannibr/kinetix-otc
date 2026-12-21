@@ -46,7 +46,7 @@
 <li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
 <li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
 <li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
-<li><a class="item" href="npc.html" aria-current="page"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#botoes">Os botões de resposta</a></li><li><a href="#troca">A troca por dentro</a></li><li><a href="#opcoes">Opções da troca</a></li><li><a href="#janela">A janela</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="npc.html" aria-current="page"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#botoes">Os botões de resposta</a></li><li><a href="#troca">A troca por dentro</a></li><li><a href="#opcoes">Opções da troca</a></li><li><a href="#janela">A janela</a></li><li><a href="#teste-em-jogo">O que conferir em jogo</a></li></ul></li>
 <li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
 <li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
 </ul>
@@ -62,7 +62,7 @@
 <div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/npc.png" alt=""></div>
 <div><h1>Conversa com NPC</h1><p>A janela que abre ao falar com um NPC, com botões de resposta, palavras clicáveis e a troca de itens ao lado.</p></div></div></div>
 <div class="largura">
-<div class="aviso painel offline"><p>Testado só fora do jogo, com NPCs e falas simulados. Falta seguir o roteiro com o servidor ligado.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="aviso painel parcial"><p>Já está em uso em jogo, e os erros que aparecem vão sendo corrigidos. Ainda não há um resultado anotado para cada item da lista de conferência.</p><span>Atualizado em 21 de dezembro de 2026</span></div>
 <div class="galeria painel"><figure><a href="capturas/npc/troca.png"><img src="capturas/npc/troca.png" alt="Conversa com troca: As falas à esquerda e os itens que o NPC vende à direita."></a><figcaption><strong>Conversa com troca.</strong> <span>As falas à esquerda e os itens que o NPC vende à direita.</span></figcaption></figure>
 <div class="miniaturas"><a href="capturas/npc/troca.png" data-titulo="Conversa com troca" data-legenda="As falas à esquerda e os itens que o NPC vende à direita." aria-current="true"><img src="capturas/npc/troca.png" alt="" loading="lazy">Conversa com troca</a><a href="capturas/npc/conversa.png" data-titulo="Só conversa" data-legenda="Sem a troca aberta, a janela fica mais estreita."><img src="capturas/npc/conversa.png" alt="" loading="lazy">Só conversa</a><a href="capturas/npc/venda.png" data-titulo="Vender ao NPC" data-legenda="Três peças escolhidas, com o preço total antes de vender."><img src="capturas/npc/venda.png" alt="" loading="lazy">Vender ao NPC</a><a href="capturas/npc/aviso.png" data-titulo="Aviso de quantidade" data-legenda="Aparece quando a compra ou a venda passa de 100 itens."><img src="capturas/npc/aviso.png" alt="" loading="lazy">Aviso de quantidade</a></div></div>
 <section id="situacao"><h2>Situação</h2>
@@ -82,9 +82,8 @@
 <li>Janela e troca em português.</li>
 </ul></div>
 <div class="coluna">
-<div class="lista painel falta"><h2>Falta <span>2</span></h2>
+<div class="lista painel falta"><h2>Falta <span>1</span></h2>
 <ul>
-<li>Testar tudo em jogo, com o servidor.</li>
 <li>As falas continuam em inglês, porque vêm do servidor. As palavras que o NPC entende também são em inglês.</li>
 </ul></div>
 <div class="lista painel diferente"><h2>Diferente do oficial <span>2</span></h2>
@@ -113,7 +112,7 @@
 </tbody></table></div></section>
 <section id="janela"><h2>A janela</h2>
 <div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/npc/tela-dois.png" alt="Título Quentin e Sam com a figura de vários NPCs" width="396" height="68" loading="lazy"></div><h3>Mais de um NPC</h3><p>Se você cumprimenta outro NPC durante a conversa, ele entra na mesma janela.</p><ul class="pontos"><li>O título mostra os nomes, e a figura vira um grupo.</li><li>Os botões passam a ser os do último NPC que entrou.</li><li>O texto anterior continua na janela.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/npc/aviso.png" alt="Aviso ao comprar 150 itens" width="398" height="112" loading="lazy"></div><h3>Aviso de quantidade</h3><p>Evita gastar demais por engano.</p><ul class="pontos"><li>Aparece em compra e em venda.</li><li>A caixa Não mostrar esta janela novamente desliga o aviso.</li><li>Dá para ligar de novo no menu da troca.</li></ul></div><div class="painel bloco"><h3>Lugar e tamanho</h3><p>Você ajusta uma vez e ela abre igual nas próximas conversas.</p><ul class="pontos"><li>Arraste pelo título para mudar de lugar.</li><li>Puxe o canto de baixo, à direita, para mudar o tamanho.</li><li>Ao clicar fora, a janela fica um pouco transparente.</li></ul></div><div class="painel bloco"><h3>Teclado e chat</h3><p>O que você escreve na janela também entra no histórico do chat.</p><ul class="pontos"><li>Shift com seta para cima ou para baixo repete o que você já digitou.</li><li>O botão direito em uma fala abre o menu para copiar.</li><li>Você pode escolher uma tecla para abrir a aba NPCs nas opções de atalhos.</li></ul></div></div></section>
-<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">A janela passou nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<section id="teste-em-jogo"><h2>O que conferir em jogo</h2><p class="intro">Com o servidor ligado, vale conferir:</p>
 <div class="painel bloco"><ul class="pontos largos"><li>Falar com um NPC comum, um comerciante, um banqueiro e um barqueiro e usar os botões de cada um.</li><li>Conversar com dois NPCs ao mesmo tempo.</li><li>Comprar e vender, inclusive mais de 100 itens de uma vez.</li><li>Negociar com um NPC que usa outra moeda.</li><li>Fechar no X e conferir que o NPC encerrou a conversa.</li><li>Usar um atalho de texto com a janela aberta.</li><li>Sair do jogo, entrar de novo e ver se a janela abre no mesmo lugar e tamanho.</li></ul></div></section>
 </div>
 </main>

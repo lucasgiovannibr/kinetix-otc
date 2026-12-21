@@ -16,7 +16,7 @@
 <nav class="links" id="links" aria-label="Sistemas">
 <h2>Comércio e itens</h2>
 <ul>
-<li><a class="item" href="market.html" aria-current="page"><img class="icone" src="imagens/icones/market.png" alt="">Market</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#regras">Regras</a></li><li><a href="#taxa">Quanto a taxa custa</a></li><li><a href="#cores">O que as cores querem dizer</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="market.html" aria-current="page"><img class="icone" src="imagens/icones/market.png" alt="">Market</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#regras">Regras</a></li><li><a href="#taxa">Quanto a taxa custa</a></li><li><a href="#cores">O que as cores querem dizer</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#teste-em-jogo">O que conferir em jogo</a></li></ul></li>
 <li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
 <li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
 <li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
@@ -62,7 +62,7 @@
 <div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/market.png" alt=""></div>
 <div><h1>Market</h1><p>Compra e venda de itens entre jogadores. Abre no depot e também pela opção Show in Market de um item.</p></div></div></div>
 <div class="largura">
-<div class="aviso painel offline"><p>Testado só fora do jogo, com dados simulados. Falta o teste com o servidor.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="aviso painel parcial"><p>Já está em uso em jogo, e os erros que aparecem vão sendo corrigidos. Ainda não há um resultado anotado para cada item da lista de conferência.</p><span>Atualizado em 21 de dezembro de 2026</span></div>
 <div class="galeria painel"><figure><a href="capturas/market/ofertas.png"><img src="capturas/market/ofertas.png" alt="Ofertas: Ofertas de venda e de compra do item escolhido e, embaixo, a criação de oferta."></a><figcaption><strong>Ofertas.</strong> <span>Ofertas de venda e de compra do item escolhido e, embaixo, a criação de oferta.</span></figcaption></figure>
 <div class="miniaturas"><a href="capturas/market/ofertas.png" data-titulo="Ofertas" data-legenda="Ofertas de venda e de compra do item escolhido e, embaixo, a criação de oferta." aria-current="true"><img src="capturas/market/ofertas.png" alt="" loading="lazy">Ofertas</a><a href="capturas/market/detalhes.png" data-titulo="Detalhes" data-legenda="Dados do item e preços das negociações."><img src="capturas/market/detalhes.png" alt="" loading="lazy">Detalhes</a><a href="capturas/market/minhas-ofertas.png" data-titulo="Minhas ofertas" data-legenda="Ofertas ativas, com a opção de cancelar."><img src="capturas/market/minhas-ofertas.png" alt="" loading="lazy">Minhas ofertas</a><a href="capturas/market/historico.png" data-titulo="Histórico" data-legenda="Ofertas que já terminaram e como cada uma acabou."><img src="capturas/market/historico.png" alt="" loading="lazy">Histórico</a></div></div>
 <section id="situacao"><h2>Situação</h2>
@@ -84,10 +84,7 @@
 <li>Aviso em vermelho quando o preço está muito fora do normal, em itens com vendas suficientes para comparar.</li>
 </ul></div>
 <div class="coluna">
-<div class="lista painel falta"><h2>Falta <span>1</span></h2>
-<ul>
-<li>Testar tudo em jogo, com o servidor.</li>
-</ul></div>
+
 <div class="lista painel diferente"><h2>Diferente do oficial <span>2</span></h2>
 <ul>
 <li>O botão de comprar o item na Store aparece só em Potions. Ainda não sabemos em quais outras categorias o oficial mostra.</li>
@@ -112,7 +109,7 @@
 <div class="grade tres"><div class="painel bloco ficha branco"><div class="moldura"><img class="" src="capturas/market/cor-normal.png" alt="Exemplo de oferta em texto branco" width="260" height="16" loading="lazy"></div><div class="topo"><div><h3>Texto branco</h3><strong>Normal</strong></div></div><p>A oferta pode ser aceita.</p></div><div class="painel bloco ficha cinza"><div class="moldura"><img class="" src="capturas/market/cor-cinza.png" alt="Exemplo de oferta em texto cinza" width="260" height="16" loading="lazy"></div><div class="topo"><div><h3>Texto cinza</h3><strong>Fora do alcance</strong></div></div><p>Você não tem dinheiro para comprar, ou não tem o item no depot para vender.</p></div><div class="painel bloco ficha vermelho"><div class="moldura"><img class="" src="capturas/market/cor-vermelha.png" alt="Exemplo de oferta em texto vermelho" width="260" height="16" loading="lazy"></div><div class="topo"><div><h3>Texto vermelho</h3><strong>Preço suspeito</strong></div></div><p>Venda 25% ou mais acima da média, ou compra 25% ou mais abaixo. Só vale para item com bastante negociação. Ainda não aparece com o nosso servidor.</p></div></div></section>
 <section id="ligacoes"><h2>Ligação com outros sistemas</h2>
 <div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/stash.png" alt="" width="32" height="32" loading="lazy"></div><div><h3>Stash</h3></div></div><p>Um item do Stash abre direto no Market. Ao fechar, o Stash volta com os filtros que estavam.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tarefa.png" alt="" width="28" height="25" loading="lazy"></div><div><h3>Task Board</h3></div></div><p>O item pedido na tarefa semanal de entrega abre no Market, pronto para comprar.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/store.png" alt="" width="38" height="32" loading="lazy"></div><div><h3>Store</h3></div></div><p>O botão Get leva à Store para comprar Tibia Coins.</p></div></div></section>
-<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">O Market passou nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<section id="teste-em-jogo"><h2>O que conferir em jogo</h2><p class="intro">Com o servidor ligado, vale conferir:</p>
 <div class="painel bloco"><ul class="pontos largos"><li>Criar, aceitar e cancelar ofertas com dois personagens.</li><li>Conferir se o servidor cobra a mesma taxa que a janela mostra.</li><li>Comparar o que uma conta Premium e uma Free conseguem fazer.</li><li>Negociar Tibia Coins em pacotes de 25.</li><li>Vender e comprar um item com tier.</li><li>Abrir pelo Stash e pelo Task Board e voltar.</li><li>Ler todos os textos em português, sem nenhum cortado.</li></ul></div></section>
 </div>
 </main>
