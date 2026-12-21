@@ -128,6 +128,20 @@ step(function()
         stats(1)
         eq(page().Stats.Left.Rows.experience.Value:getText(), '-')
     end)
+    test('achievements: the public ones of the official client, with the texts of 15.40', function()
+        local list = modules.game_cyclopedia.ACHIEVEMENTS
+        local public = 0
+        for id, achievement in pairs(list) do
+            assert(achievement.name and achievement.description and achievement.grade, 'incomplete ' .. id)
+            if not achievement.secret then
+                public = public + 1
+            end
+        end
+        eq(public, 380)
+        eq(list[623].name, 'Enemy Mine')
+        eq(list[623].grade, 2)
+        eq(list[572].name, 'Errand Runner')
+    end)
     base('Friend Number 2', false)
     inspection('Friend Number 2')
     test('box and menu of another character: no Store Summary nor Character Titles', function()
