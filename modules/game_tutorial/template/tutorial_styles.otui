@@ -71,7 +71,7 @@ TutorialActionButton < UIWidget
   size: 34 34
   phantom: true
   focusable: false
-  background-color: #000000
+  background-color: $color-black2
   border-width: 1
   border-color: $lenshelp-border
 
