@@ -602,10 +602,10 @@ struct BestiaryCharmsData
 struct BestiaryOverviewMonsters
 {
     uint16_t id;
-    bool flag{ false }; // 15.40 bool (+0x2c) before the progress, ASSUMED(15.40): meaning unknown
+    bool leaderKilled{ false }; // an Echo Warden of the race was defeated
     uint8_t currentLevel;
-    uint8_t occurrence; // first u8 (+0x30) with progress != 0, ASSUMED(15.40): the occurrence
-    uint8_t extra{ 0 }; // second u8 (+0x28) with progress != 0, ASSUMED(15.40): meaning unknown
+    uint8_t difficulty; // 0 (harmless) to 5 (challenging), only with progress
+    uint8_t occurrence; // 0 (common) to 3 (very rare), only with progress
     uint16_t creatureAnimusMasteryBonus;
 };
 
@@ -629,7 +629,7 @@ struct BestiaryMonsterData
     uint16_t thirdDifficulty;
     uint16_t secondUnlock;
     uint16_t lastProgressKillCount;
-    bool flag{ false }; // 15.40 bool (+0x7c) after the three limits, ASSUMED(15.40): meaning unknown
+    bool leaderKilled{ false }; // an Echo Warden of the race was defeated
     uint8_t difficulty{ 0 };
     uint8_t ocorrence{ 0 };
     std::vector<LootItem> loot;

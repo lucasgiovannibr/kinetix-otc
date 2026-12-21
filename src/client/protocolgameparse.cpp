@@ -2336,7 +2336,7 @@ void ProtocolGame::addCreatureIcon(const InputMessagePtr& msg, const uint32_t cr
         icons.emplace_back(icon, category, count);
     }
     if (withExtraList)
-        readCreatureIconExtras(msg);
+        readCreatureLeaderMarks(msg, creatureId);
 
     const auto& creature = g_map.getCreatureById(creatureId);
     if (!creature) {
@@ -2347,13 +2347,21 @@ void ProtocolGame::addCreatureIcon(const InputMessagePtr& msg, const uint32_t cr
     creature->setIcons(icons);
 }
 
-// the extra list after the icons (creature structure, 0x8B type 0xf): u8 m x {u8}
-// ASSUMED(15.40): meaning unknown, read and not kept
-void ProtocolGame::readCreatureIconExtras(const InputMessagePtr& msg) const
+// the list after the icons (creature structure, 0x8B type 0xf): u8 m x {u8}. The values are kept as a set
+// (client.exe 1406e3160): 0 is an Echo Warden (140696540), 1 a creature it empowers (140696580)
+void ProtocolGame::readCreatureLeaderMarks(const InputMessagePtr& msg, const uint32_t creatureId) const
 {
+    bool leader = false;
+    bool minion = false;
     const uint8_t count = msg->getU8();
-    for (auto i = 0; i < count; ++i)
-        msg->getU8();
+    for (auto i = 0; i < count; ++i) {
+        const uint8_t mark = msg->getU8();
+        leader = leader || mark == 0;
+        minion = minion || mark == 1;
+    }
+
+    if (const auto& creature = g_map.getCreatureById(creatureId))
+        creature->setLeaderMarks(leader, minion);
 }
 
 void ProtocolGame::parseBrowseForgeHistory(const InputMessagePtr& msg)
@@ -2414,8 +2422,8 @@ void ProtocolGame::parseCreatureData(const InputMessagePtr& msg)
         case 14: // creature icons
             addCreatureIcon(msg, creatureId, false);
             break;
-        case 15: // 15.40 (client.exe 14065f5c0): the extra list of the creature structure alone
-            readCreatureIconExtras(msg);
+        case 15: // 15.40 (client.exe 14065f5c0): the Echo Warden marks of the creature structure alone
+            readCreatureLeaderMarks(msg, creatureId);
             break;
     }
 }
@@ -3451,16 +3459,18 @@ void ProtocolGame::parseBestiaryOverview(const InputMessagePtr& msg)
     const uint16_t raceSize = msg->getU16();
     std::vector<BestiaryOverviewMonsters> data;
 
-    // 15.40 (client.exe 1406650d0): u16 race, bool (+0x2c), u8 progress; progress != 0: u8 (+0x30), u8 (+0x28); u16
+    // 15.40 (client.exe 1406650d0, used in 1402c7140): u16 race, bool Echo Warden defeated, u8 progress;
+    // progress != 0: u8 difficulty, u8 occurrence; u16 Animus Mastery bonus
     for (auto i = 0; i < raceSize; ++i) {
         BestiaryOverviewMonsters monster;
         monster.id = msg->getU16();
-        monster.flag = msg->getU8() != 0; // ASSUMED(15.40): meaning unknown
+        monster.leaderKilled = msg->getU8() != 0;
         monster.currentLevel = msg->getU8();
+        monster.difficulty = 0;
         monster.occurrence = 0;
         if (monster.currentLevel > 0) {
-            monster.occurrence = msg->getU8(); // ASSUMED(15.40): the first u8 is the occurrence
-            monster.extra = msg->getU8(); // ASSUMED(15.40): meaning unknown
+            monster.difficulty = msg->getU8();
+            monster.occurrence = msg->getU8();
         }
         monster.creatureAnimusMasteryBonus = msg->getU16(); // Creature Animous Bonus
         data.emplace_back(monster);
@@ -3486,7 +3496,7 @@ void ProtocolGame::parseBestiaryMonsterData(const InputMessagePtr& msg)
     data.thirdDifficulty = msg->getU16();
     data.secondUnlock = msg->getU16();
     data.lastProgressKillCount = msg->getU16();
-    data.flag = msg->getU8() != 0; // 15.40 (client.exe 1406652e0) bool (+0x7c), ASSUMED(15.40): meaning unknown
+    data.leaderKilled = msg->getU8() != 0; // 15.40 (client.exe 1402c1c10): Echo Warden defeated
 
     // 15.40: difficulty, occurrence and loot only from level 1, the charm block from level 2, elements and
     // locations from level 3

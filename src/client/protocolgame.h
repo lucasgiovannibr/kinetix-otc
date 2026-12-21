@@ -298,7 +298,7 @@ private:
     void parseOpenForge(const InputMessagePtr& msg);
     void setCreatureVocation(const InputMessagePtr& msg, const uint32_t creatureId) const;
     void addCreatureIcon(const InputMessagePtr& msg, uint32_t creatureId, bool withExtraList) const;
-    void readCreatureIconExtras(const InputMessagePtr& msg) const;
+    void readCreatureLeaderMarks(const InputMessagePtr& msg, uint32_t creatureId) const;
     void parseBrowseForgeHistory(const InputMessagePtr& msg);
     void parseCloseForgeWindow(const InputMessagePtr& msg);
     void parseCreatureData(const InputMessagePtr& msg);

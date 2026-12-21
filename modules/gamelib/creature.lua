@@ -151,33 +151,59 @@ function Creature:onIconsChange(icon, category, count)
         local clipX = (icon - 1) * 11
         self:setIconsTexture(imagePath, torect(clipX .. ' 0 11 11'), count)
     end
-    -- Apply fiendish text shader only to monsters and only when the icon matches
-    if type(self.isMonster) ~= 'function' or not self:isMonster() then
-        return
-    end
-    if category == 1 and icon == 5 then
-        self:setNameShader('Text - Gold Outline')
-    elseif self.getNameShader and self:getNameShader() == 'Text - Gold Outline' then
-        -- Reset only if we previously applied the fiendish shader
-        self:setNameShader('Text - Default')
-    end
 end
 
--- Called after every icon list, also an empty one (onIconsChange only runs for each icon):
--- a monster that is no longer fiendish loses the golden name
-function Creature:onIconsUpdate()
-    if type(self.isMonster) ~= 'function' or not self:isMonster() then
-        return
-    end
-    if not self.getNameShader or self:getNameShader() ~= 'Text - Gold Outline' then
-        return
+-- Glow of the name of a monster (CreatureHUD.qml and BattleListEntry.qml; colours of TibiaStyle.qml). In order of
+-- priority: fiendish (icon 5 of the category 1), Echo Warden, creature empowered by an Echo Warden
+local NAME_GLOWS = {
+    fiendish = { color = '#EE8413', shader = 'Text - Gold Outline' },
+    leader = { color = '#FF2020', shader = 'Text - Echo Warden' },
+    minion = { color = '#C850C0', shader = 'Text - Echo Minion' }
+}
+
+function Creature:getNameGlow()
+    if not self:isMonster() then
+        return nil
     end
     for _, icon in ipairs(self:getIcons() or {}) do
         if icon[2] == 1 and icon[1] == 5 then
+            return NAME_GLOWS.fiendish
+        end
+    end
+    if not self.isLeaderMonster then
+        return nil -- executable older than these marks
+    end
+    if self:isLeaderMonster() then
+        return NAME_GLOWS.leader
+    elseif self:isLeaderMinionMonster() then
+        return NAME_GLOWS.minion
+    end
+    return nil
+end
+
+-- only a shader of this list is taken off: another one set on the name stays
+function Creature:refreshNameGlow()
+    local glow = self:getNameGlow()
+    if glow then
+        self:setNameShader(glow.shader)
+        return
+    end
+    local current = self:getNameShader()
+    for _, other in pairs(NAME_GLOWS) do
+        if current == other.shader then
+            self:setNameShader('Text - Default')
             return
         end
     end
-    self:setNameShader('Text - Default')
+end
+
+-- called after every icon list, also an empty one (onIconsChange only runs for each icon)
+function Creature:onIconsUpdate()
+    self:refreshNameGlow()
+end
+
+function Creature:onLeaderMarksChange()
+    self:refreshNameGlow()
 end
 
 function Creature:onSkullChange(skullId)

@@ -107,6 +107,12 @@ local TEXT_SHADERS = { {
     name = 'Text - Gold Outline',
     frag = 'shaders/fragment/text_golden_shadow_bold_fragment.frag' -- Smooth gold (#ee8413) outline
 }, {
+    name = 'Text - Echo Warden',
+    frag = 'shaders/fragment/text_echo_warden.frag' -- the gold outline in #ff2020
+}, {
+    name = 'Text - Echo Minion',
+    frag = 'shaders/fragment/text_echo_minion.frag' -- the gold outline in #c850c0
+}, {
     name = 'Text - Black Outline',
     frag = 'shaders/fragment/text_black_outline.frag' -- Classic black outline, max readability
 }, {

@@ -2506,6 +2506,17 @@ function Creature:getManaPercent() end
 
 function Creature:getIcons() end
 
+---Marks of an Echo Raid. Fires onLeaderMarksChange(leader, minion) when they change
+---@param leader boolean Echo Warden
+---@param minion boolean creature empowered by an Echo Warden
+function Creature:setLeaderMarks(leader, minion) end
+
+---@return boolean
+function Creature:isLeaderMonster() end
+
+---@return boolean
+function Creature:isLeaderMinionMonster() end
+
 ---@param filename string
 ---@param clip Rect
 ---@param count integer

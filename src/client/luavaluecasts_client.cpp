@@ -823,8 +823,8 @@ int push_luavalue(const BestiaryMonsterData& data) {
     g_lua.setField("secondUnlock");
     g_lua.pushInteger(data.lastProgressKillCount);
     g_lua.setField("lastProgressKillCount");
-    g_lua.pushBoolean(data.flag);
-    g_lua.setField("flag"); // 15.40 bool after the three limits, ASSUMED(15.40): meaning unknown
+    g_lua.pushBoolean(data.leaderKilled);
+    g_lua.setField("leaderKilled");
     g_lua.pushInteger(data.difficulty);
     g_lua.setField("difficulty");
     g_lua.pushInteger(data.ocorrence);
@@ -948,14 +948,14 @@ int push_luavalue(const BestiaryOverviewMonsters& monster) {
     g_lua.createTable(0, 6);
     g_lua.pushInteger(monster.id);
     g_lua.setField("id");
-    g_lua.pushBoolean(monster.flag);
-    g_lua.setField("flag"); // ASSUMED(15.40): meaning unknown
+    g_lua.pushBoolean(monster.leaderKilled);
+    g_lua.setField("leaderKilled");
     g_lua.pushInteger(monster.currentLevel);
     g_lua.setField("currentLevel");
+    g_lua.pushInteger(monster.difficulty);
+    g_lua.setField("difficulty");
     g_lua.pushInteger(monster.occurrence);
     g_lua.setField("occurrence");
-    g_lua.pushInteger(monster.extra);
-    g_lua.setField("extra"); // ASSUMED(15.40): meaning unknown
     g_lua.pushInteger(monster.creatureAnimusMasteryBonus);
     g_lua.setField("creatureAnimusMasteryBonus");
     return 1;

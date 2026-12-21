@@ -80,18 +80,23 @@ function UICreatureButton:setName(name)
     self:refreshNameGlow()
 end
 
--- BattleListEntry.qml: the name of a fiendish monster glows (TibiaStyle.fiendishMonsterGlow, #EE8413). The glow is the
--- name drawn around itself in that colour, behind the label. The QML has two more glows, for Echo Wardens and their
--- minions; the icons that tell them are not known
-local FIENDISH_CATEGORY, FIENDISH_ICON = 1, 5
-local FIENDISH_GLOW = '#EE8413'
+-- BattleListEntry.qml: the name of a fiendish monster, of an Echo Warden and of the creatures it empowers glows
+-- (Creature:getNameGlow). The glow is the name drawn around itself in that colour, behind the label
 local GLOW_OFFSETS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
 
-function UICreatureButton:setFiendish(fiendish)
-    if fiendish == (self.nameGlow ~= nil) then
+-- color: nil takes the glow off
+function UICreatureButton:setNameGlow(color)
+    if color == self.nameGlowColor then
         return
     end
-    if not fiendish then
+    self.nameGlowColor = color
+    if self.nameGlow and color then
+        for _, copy in ipairs(self.nameGlow) do
+            copy:setColor(color)
+        end
+        return
+    end
+    if not color then
         for _, copy in ipairs(self.nameGlow) do
             copy:destroy()
         end
@@ -104,7 +109,7 @@ function UICreatureButton:setFiendish(fiendish)
         copy:setMarginLeft(self.label:getMarginLeft() + offset[1])
         copy:setMarginRight(self.label:getMarginRight() - offset[1])
         copy:setMarginTop(self.label:getMarginTop() + offset[2])
-        copy:setColor(FIENDISH_GLOW)
+        copy:setColor(color)
         copy:setOpacity(i <= 4 and 0.6 or 0.3)
         self:moveChildToIndex(copy, 1)
         self.nameGlow[i] = copy
@@ -289,11 +294,8 @@ function UICreatureButton:updateIcons(icons)
             widget:setImageClip(torect((iconData[1] - 1) * 11 .. ' 0 11 11'))
         end
     end
-    local fiendish = false
-    for _, iconData in ipairs(icons or {}) do
-        fiendish = fiendish or iconData[2] == FIENDISH_CATEGORY and iconData[1] == FIENDISH_ICON
-    end
-    self:setFiendish(fiendish)
+    local glow = self.creature:getNameGlow()
+    self:setNameGlow(glow and glow.color or nil)
 end
 
 -- the label narrows when status icons appear: cut the name again with the new width

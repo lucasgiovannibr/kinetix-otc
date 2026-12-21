@@ -71,6 +71,10 @@ public:
     void setType(uint8_t type);
     void setIcon(uint8_t icon);
     void setIcons(const std::vector<std::tuple<uint8_t, uint8_t, uint16_t>>& icons);
+    // marks of an Echo Raid: the Echo Warden itself and the creatures it empowers
+    void setLeaderMarks(bool leader, bool minion);
+    bool isLeaderMonster() const { return m_leaderMonster; }
+    bool isLeaderMinionMonster() const { return m_leaderMinionMonster; }
     void setSkullTexture(const std::string& filename);
     void setShieldTexture(const std::string& filename, bool blink);
     void setEmblemTexture(const std::string& filename);
@@ -296,6 +300,8 @@ private:
     TilePtr m_walkingTile;
 
     std::unique_ptr<IconRenderData> m_icons;
+    bool m_leaderMonster{ false };
+    bool m_leaderMinionMonster{ false };
 
     TexturePtr m_skullTexture;
     TexturePtr m_shieldTexture;

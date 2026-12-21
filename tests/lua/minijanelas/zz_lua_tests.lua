@@ -504,7 +504,10 @@ local function run(finish)
             getSkull = function() return opts.skull or SkullNone end,
             getShield = function() return opts.shield or ShieldNone end,
             getEmblem = function() return opts.emblem or EmblemNone end,
-            getIcons = function() return {} end,
+            getIcons = function() return opts.icons or {} end,
+            isLeaderMonster = function() return opts.leader or false end,
+            isLeaderMinionMonster = function() return opts.minion or false end,
+            getNameGlow = Creature.getNameGlow,
             isMonster = function() return opts.monster or false end,
             getPosition = function() return opts.pos end,
             showStaticSquare = function(_, color) square = color end,
@@ -525,7 +528,8 @@ local function run(finish)
         local far = fakeCreature(2, 'Dragon Lord', 50, { monster = true, pos = { x = 120, y = 100, z = 7 } })
         local player = fakeCreature(3, 'A Player With A Very Long Name', 25,
             { skull = SkullWhite, shield = ShieldBlue, pos = { x = 101, y = 100, z = 7 }, look = 128 })
-        local low = fakeCreature(4, 'Demon', 3, { monster = true, pos = { x = 100, y = 103, z = 7 } })
+        local lowOpts = { monster = true, pos = { x = 100, y = 103, z = 7 } }
+        local low = fakeCreature(4, 'Demon', 3, lowOpts)
         local rows = {}
         for _, c in ipairs({ near, far, player, low }) do
             local row = g_ui.createWidget('BattleButton', battleRows)
@@ -535,11 +539,15 @@ local function run(finish)
         battleRows:getLayout():update()
         local r1, r2, r3, r4 = unpack(rows)
         local children = r4:getChildCount()
-        r4:updateIcons({ { 5, 1, 0 } })
+        lowOpts.icons = { { 5, 1, 0 } }; r4:updateIcons(lowOpts.icons)
         eq(#r4.nameGlow, 8, 'fiendish glow'); eq(r4.nameGlow[1]:getText(), 'Demon', 'glow text')
         eq(hex(r4.nameGlow[1]:getColor()), '#ee8413', 'glow colour')
+        lowOpts.icons, lowOpts.minion = nil, true; r4:updateIcons({})
+        eq(#r4.nameGlow, 8, 'empowered glow'); eq(hex(r4.nameGlow[8]:getColor()), '#c850c0', 'empowered colour')
+        lowOpts.leader = true; r4:updateIcons({}); eq(hex(r4.nameGlow[1]:getColor()), '#ff2020', 'Echo Warden colour')
+        lowOpts.leader, lowOpts.minion = nil, nil
         r4:updateIcons({}); eq(r4.nameGlow, nil, 'no glow'); eq(r4:getChildCount(), children, 'copies removed')
-        r4:updateIcons({ { 5, 1, 0 } })
+        lowOpts.icons = { { 5, 1, 0 } }; r4:updateIcons(lowOpts.icons)
         eq(r1:getHeight(), 22, 'row height')
         eq(r1:getStyleName(), 'BattleButton', 'module style')
         eq(hex(r1.label:getColor()), '#c0c0c0', 'in the viewport')

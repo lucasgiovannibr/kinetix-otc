@@ -119,6 +119,25 @@ local function animusTooltip(bonus, points)
         tostring(bonus / 10), points)
 end
 
+-- Charm Points of the first Echo Warden defeated, by difficulty, 0 (harmless) to 5 (challenging): the client knows them,
+-- the server does not send them (client.exe 14017ab30)
+local LEADER_CHARM_POINTS = { [0] = 1, 2, 5, 10, 15, 30 }
+
+-- the difficulty is only known with progress in the Bestiary
+local function updateLeaderKilled(widget, leaderKilled, level, difficulty)
+    widget:setVisible(leaderKilled == true)
+    local points = leaderKilled and (level or 0) > 0 and LEADER_CHARM_POINTS[difficulty]
+    if not points then
+        widget:removeTooltip()
+    elseif points == 1 then
+        widget:setTooltip(tr("You received %d Charm Point for defeating an Echo Warden of this creature type for the first time.",
+            points))
+    else
+        widget:setTooltip(tr("You received %d Charm Points for defeating an Echo Warden of this creature type for the first time.",
+            points))
+    end
+end
+
 function Cyclopedia.loadBestiaryOverview(name, creatures, masteryPoints)
     animusMasteryPoints = masteryPoints or animusMasteryPoints
     if Cyclopedia.Charms.onBestiaryProgress and Cyclopedia.Charms.onBestiaryProgress(creatures) then
@@ -584,6 +603,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         UI.ListBase.CreatureInfo.AnimusMastery:removeTooltip()
         UI.ListBase.CreatureInfo.AnimusMastery:setVisible(false)
     end
+    updateLeaderKilled(UI.ListBase.CreatureInfo.LeaderKilled, data.leaderKilled, data.currentLevel, data.difficulty)
 end
 
 function Cyclopedia.ShowBestiaryCreature()
@@ -665,6 +685,8 @@ function Cyclopedia.loadBestiarySearchCreatures(data)
             id = data[i].id,
             currentLevel = data[i].currentLevel,
             AnimusMasteryBonus = data[i].creatureAnimusMasteryBonus or 0,
+            leaderKilled = data[i].leaderKilled,
+            difficulty = data[i].difficulty,
         }
 
         table.insert(Cyclopedia.Bestiary.Search[page], creature)
@@ -705,6 +727,8 @@ function Cyclopedia.loadBestiaryCreatures(data)
             id = data[i].id,
             currentLevel = data[i].currentLevel,
             AnimusMasteryBonus = data[i].creatureAnimusMasteryBonus or 0,
+            leaderKilled = data[i].leaderKilled,
+            difficulty = data[i].difficulty,
 
         }
 
@@ -761,6 +785,7 @@ function Cyclopedia.CreateBestiaryCreaturesItem(data)
         widget.AnimusMastery:removeTooltip()
         widget.AnimusMastery:setVisible(false)
     end
+    updateLeaderKilled(widget.LeaderKilled, data.leaderKilled, data.currentLevel, data.difficulty)
 
     if data.currentLevel >= 4 then
         widget.Finalized:setVisible(true)

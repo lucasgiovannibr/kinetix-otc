@@ -298,6 +298,7 @@ local function testCreatureIcons()
             local list = rat:getIcons()
             eq(#list, 2, 'icons'); eq(list[1][1], 5, 'icon 1'); eq(list[1][3], 3, 'value 1'); eq(list[2][1], 7, 'icon 2')
             eq(rat:getSpeed(), 220, 'speed read before the icons')
+            eq(rat:isLeaderMonster(), false, 'unknown marks are ignored')
         end)
     end)
 
@@ -317,9 +318,29 @@ local function testCreatureIcons()
         end
     end)
 
-    test('11-34: 0x8B type 15 reads u8 n and n bytes (official .txt, the Canary does not send it)', function()
-        local bytes = b8(0x8B) .. b32(id) .. b8(15) .. b8(3) .. b8(1) .. b8(2) .. b8(3)
-        sentinelArrived(parse(bytes .. sentinel(11, 12)), 11, 12)
+    -- marks of an Echo Raid: 0 the Echo Warden, 1 a creature it empowers. The glow of the name follows them
+    test('11-34: 0x8B type 15 sets and clears the marks and the glow of the name', function()
+        local rat = g_map.getCreatureById(id)
+        assert(rat, 'creature not created')
+        local function marks(list, hour)
+            sentinelArrived(parse(b8(0x8B) .. b32(id) .. b8(15) .. list .. sentinel(hour, 12)), hour, 12)
+        end
+        parse(b8(0x8B) .. b32(id) .. b8(14) .. b8(0) .. sentinel(10, 1))
+        marks(b8(1) .. b8(0), 11)
+        eq(rat:isLeaderMonster(), true, 'warden'); eq(rat:isLeaderMinionMonster(), false, 'warden is no minion')
+        eq(rat:getNameShader(), 'Text - Echo Warden', 'warden glow')
+        marks(b8(1) .. b8(1), 12)
+        eq(rat:isLeaderMonster(), false, 'no warden'); eq(rat:isLeaderMinionMonster(), true, 'minion')
+        eq(rat:getNameShader(), 'Text - Echo Minion', 'minion glow')
+        -- fiendish (icon 5 of the category 1) comes before both, and the mark shows again without it
+        parse(b8(0x8B) .. b32(id) .. b8(14) .. b8(1) .. b8(5) .. b8(1) .. b16(0) .. b8(0) .. sentinel(13, 1))
+        eq(rat:getNameShader(), 'Text - Gold Outline', 'fiendish glow')
+        parse(b8(0x8B) .. b32(id) .. b8(14) .. b8(0) .. sentinel(14, 1))
+        eq(rat:getNameShader(), 'Text - Echo Minion', 'minion glow again')
+        marks(b8(2) .. b8(1) .. b8(0), 15)
+        eq(rat:getNameShader(), 'Text - Echo Warden', 'warden before minion')
+        marks(b8(0), 16)
+        eq(rat:isLeaderMonster(), false, 'cleared'); eq(rat:getNameShader(), 'Text - Default', 'no glow')
     end)
 
     test('11-34: 0x8B type 14 for an unknown creature still reads the whole list', function()
@@ -370,19 +391,19 @@ end
 
 local function testBestiary()
     -- ProtocolGame::parseBestiarySendCreatures, 0xD6 (protocolgame.cpp:4469): race, bool 0, progress; with progress
-    -- the occurrence and a u8 0; u16 animus bonus; u16 animus points at the end
+    -- the difficulty and the occurrence; u16 animus bonus; u16 animus points at the end
     test('08-3: 0xD6 reads the bool and the two u8 of a known race', function()
         local bytes = b8(0xD6) .. bstr('Mammals') .. b16(2) ..
             b16(21) .. b8(0) .. b8(0) .. b16(0) ..
-            b16(22) .. b8(1) .. b8(3) .. b8(2) .. b8(9) .. b16(15) ..
+            b16(22) .. b8(1) .. b8(3) .. b8(5) .. b8(2) .. b16(15) ..
             b16(77)
         local calls = parse(bytes .. sentinel(23, 24), { 'onParseBestiaryOverview' })
         sentinelArrived(calls, 23, 24)
         local args = calls.onParseBestiaryOverview[1]
         eq(args[1], 'Mammals', 'class'); eq(#args[2], 2, 'races'); eq(args[3], 77, 'animus points')
         eq(args[2][1].currentLevel, 0, 'race 1 level'); eq(args[2][1].occurrence, 0, 'race 1 occurrence')
-        eq(args[2][2].flag, true, 'race 2 bool'); eq(args[2][2].currentLevel, 3, 'race 2 level')
-        eq(args[2][2].occurrence, 2, 'race 2 occurrence'); eq(args[2][2].extra, 9, 'race 2 second u8')
+        eq(args[2][2].leaderKilled, true, 'race 2 Echo Warden defeated'); eq(args[2][2].currentLevel, 3, 'race 2 level')
+        eq(args[2][2].occurrence, 2, 'race 2 occurrence'); eq(args[2][2].difficulty, 5, 'race 2 difficulty')
         eq(args[2][2].creatureAnimusMasteryBonus, 15, 'race 2 bonus')
     end)
 
@@ -409,7 +430,7 @@ local function testBestiary()
 
     test('08-1/08-2: 0xD7 level 0 ends after the bool of the three limits', function()
         local data = monster(head(0), 25, 26)
-        eq(data.currentLevel, 0, 'level'); eq(data.flag, false, 'bool'); eq(#data.loot, 0, 'loot')
+        eq(data.currentLevel, 0, 'level'); eq(data.leaderKilled, false, 'Echo Warden defeated'); eq(#data.loot, 0, 'loot')
     end)
 
     test('08-1/08-2: 0xD7 level 1 has stars, occurrence and loot only', function()

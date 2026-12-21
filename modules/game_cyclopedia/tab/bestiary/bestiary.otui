@@ -69,6 +69,17 @@ UIWidget
         image-source: /game_cyclopedia/images/indicator_soulcore
         image-auto-resize: true
 
+      // its right side on the right side of the sprite (LeftBase.Sprite)
+      UIWidget
+        id: LeaderKilled
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 20
+        margin-left: 117
+        image-source: /game_cyclopedia/images/indicator_charmpoints
+        image-auto-resize: true
+        visible: false
+
       UIWidget
         id: LeftBase
         anchors.top: parent.top
