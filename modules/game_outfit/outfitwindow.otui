@@ -67,6 +67,11 @@ OutfitSideButton < TibiaButton
   height: 28
   padding: 0
 
+// male and female symbols: the look of the gender that is not shown (buttonShowMale and buttonShowFemale)
+OutfitGenderButton < TibiaButton
+  anchors.top: parent.top
+  anchors.bottom: parent.bottom
+
 OutfitPresetButton < TibiaButton
   anchors.top: parent.top
   anchors.left: prev.right
@@ -365,6 +370,44 @@ TibiaMainDialog
         anchors.fill: parent
         margin: 1
         visible: false
+
+    // only for an outfit that the server sent with its version for the other gender
+    UIWidget
+      id: genderButtons
+      anchors.top: colorPicker.top
+      anchors.right: parent.right
+      size: 54 20
+      phantom: true
+      focusable: false
+      visible: false
+
+      OutfitGenderButton
+        id: male
+        anchors.left: parent.left
+        width: 24
+        !tooltip: tr('Male')
+        @onClick: modules.game_outfit.switchGender(0)
+
+        UIWidget
+          id: maleSign
+          anchors.centerIn: parent
+          size: 7 7
+          image-source: /game_store/images/icon-gender-male
+          phantom: true
+
+      OutfitGenderButton
+        id: female
+        anchors.right: parent.right
+        width: 25
+        !tooltip: tr('Female')
+        @onClick: modules.game_outfit.switchGender(1)
+
+        UIWidget
+          id: femaleSign
+          anchors.centerIn: parent
+          size: 5 8
+          image-source: /game_store/images/icon-gender-female
+          phantom: true
 
     UIWidget
       id: clipboardButtons

@@ -17,6 +17,8 @@ local STATE_TIPS = {
     [ROYAL] = "If you have saved quantities of gold and silver tokens, you can go to Alyxo or Percybald to buy this magnificent costume directly out of their stage equipment."
 }
 local PRESET_TIP = "Note that you won't be able to use the parts of this preset that you do not own."
+-- EOutfitGender of the official client
+local MALE, FEMALE = 0, 1
 local COLOR_PARTS = { "head", "body", "legs", "feet" }
 -- the mount has its own four colours
 local MOUNT_COLORS = { head = "mountHead", body = "mountBody", legs = "mountLegs", feet = "mountFeet" }
@@ -92,7 +94,7 @@ end
 
 local function entryOf(data, value)
     for _, entry in ipairs(ServerData[data] or {}) do
-        if entry[1] == value then
+        if entry[1] == value or (entry.other ~= nil and entry.other == value) then
             return entry
         end
     end
@@ -172,8 +174,41 @@ end
 
 -- the chosen outfit, or the first of the list when the one worn is not in it (findModelDataForOutfitID)
 local function chooseOutfit(value)
-    local entry = entryOf("outfits", value) or (ServerData.outfits or {})[1]
-    tempOutfit.type = entry and entry[1] or 0
+    local entry = entryOf("outfits", value)
+    if entry then
+        tempOutfit.type = value
+    else
+        entry = (ServerData.outfits or {})[1]
+        tempOutfit.type = entry and entry[1] or 0
+    end
+end
+
+-- 0xC8 modes 4 and 5, 15.40 (client.exe 14048c340): pairs {male, female} of outfits. An outfit of the list that is in a
+-- pair has a gender and the look of the other one; the others have no gender and the buttons stay hidden
+local function readGenders(pairList)
+    for _, pair in ipairs(pairList or {}) do
+        for _, entry in ipairs(ServerData.outfits or {}) do
+            if entry[1] == pair[1] then
+                entry.gender, entry.other = MALE, pair[2]
+            elseif entry[1] == pair[2] then
+                entry.gender, entry.other = FEMALE, pair[1]
+            end
+        end
+    end
+end
+
+-- the gender of the look that is chosen, nil when the outfit has none (outfitGender of OutfitDialog.qml)
+local function shownGender()
+    local entry = entryOf("outfits", tempOutfit.type)
+    if not entry or not entry.gender then
+        return nil
+    end
+    return entry[1] == tempOutfit.type and entry.gender or 1 - entry.gender
+end
+
+-- the look of an entry of the list for a gender
+local function lookOf(entry, gender)
+    return entry.gender and gender and gender ~= entry.gender and entry.other or entry[1]
 end
 
 local function updateAddons()
@@ -383,10 +418,21 @@ local function updateColors()
     end
 end
 
+-- the button of the gender on screen stays pressed
+local function updateGender()
+    local gender = shownGender()
+    get("genderButtons"):setVisible(gender ~= nil)
+    for id, value in pairs({ male = MALE, female = FEMALE }) do
+        get(id):setOn(gender == value)
+        get(id):setEnabled(gender ~= value)
+    end
+end
+
 local function refresh()
     updateConfigure()
     updateRows()
     updateColors()
+    updateGender()
     updatePreview()
     get("okButton"):setEnabled(canConfirm())
 end
@@ -424,7 +470,9 @@ end
 
 -- the list shows every addon the character has for the outfit, not the ones ticked in "Configure"
 local function paintOutfit(cell)
-    local outfit = { type = cell.entry[1], addons = selected == "outfit" and cell.entry[3] or 0 }
+    -- the whole list follows the gender that is chosen (OutfitSelection.qml)
+    local look = selected == "outfit" and lookOf(cell.entry, shownGender()) or cell.entry[1]
+    local outfit = { type = look, addons = selected == "outfit" and cell.entry[3] or 0 }
     for _, part in ipairs(COLOR_PARTS) do
         outfit[part] = tempOutfit[colorField(part)]
     end
@@ -440,9 +488,27 @@ local function repaintOutfits()
     end
 end
 
+-- male or female button: the same outfit for the other gender
+function switchGender(gender)
+    local entry = window and entryOf("outfits", tempOutfit.type)
+    if not entry or shownGender() == gender then
+        return
+    end
+    tempOutfit.type = lookOf(entry, gender)
+    if selected == "outfit" then
+        repaintOutfits()
+    end
+    refresh()
+end
+
 local function chooseEntry(id, value)
     if id == "outfit" then
-        tempOutfit.type = value
+        -- another outfit keeps the gender on screen
+        local gender = shownGender()
+        tempOutfit.type = lookOf(entryOf("outfits", value), gender)
+        if shownGender() ~= gender then
+            repaintOutfits()
+        end
         updateAddons()
     else
         tempOutfit[id] = value
@@ -453,7 +519,11 @@ end
 local function showEntries(category)
     local list = get("list")
     local id = category.id
-    local current = id == "outfit" and tempOutfit.type or tempOutfit[id] or 0
+    local current = tempOutfit[id] or 0
+    if id == "outfit" then
+        local chosen = entryOf("outfits", tempOutfit.type)
+        current = chosen and chosen[1] or 0
+    end
 
     local function add(cell)
         cell.onClick = function()
@@ -955,6 +1025,7 @@ function create(currentOutfit, outfitList, creatureMount, mountList, familiarLis
         effects = effectList,
         shaders = shaderList
     }
+    readGenders(mode and mode.modeList)
     for _, data in ipairs({ "outfits", "mounts", "familiars" }) do
         sortEntries(data)
     end

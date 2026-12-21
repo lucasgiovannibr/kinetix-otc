@@ -102,12 +102,12 @@ local function openOutfit(p, worn, mounted)
     sentOutfit, sentPodium = nil, nil
     signalcall(g_game.onOutfitWindowMountState, mounted == true, false)
     if p then
-        signalcall(g_game.onOutfitWindowMode, p.mode, 0, {}, { x = 100, y = 200, z = 7 }, 12345, 2, p.visible,
+        signalcall(g_game.onOutfitWindowMode, p.mode, 0, p.pairs or {}, { x = 100, y = 200, z = 7 }, 12345, 2, p.visible,
             p.showOutfit, p.direction)
     end
     local outfit = { type = 128, head = 78, body = 69, legs = 58, feet = 76, addons = 3, mount = 368, familiar = 0 }
     for k, v in pairs(worn or {}) do outfit[k] = v end
-    outfitModule.create({ getOutfit = function() return outfit end }, table.copy(OUTFITS), nil, table.copy(MOUNTS),
+    outfitModule.create({ getOutfit = function() return outfit end }, table.recursivecopy(OUTFITS), nil, table.copy(MOUNTS),
         { { 991, 'Skullfrost' } }, {}, {}, {}, {})
 end
 
@@ -149,6 +149,45 @@ local function outfitTests()
         eq(sentPodium.direction, 0, 'direction after the arrow'); eq(sentPodium.visible, true)
         eq(window(), nil, 'closed')
     end)
+
+    test('03-11: gender buttons only for an outfit that came in a pair {male, female}', function()
+        local PAIRS = { { 128, 136 }, { 131, 139 } }
+        openOutfit(podium(), nil, true)
+        eq(get('genderButtons'):isExplicitlyVisible(), false, 'no pairs, no buttons')
+        openOutfit(podium({ pairs = PAIRS }), nil, true)
+        eq(get('genderButtons'):isExplicitlyVisible(), true, 'buttons')
+        eq(get('male'):isOn(), true, 'male pressed'); eq(get('male'):isEnabled(), false, 'male locked')
+        eq(get('female'):isOn(), false); eq(get('female'):isEnabled(), true)
+        eq(get('female'):getTooltip(), tr('Female'), 'tooltip')
+        get('female'):onClick()
+        eq(get('female'):isOn(), true, 'female pressed'); eq(get('male'):isEnabled(), true, 'male free')
+        eq(cell('Citizen').outfit:getCreature():getOutfit().type, 136, 'the list follows'); eq(cell('Knight').outfit:getCreature():getOutfit().type, 139)
+        eq(cell('Golden Outfit').outfit:getCreature():getOutfit().type, 1210, 'no pair, same look')
+        eq(get('okButton'):isEnabled(), true, 'the other gender is owned too')
+        cell('Knight'):onClick()
+        outfitModule.accept()
+        eq(sentPodium.outfit.type, 139, 'another outfit keeps the gender'); eq(sentPodium.outfit.addons, 1)
+        -- the podium already shows the other gender
+        openOutfit(podium({ pairs = PAIRS }), { type = 136 }, true)
+        eq(get('female'):isOn(), true, 'from the podium'); eq(cell('Citizen').content.selection:isExplicitlyVisible(), true)
+        cell('Golden Outfit'):onClick()
+        eq(get('genderButtons'):isExplicitlyVisible(), false, 'outfit without a pair')
+        eq(cell('Citizen').outfit:getCreature():getOutfit().type, 128, 'the list goes back')
+        cell('Citizen'):onClick()
+        eq(get('male'):isOn(), true)
+        -- a female character: the list brings the female look and the pair stays {male, female}
+        openOutfit(podium({ pairs = { { 1, 128 } } }), nil, true)
+        eq(get('female'):isOn(), true, 'second of the pair is female')
+    end)
+
+    test('03-11: picture of the gender buttons', function()
+        openOutfit(podium({ pairs = { { 128, 136 }, { 131, 139 } } }), nil, true)
+        get('female'):onClick()
+        window():setParent(g_ui.getRootWidget())
+        window():show()
+        window():raise()
+        scheduleEvent(function() g_app.doScreenshot('wtest_outfit_gender.png') end, 30)
+    end, function() end)
 
     test('03-8: neither outfit nor mount: the podium is forced on and locked; both go as 0', function()
         openOutfit(podium({ visible = false }), nil, true)
