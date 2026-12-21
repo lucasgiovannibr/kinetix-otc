@@ -411,7 +411,7 @@ function load()
 end
 
 function onLoginAdvice(message)
-    displayInfoBox(tr('For Your Information'), message)
+    displayInfoBox(tr('For Your Information'), trServerMessage(message))
 end
 
 function forceExit()

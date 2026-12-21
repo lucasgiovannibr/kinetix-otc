@@ -537,7 +537,7 @@ end
 function onGameLoginError(message)
     CharacterList.destroyLoadBox()
     -- official caption of a login error (0x14, loginerror_caption, 15.40)
-    errorBox = displayErrorBox(tr('Sorry'), message)
+    errorBox = displayErrorBox(tr('Sorry'), trServerMessage(message))
     errorBox.onOk = function()
         errorBox = nil
         CharacterList.showAgain()

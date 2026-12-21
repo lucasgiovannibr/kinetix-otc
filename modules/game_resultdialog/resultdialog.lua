@@ -31,7 +31,7 @@ showNext = function()
     end
     local message = table.remove(queue, 1)
     -- caption: the default of TibiaMessageDialog.qml (caption: "Message"), 15.40 QML
-    box = displayGeneralBox(tr('Message'), message, { { text = tr('Ok'), callback = onBoxClosed } }, onBoxClosed,
+    box = displayGeneralBox(tr('Message'), trServerMessage(message), { { text = tr('Ok'), callback = onBoxClosed } }, onBoxClosed,
         onBoxClosed)
 end
 

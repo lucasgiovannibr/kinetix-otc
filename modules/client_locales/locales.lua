@@ -263,3 +263,113 @@ function _G.trServer(text)
     translation = #numbers > 0 and currentLocale.translation[key]
     return translation and string.format(translation, unpack(numbers)) or text
 end
+
+-- Messages of the server: templates with parts that change, one table per language (see data/locales/pt-server.lua)
+local serverTexts = {}
+local PART_PATTERNS = { d = '([%d.,]*%d)', n = '(.-)', s = '(.-)', t = '(.-)', p = 's?' }
+
+-- "{n} loses {d} mana." -> its pattern, the kind of each part and the longest fixed piece, searched first
+local function compileTemplate(template, translation)
+    local pattern, kinds, longest, from = '^', {}, '', 1
+    while true do
+        local first, last, kind = template:find('{(%l)}', from)
+        local fixed = template:sub(from, first and first - 1 or -1)
+        pattern = pattern .. fixed:gsub('%p', '%%%0')
+        if #fixed > #longest then
+            longest = fixed
+        end
+        if not first then
+            break
+        end
+        pattern = pattern .. PART_PATTERNS[kind]
+        if kind ~= 'p' then
+            kinds[#kinds + 1] = kind
+        end
+        from = last + 1
+    end
+    return { pattern = pattern .. '$', kinds = kinds, fixed = longest, translation = translation }
+end
+
+local function compileTexts(entries)
+    local compiled = { exact = {}, templates = {} }
+    for _, entry in ipairs(entries or {}) do
+        if entry[1]:find('{%l}') then
+            table.insert(compiled.templates, compileTemplate(entry[1], entry[2]))
+        else
+            compiled.exact[entry[1]] = entry[2]
+        end
+    end
+    return compiled
+end
+
+function installServerTexts(localeName, data)
+    serverTexts[localeName] = {
+        texts = compileTexts(data.texts),
+        look = compileTexts(data.look),
+        terms = data.terms or {},
+        words = data.words or {}
+    }
+end
+
+local function translatePart(locale, kind, part)
+    if kind == 'n' then
+        return (part:gsub('^[Aa]n? ', ''):gsub('^the ', ''))
+    elseif kind == 't' then
+        return locale.terms[part] or (part:gsub('%a+', locale.words))
+    end
+    return part
+end
+
+local function fitsTemplate(template, parts)
+    for index, kind in ipairs(template.kinds) do
+        -- a name never holds the end of a sentence: the text is another one
+        if kind == 'n' and parts[index]:find('. ', 1, true) then
+            return false
+        end
+    end
+    return true
+end
+
+local function translateWith(locale, compiled, text)
+    if compiled.exact[text] then
+        return compiled.exact[text]
+    end
+    for _, template in ipairs(compiled.templates) do
+        if text:find(template.fixed, 1, true) then
+            local parts = { text:match(template.pattern) }
+            if parts[1] and fitsTemplate(template, parts) then
+                local result = template.translation:gsub('{(%d)}', function(index)
+                    index = tonumber(index)
+                    return translatePart(locale, template.kinds[index], parts[index])
+                end)
+                return (result:gsub('^%l', string.upper))
+            end
+        end
+    end
+end
+
+-- the Look puts several sentences in one line; the other messages are one text each
+local function translateLine(locale, line)
+    if not line:find('^You see .-%. ') then
+        return translateWith(locale, locale.texts, line) or line
+    end
+    local result = {}
+    for sentence in (line:gsub('%. ', '.\n') .. '\n'):gmatch('(.-)\n') do
+        result[#result + 1] = translateWith(locale, locale.texts, sentence) or
+            translateWith(locale, locale.look, sentence) or sentence
+    end
+    return table.concat(result, ' ')
+end
+
+-- a message of the server in the language of the client; a text without a translation stays as it came
+function _G.trServerMessage(text)
+    local locale = currentLocale and serverTexts[currentLocale.name]
+    if not locale or type(text) ~= 'string' or text == '' then
+        return text
+    end
+    local result = {}
+    for line in (text .. '\n'):gmatch('(.-)\n') do
+        result[#result + 1] = translateLine(locale, line)
+    end
+    return table.concat(result, '\n')
+end

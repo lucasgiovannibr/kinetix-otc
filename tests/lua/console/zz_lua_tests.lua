@@ -158,17 +158,17 @@ step(function()
     end)
     test('loot: Info, or always with the Loot channel open; the screen obeys Show Loot Messages', function()
         options.setOption('showInfoMessagesInConsole', false)
-        message(31, 'Loot of a rat: one.'); eq(where('a rat: one'), '', 'Info off, channel closed')
+        message(31, 'Loot of a rat: one.'); eq(where('rat: one'), '', 'Info off, channel closed')
         local tab = console.openLootTab()
-        message(31, 'Loot of a rat: two.'); eq(where('a rat: two'), tr('Loot'), 'Info off, channel open')
+        message(31, 'Loot of a rat: two.'); eq(where('rat: two'), tr('Loot'), 'Info off, channel open')
         options.setOption('showLootMessagesOnScreen', false)
-        message(31, 'Loot of a rat: three.'); eq(screen('a rat: three'), 'no', 'loot hidden')
+        message(31, 'Loot of a rat: three.'); eq(screen('rat: three'), 'no', 'loot hidden')
         textmessage.displayMessage(MessageModes.ValuableLoot, 'Valuable rat'); eq(screen('Valuable rat'), 'statusLabel', 'no option hides it')
         options.setOption('showLootMessagesOnScreen', true)
         console.removeTab(tab)
         textmessage.displayMessage(MessageModes.ValuableLoot, 'Valuable dog'); eq(where('Valuable dog'), SERVER_LOG, 'Info off, valuable')
         options.setOption('showInfoMessagesInConsole', true)
-        message(31, 'Loot of a rat: four.'); eq(where('a rat: four'), SERVER_LOG, 'Info on, channel closed')
+        message(31, 'Loot of a rat: four.'); eq(where('rat: four'), SERVER_LOG, 'Info on, channel closed')
     end)
     test('official colours', function()
         message(22, 'green look'); eq(color(last(console.serverTab)), '#00f000', 'look')
@@ -183,6 +183,8 @@ end)
 -- the colour each part of a line is drawn with: the pairs "position, colour" of the engine are not bound to Lua, so
 -- the text given to setColoredText is compared
 local LOOT = 'Loot of a demon: {1|zero}, {2|grey}, {3|green}, {4|blue}, {5|purple}, {6|yellow}. (active prey bonus)'
+-- the beginning of the line in the language of the client
+local DEMON = trServerMessage(LOOT):match('^.-: ')
 local PRICES = { 0, 999, 1000, 99999, 100000, 1000000 }
 local lootValue, frames
 step(function()
@@ -195,7 +197,7 @@ step(function()
             message(22, 'look before ' .. value)
             message(31, LOOT)
             local label = last(console.serverTab)
-            eq(label.coloredData, 'Loot of a demon: {zero, #f0f0f0}, {grey, #aaaaaa}, {green, #00f000}, {blue, #20a0ff}, ' ..
+            eq(label.coloredData, DEMON .. '{zero, #f0f0f0}, {grey, #aaaaaa}, {green, #00f000}, {blue, #20a0ff}, ' ..
                 '{purple, #ff68ff}, {yellow, #f0f000}. (active prey bonus)', value)
             eq(color(label), '#f0f0f0', value .. ', text')
             eq(color(textmessage.messagesPanel:recursiveGetChildById('highCenterLabel')), '#f0f0f0', 'screen after a look')
@@ -203,7 +205,7 @@ step(function()
         options.setOption('framesRarity', 'none')
         message(31, LOOT)
         local label = last(console.serverTab)
-        eq(label:getText(), 'Loot of a demon: zero, grey, green, blue, purple, yellow. (active prey bonus)', 'none')
+        eq(label:getText(), DEMON .. 'zero, grey, green, blue, purple, yellow. (active prey bonus)', 'none')
         eq(label.coloredData, nil, 'none, no parts'); eq(color(label), '#00f000', 'none, line')
         eq(color(textmessage.messagesPanel:recursiveGetChildById('highCenterLabel')), '#00f000', 'none, screen')
     end)
@@ -936,6 +938,75 @@ step(function()
         eq(after:isVisible(), false, 'all in sight again')
     end)
 end)
+
+step(function()
+    -- the entries are cp1252: accented letters are one byte (\ddd)
+    local locales = modules.client_locales
+    local before = locales.getCurrentLocale().name
+    local function check(text, expected) eq(trServerMessage(text), expected, text) end
+    test('server messages in Portuguese: names, numbers, times and several sentences', function()
+        locales.setLocale('pt')
+        check('A dragon loses 120 hitpoints due to your attack.', 'Dragon perde 120 de vida com o seu ataque.')
+        check('A dragon loses 1 hitpoint due to your critical attack. (Onslaught)',
+            'Dragon perde 1 de vida com o seu ataque cr\237tico. (Onslaught)')
+        check('You lose 35 hitpoints due to an attack by a cave rat.', 'Voc\234 perde 35 de vida com um ataque de cave rat.')
+        check('You lose 35 hitpoints due to your own critical attack.', 'Voc\234 perde 35 de vida com o seu pr\243prio ataque.')
+        check('You heal Bob the Knight for 90 hitpoints.', 'Voc\234 cura 90 de vida de Bob the Knight.')
+        check('You gained 1500 experience points. (Hazard)', 'Voc\234 ganhou 1500 de experi\234ncia. (Hazard)')
+        check('You advanced to sword fighting level 91.', 'Voc\234 avan\231ou para o n\237vel 91 de Combate com Espada.')
+        check('You must wait 2 hours, 5 minutes and 1 second before using bestiary betterment again.',
+            'Voc\234 precisa esperar 2 horas, 5 minutos e 1 segundo para usar bestiary betterment de novo.')
+        check('Loot of a dragon: {3031|94 gold coins}, {3583|a dragon ham}.',
+            'Loot de dragon: {3031|94 gold coins}, {3583|a dragon ham}.')
+        check('Loot of a rat: nothing', 'Loot de rat: nada')
+        check('Ana has invited you to her party (Share range: 80-180).',
+            'Ana convidou voc\234 para a party (faixa de n\237veis: 80-180).')
+        check('Paid 1,200 gold from bank account. Your account balance is now 5,300 gold.',
+            'Voc\234 pagou 1,200 de gold da conta do banco. O seu saldo agora \233 5,300.')
+    end)
+    test('server messages in Portuguese: the Look', function()
+        check('You see a sword (Atk:14, Def:12 +1).\nIt weighs 35.00 oz.', 'Voc\234 v\234: sword (Atk:14, Def:12 +1).\nPesa 35.00 oz.')
+        check('You see Ana (Level 80). She is an elder druid. She is Member of the Red Rose, which has 3 members, 1 of them online.',
+            'Voc\234 v\234: Ana (n\237vel 80). Ela \233 elder druid. Ela \233 Member da Red Rose, que tem 3 membro(s), 1 online.')
+        check('You see yourself. You are a knight.', 'Voc\234 v\234 a si mesmo. Voc\234 \233 knight.')
+        check('You see a sign.\nYou read: Welcome to Thais.', 'Voc\234 v\234: sign.\nVoc\234 l\234: Welcome to Thais.')
+    end)
+    test('server messages in Portuguese: the boxes of the login, with lines left empty', function()
+        check('Your account has been banned until 24 Dec 2026 by Ana.\n\nReason specified:\nbad name',
+            'A sua conta foi banida at\233 24 Dec 2026 por Ana.\n\nMotivo informado:\nbad name')
+        check('You may only login with 1 character\nof your account at the same time.',
+            'Voc\234 s\243 pode entrar com 1 personagem(ns)\nda sua conta ao mesmo tempo.')
+    end)
+    test('server messages: a text without a translation stays, also outside the Look', function()
+        for _, text in ipairs({ 'You are not on the list of the king.', 'You have found the door. It is closed, for now.',
+            '100% {odd} %s text', 'He is Bob.', 'line one\n\nline three' }) do check(text, text) end
+        eq(trServerMessage(''), '', 'empty'); eq(trServerMessage(nil), nil, 'nil')
+        locales.setLocale('en'); check('You are exhausted.', 'You are exhausted.')
+    end)
+    test('server messages: the screen shows the translation, the listeners get the text of the server', function()
+        locales.setLocale('pt'); filters(true)
+        local raw
+        local function listen(_, text) raw = text end
+        registerMessageMode(MessageModes.Failure, listen)
+        message(21, 'You are exhausted.')
+        unregisterMessageMode(MessageModes.Failure, listen)
+        eq(raw, 'You are exhausted.', 'listener')
+        eq(screen('Voc\234 est\225 exausto.'), 'statusLabel', 'screen')
+        message(22, 'You see a dead rat.')
+        eq(screen('Voc\234 v\234: dead rat.'), 'highCenterLabel', 'look')
+        eq(where('Voc\234 v\234: dead rat.'), SERVER_LOG, 'console')
+    end)
+    test('server messages: quick enough for a hunt', function()
+        local start = g_clock.realMillis()
+        for i = 1, 2000 do trServerMessage('A dragon lord hatchling says ' .. i .. ' things nobody translated, due to your attack.') end
+        local time = g_clock.realMillis() - start
+        assert(time < 400, '2000 texts took ' .. time .. ' ms')
+        g_logger.info('LUATEST INFO 2000 texts ' .. time .. ' ms')
+    end)
+    locales.setLocale(before)
+end)
+step(function() g_app.doScreenshot('wtest_console_pt.png') end)
+step(function() end)
 
 step(function()
     g_settings.setList('console_server_message_tabs', serverTabs)

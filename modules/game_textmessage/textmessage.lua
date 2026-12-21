@@ -386,6 +386,8 @@ function displayMessage(mode, text, channelId)
     if modules.game_bugreport and modules.game_bugreport.officialConfirmation then
         text = modules.game_bugreport.officialConfirmation(text)
     end
+    -- only what is shown: whoever reads the messages (bot, analysers) gets the text of the server
+    text = trServerMessage(text)
 
     local msgtype = MessageTypes[mode]
     if not msgtype then

@@ -970,7 +970,7 @@ local function onServerError(code, message)
         if modules.game_resultdialog and modules.game_resultdialog.markHandled then
             modules.game_resultdialog.markHandled(message)
         end
-        showMessage(tr('Prey'), message)
+        showMessage(tr('Prey'), trServerMessage(message))
     end
 end
 
