@@ -78,7 +78,10 @@ void Stacktrace(LPEXCEPTION_POINTERS e, std::stringstream& ss)
     DWORD machineType;
     int count = 0;
     char modname[MAX_PATH];
-    char symBuffer[sizeof(IMAGEHLP_SYMBOL) + 255];
+    alignas(IMAGEHLP_SYMBOL) char symBuffer[sizeof(IMAGEHLP_SYMBOL) + 255];
+
+    // StackWalk changes the context it receives; the original one still goes to Windows Error Reporting
+    CONTEXT context = *e->ContextRecord;
 
     auto* pSym = (PIMAGEHLP_SYMBOL)symBuffer;
 
@@ -103,7 +106,7 @@ void Stacktrace(LPEXCEPTION_POINTERS e, std::stringstream& ss)
     thread = GetCurrentThread();
 
     while (true) {
-        more = StackWalk(machineType, process, thread, &sf, e->ContextRecord, nullptr, SymFunctionTableAccess, SymGetModuleBase, nullptr);
+        more = StackWalk(machineType, process, thread, &sf, &context, nullptr, SymFunctionTableAccess, SymGetModuleBase, nullptr);
         if (!more || sf.AddrFrame.Offset == 0)
             break;
 
@@ -120,16 +123,15 @@ void Stacktrace(LPEXCEPTION_POINTERS e, std::stringstream& ss)
         }
 
         Disp = 0;
-        pSym->SizeOfStruct = sizeof(symBuffer);
+        pSym->SizeOfStruct = sizeof(IMAGEHLP_SYMBOL);
         pSym->MaxNameLength = 254;
 
         if (SymGetSymFromAddr(process, sf.AddrPC.Offset, &Disp, pSym))
-            ss << fmt::format("    {}: {}({}+%#0lx) [0x%016lX]\n", count, modname, pSym->Name, Disp, sf.AddrPC.Offset);
+            ss << fmt::format("    {}: {}({}+{:#x}) [0x{:016X}]\n", count, modname, pSym->Name, Disp, sf.AddrPC.Offset);
         else
-            ss << fmt::format("    {}: {} [0x%016lX]\n", count, modname, sf.AddrPC.Offset);
+            ss << fmt::format("    {}: {} [0x{:016X}]\n", count, modname, sf.AddrPC.Offset);
         ++count;
     }
-    GlobalFree(pSym);
 }
 
 LONG CALLBACK ExceptionHandler(const LPEXCEPTION_POINTERS e)

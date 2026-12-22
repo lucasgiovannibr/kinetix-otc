@@ -57,6 +57,11 @@ void Graphics::init()
     if (err != GLEW_OK)
         g_logger.fatal("Unable to init GLEW: {}", glString(err));
 
+    // Without the driver of the graphics card (missing driver, remote session, sandbox of an antivirus) Windows gives its
+    // software renderer, "GDI Generic" 1.1. GLEW accepts it, but the shader functions stay null and Painter would call them.
+    if (!GLEW_VERSION_2_0)
+        g_logger.fatal("OpenGL 2.0 or newer is required, but only version {} is available ({}). Install or update the driver of your graphics card.", m_version, m_renderer);
+
     // overwrite framebuffer API if needed
     if (GLEW_EXT_framebuffer_object && !GLEW_ARB_framebuffer_object) {
         glGenFramebuffers = glGenFramebuffersEXT;
