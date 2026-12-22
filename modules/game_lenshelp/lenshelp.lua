@@ -160,19 +160,9 @@ end
 
 -- --------------------------------------------------------------------- lookup
 
--- lens help id of an item type (appearances). The C++ ThingType keeps it in a uint8_t, so 1000..1112 arrive cut to
--- their low byte (1000 -> 232, 1100 -> 76): both forms are accepted.
-local LOW_BYTE = {}
-for id, key in pairs(LensHelpObjects) do
-    LOW_BYTE[id % 256] = key
-end
-
+-- lens help id of an item type (appearances)
 function lensHelpObjectKey(lensId)
-    lensId = tonumber(lensId) or 0
-    if lensId <= 0 then
-        return nil
-    end
-    return LensHelpObjects[lensId] or LOW_BYTE[lensId]
+    return LensHelpObjects[tonumber(lensId) or 0]
 end
 
 local function objectEntry(key)

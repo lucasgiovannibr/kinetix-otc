@@ -64,6 +64,20 @@ end
 local function button(bar, n) return mod.actionBars[bar].tabBar:getChildById(bar .. '.' .. n) end
 local function dialog() return mod.getAssignWindow() end
 
+-- an item that wears out, without a body slot, class or ammunition: only the wear makes it equippable
+local function findWearItem()
+    local first, count, names = 0, 0, {}
+    for _, thing in ipairs(g_things.getThingTypes(ThingCategoryItem)) do
+        if thing:hasWearOut() and thing:getClothSlot() == 0 and not thing:isAmmo() and not thing:isContainer()
+            and thing:getClassification() == 0 then
+            first, count = first > 0 and first or thing:getId(), count + 1
+            if #names < 25 then names[#names + 1] = thing:getId() .. ' ' .. thing:getName() end
+        end
+    end
+    g_logger.info('LUATEST INFO wear items ' .. count .. ': ' .. table.concat(names, ', '))
+    return first
+end
+
 step(function()
     if EnterGame and EnterGame.hide then EnterGame.hide() end
     for _, name in ipairs({ 'getLocalPlayer', 'isOnline' }) do real[name] = g_game[name] end
@@ -253,6 +267,19 @@ step(function()
         eq(checked(), 'UseOnTarget', 'one option at a time')
         win.buttons.cancel:onClick()
         eq(dialog(), nil)
+    end)
+    mod.assignItem(button(1, 8), ARMOR, 0)
+end)
+step(function()
+    test('object: an item that wears out can be equipped', function()
+        local id = findWearItem()
+        assert(id > 0, 'no such item in the assets')
+        local item = Item.create(id)
+        eq(item:hasWearOut(), true, 'wears out'); eq(item:isAmmo(), false, 'ammunition')
+        dialog():destroy()
+        mod.assignItem(button(1, 8), id, 0)
+        eq(child('Equip'):isEnabled(), true, 'Equip')
+        dialog():destroy()
     end)
     mod.assignItem(button(1, 8), ARMOR, 0)
 end)

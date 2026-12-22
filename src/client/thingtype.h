@@ -256,13 +256,13 @@ private:
     uint8_t m_exactHeight{ 0 };
     uint8_t m_minimapColor{ 0 };
     uint8_t m_clothSlot{ 0 };
-    uint8_t m_lensHelp{ 0 };
     uint8_t m_elevation{ 0 };
 
     PLAYER_ACTION m_defaultAction{ 0 };
 
     uint16_t m_id{ 0 };
     uint16_t m_groundSpeed{ 0 };
+    uint16_t m_lensHelp{ 0 };
     uint16_t m_maxTextLength{ 0 };
     uint16_t m_upgradeClassification{ 0 };
     uint32_t m_cyclopediaType{ 0 };

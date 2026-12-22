@@ -1328,6 +1328,16 @@ Cyclopedia.resetMapExploration = resetExploration
 
 -- the data arrives at any time (login, walking), with the tab closed too
 Cyclopedia.registerMapPackets()
-connect(g_game, { onGameStart = resetExploration, onGameEnd = resetExploration })
--- only here: the list of the houses comes with the login
-connect(g_game, { onGameEnd = function() houseStates = {} end })
+local gameEvents = {
+    onGameStart = resetExploration,
+    onGameEnd = function()
+        resetExploration()
+        houseStates = {} -- only here: the list of the houses comes with the login
+    end
+}
+connect(g_game, gameEvents)
+
+function Cyclopedia.terminateMap()
+    disconnect(g_game, gameEvents)
+    Cyclopedia.unregisterMapPackets()
+end

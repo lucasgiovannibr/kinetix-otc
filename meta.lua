@@ -2138,7 +2138,7 @@ function Thing:isAmmo() end
 function Thing:hasExpireStop() end
 
 ---@return boolean
-function Thing:hasWearout() end
+function Thing:hasWearOut() end
 ---@class House
 House = {}
 

@@ -646,8 +646,8 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Thing>("canAnimate", &Thing::canAnimate);
     g_lua.bindClassMemberFunction<Thing>("isAmmo", &Thing::isAmmo);
     g_lua.bindClassMemberFunction<Thing>("isReportable", &Thing::isReportable);
-    g_lua.bindClassMemberFunction<Thing>("hasExpireStop", &Thing::isAmmo);
-    g_lua.bindClassMemberFunction<Thing>("hasWearout", &Thing::isAmmo);
+    g_lua.bindClassMemberFunction<Thing>("hasExpireStop", &Thing::hasExpireStop);
+    g_lua.bindClassMemberFunction<Thing>("hasWearOut", &Thing::hasWearOut);
 
 #ifdef FRAMEWORK_EDITOR
     g_lua.registerClass<House>();

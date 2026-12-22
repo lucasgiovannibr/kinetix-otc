@@ -679,6 +679,34 @@ local function run()
         protocol:parseTestBuffer(housesInfo({ ids[1] }, { ids[3] }))
     end)
 
+    test('map: the packets and the game events are dropped with the module', function()
+        local C = cyclopedia.Cyclopedia
+        -- the real functions: the suite replaces them to collect the handlers
+        local fakeRegister, fakeUnregister = ProtocolGame.registerOpcode, ProtocolGame.unregisterOpcode
+        ProtocolGame.registerOpcode, ProtocolGame.unregisterOpcode = registerOpcode, unregisterOpcode
+        local function taken(opcode)
+            local ok = pcall(registerOpcode, opcode, function() end)
+            if ok then unregisterOpcode(opcode) end
+            return not ok
+        end
+        local function listening(event)
+            local slots = g_game[event]
+            if type(slots) ~= 'table' then return slots == C.resetMapExploration end
+            for _, slot in ipairs(slots) do
+                if slot == C.resetMapExploration then return true end
+            end
+            return false
+        end
+        C.registerMapPackets()
+        local before = taken(0xDD) and taken(0xC6) and listening('onGameStart')
+        C.terminateMap()
+        local map, houses, event = taken(0xDD), taken(0xC6), listening('onGameStart')
+        C.registerMapPackets()
+        ProtocolGame.registerOpcode, ProtocolGame.unregisterOpcode = fakeRegister, fakeUnregister
+        eq(before, true, 'before')
+        eq(map, false, '0xDD after'); eq(houses, false, '0xC6 after'); eq(event, false, 'event after')
+    end)
+
     controller.ui:hide()
     shots.ui = controller.ui
     shots.open = function() menu('general') end

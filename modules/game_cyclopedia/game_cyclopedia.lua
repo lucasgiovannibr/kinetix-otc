@@ -330,6 +330,9 @@ function controllerCyclopedia:onTerminate()
     if Cyclopedia.unregisterHousePackets then
         Cyclopedia.unregisterHousePackets()
     end
+    if Cyclopedia.terminateMap then
+        Cyclopedia.terminateMap()
+    end
 end
 
 function hide()

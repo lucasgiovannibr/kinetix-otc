@@ -405,7 +405,7 @@ local function canEquipItem(item)
         return true
     end
 
-    if item:getClothSlot() > 0 or (item:getClothSlot() == 0 and item:hasWearout()) then
+    if item:getClothSlot() > 0 or (item:getClothSlot() == 0 and item:hasWearOut()) then
         return true
     end
     return false

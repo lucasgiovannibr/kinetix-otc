@@ -572,16 +572,18 @@ local function testLensHelp()
 
     test('lens help object ids', function()
         eq(L.lensHelpObjectKey(1100), 'ladder', '1100')
-        eq(L.lensHelpObjectKey(1100 % 256), 'ladder', '1100 cut to a byte')
-        eq(L.lensHelpObjectKey(1000 % 256), 'creatures', '1000 cut to a byte')
         eq(L.lensHelpObjectKey(1112), 'book', '1112')
         eq(L.lensHelpObjectKey(0), nil, 'no lens help')
-        -- the low bytes of the 16 ids do not collide
-        local seen = {}
-        for id in pairs(L.LensHelpObjects) do
-            assert(not seen[id % 256], 'low byte collision ' .. id)
-            seen[id % 256] = true
+        -- the engine keeps the whole id (it was cut to a byte): every id of the assets has its text
+        local found = 0
+        for _, thingType in ipairs(g_things.getThingTypes(ThingCategoryItem)) do
+            if thingType:hasLensHelp() then
+                local id = thingType:getLensHelp()
+                assert(L.lensHelpObjectKey(id), 'item ' .. thingType:getId() .. ' with the lens help ' .. id)
+                found = found + 1
+            end
         end
+        assert(found > 0, 'no item with lens help')
     end)
 
     test('lens help widget lookup', function()
