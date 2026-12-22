@@ -110,20 +110,8 @@ def write_grid(grid, out):
         end = np.concatenate((cuts, [SIZE]))
         parts = ["%d,%d,%d" % (b + ORIGIN, e - b, row[b]) for b, e in zip(begin, end) if row[b]]
         runs += len(parts)
-        # chunks of at most 120 columns
-        text, line = [], ""
-        for p in parts:
-            if len(line) + len(p) > 100:
-                text.append(line)
-                line = ""
-            line += p + ";"
-        text.append(line)
-        if len(text) == 1:
-            lines.append('\t[%d] = "%s",' % (y + ORIGIN, text[0]))
-        else:
-            lines.append('\t[%d] = "%s"' % (y + ORIGIN, text[0]))
-            for i, t in enumerate(text[1:]):
-                lines.append('\t\t.. "%s"%s' % (t, "," if i == len(text) - 2 else ""))
+        # one string a line: StyLua joins the pieces of a concatenation
+        lines.append('\t[%d] = "%s",' % (y + ORIGIN, "".join(p + ";" for p in parts)))
     lines.append("}")
     open(out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     print("grid:", runs, "runs", os.path.getsize(out) // 1024, "KB")
