@@ -1155,10 +1155,17 @@ int ThingType::getExactHeight()
     if (m_exactHeight != 0)
         return m_exactHeight;
 
-    getTexture(0);
-    const int frameIndex = getTextureIndex(0, 0, 0, 0);
+    // The texture is loaded by another thread: until it arrives there are no positions to read. The default is not kept,
+    // so the real height is taken as soon as the texture is there.
+    if (!getTexture(0))
+        return g_gameConfig.getSpriteSize();
 
-    const auto& textureDataPos = m_textureData[0].pos[frameIndex];
+    const int frameIndex = getTextureIndex(0, 0, 0, 0);
+    const auto& pos = m_textureData[0].pos;
+    if (std::cmp_greater_equal(frameIndex, pos.size()))
+        return g_gameConfig.getSpriteSize();
+
+    const auto& textureDataPos = pos[frameIndex];
     const Size& size = textureDataPos.originRects.size() - textureDataPos.offsets.toSize();
     return m_exactHeight = size.height();
 }
