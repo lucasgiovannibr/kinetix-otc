@@ -436,6 +436,20 @@ function Workshop.onUpgradeModification(button)
     sendgemAction(4, fragmentType, pos)
 end
 
+-- Chain mods (Divine Dazzle, Chivalrous Challenge and Lightning): additional targets and squares of cast and jump range by
+-- grade (0 to 3). ASSUMED(15.40): the words of the range line
+local chainTargets = {1, 1, 1, 2}
+local chainRange = {0, 1, 2, 2}
+
+local function getChainDescription(tier)
+	local index = math.max(0, math.min(3, tier or 0)) + 1
+	local text = tr("Jumps to +%s additional targets", chainTargets[index])
+	if chainRange[index] > 0 then
+		text = text .. "\n" .. tr("+%s Range", chainRange[index])
+	end
+	return text
+end
+
 function Workshop.getBonusDescription(modInfo, relativeTier)
 	local description = ""
 	if modInfo.desc and modInfo.showDesc then
@@ -445,6 +459,10 @@ function Workshop.getBonusDescription(modInfo, relativeTier)
 	local targetTier = modInfo.supreme and WheelOfDestiny.supremeModsUpgrade[modInfo.modID] or WheelOfDestiny.basicModsUpgrade[modInfo.modID]
 	if relativeTier then
 		targetTier = relativeTier
+	end
+
+	if modInfo.type == "chain" then
+		return description .. getChainDescription(targetTier)
 	end
 
 	local step = bonusStep[WheelOfDestiny.vocationId]
@@ -493,6 +511,10 @@ function Workshop.getBonusDescription(modInfo, relativeTier)
 end
 
 function Workshop.getSideBonusDescription(data, targetTier)
+	if data.type == "chain" then
+		return getChainDescription(targetTier)
+	end
+
 	local description = ""
 	local step = bonusStep[WheelOfDestiny.vocationId]
 
@@ -553,6 +575,10 @@ end
 function Workshop.getBonusValue(modInfo, targetTier, firstBonus)
 	if not modInfo then
 		return 0
+	end
+
+	if modInfo.type == "chain" then
+		return (firstBonus and chainTargets or chainRange)[math.max(0, math.min(3, targetTier or 0)) + 1]
 	end
 
 	local step = bonusStep[WheelOfDestiny.vocationId]

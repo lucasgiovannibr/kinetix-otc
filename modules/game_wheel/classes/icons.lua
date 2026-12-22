@@ -860,7 +860,7 @@ SupremeGemDescription = {
 	[22] = {text = "RM Executioner's Throw", domain = 2, extraPoints = 150, tooltip = "The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk."},
 	[23] = {text = "RM Combat Mastery", domain = 3, extraPoints = 150, tooltip = "The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk."},
 	[24] = {text = "þ Aug. Avatar of Light\n-900s Cooldown", tooltip = "-900s Cooldown"},
-	[25] = {text = "þ Aug. Divine Dazzle\n-4s Cooldown", tooltip = "-4s Cooldown"},
+	[25] = {text = "þ Aug. Divine Dazzle\nJumps to +1 additional targets", tooltip = "Jumps to +%s additional targets"},
 	[26] = {text = "ÿ Aug. Divine Grenade\n+6% Base Damage", tooltip = "+%s%% Base Damage"},
 	[27] = {text = "ý Aug. Divine Grenade\n12% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[28] = {text = "ÿ Aug. Divine Caldera\n+5% Base Damage", tooltip = "+%s%% Base Damage"},
@@ -932,15 +932,15 @@ SupremeGemDescription = {
 	[94] = {text = "ÿ Aug. Shield Slam\n+10% Base Damage", tooltip = "+%s%% Base Damage"},
 	[95] = {text = "ý Aug. Shield Slam\n+15% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[96] = {text = "ÿ Aug. Intense Wound Cleansing\n+20% Base Healing", tooltip = "+%s%% Base Healing"},
-	[97] = {text = "ÿ Aug. Chivalrous Challenge\nSpecial effect", tooltip = "Special effect for this spell."},  -- ASSUMED(15.40)
-	[98] = {text = "ÿ Aug. Ethereal Barrage\n+8% Base Damage", tooltip = "+%s%% Base Damage"},
-	[99] = {text = "ý Aug. Ethereal Barrage\n+15% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
-	[100] = {text = "ÿ Aug. Divine Barrage\n+5% Base Damage", tooltip = "+%s%% Base Damage"},
-	[101] = {text = "ý Aug. Divine Barrage\n+10% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
+	[97] = {text = "ÿ Aug. Chivalrous Challenge\nJumps to +1 additional targets", tooltip = "Jumps to +%s additional targets"},
+	[98] = {text = "ÿ Aug. Divine Barrage\n+8% Base Damage", tooltip = "+%s%% Base Damage"},
+	[99] = {text = "ý Aug. Divine Barrage\n+15% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
+	[100] = {text = "ÿ Aug. Ethereal Barrage\n+5% Base Damage", tooltip = "+%s%% Base Damage"},
+	[101] = {text = "ý Aug. Ethereal Barrage\n+10% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[102] = {text = "ÿ Aug. Death Echo\n+5% Base Damage", tooltip = "+%s%% Base Damage"},
 	[103] = {text = "ý Aug. Death Echo\n+10% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[104] = {text = "ÿ Aug. Lightning\n+10% Base Damage", tooltip = "+%s%% Base Damage"},
-	[105] = {text = "ÿ Aug. Lightning\nSpecial effect", tooltip = "Special effect for this spell."},  -- ASSUMED(15.40)
+	[105] = {text = "ÿ Aug. Lightning\nJumps to +1 additional targets", tooltip = "Jumps to +%s additional targets"},
 	[106] = {text = "ÿ Aug. Forked Glacier\n+6% Base Damage", tooltip = "+%s%% Base Damage"},
 	[107] = {text = "ý Aug. Forked Glacier\n+12% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[108] = {text = "ÿ Aug. Forked Thorns\n+6% Base Damage", tooltip = "+%s%% Base Damage"},
@@ -1056,13 +1056,13 @@ VocationSupremeMods = {
 		[94] = {showDesc = true, desc = "Aug. Shield Slam", baseI = 10, tooltip = "+%s%% Base Damage"},
 		[95] = {showDesc = true, desc = "Aug. Shield Slam", baseI = 15, tooltip = "+%s%% Critical Extra Damage"},
 		[96] = {showDesc = true, desc = "Aug. Intense Wound Cleansing", baseI = 20, tooltip = "+%s%% Base Healing"},
-		[97] = {showDesc = true, desc = "Aug. Chivalrous Challenge", baseI = 0, tooltip = "Special effect for this spell."}
+		[97] = {showDesc = true, desc = "Aug. Chivalrous Challenge", baseI = 0, type = "chain", tooltip = "Jumps to +%s additional targets"}
 	},
 
 	-- Paladin
 	[7] = {
 		[24] = {showDesc = true, desc = "Aug. Avatar of Light", baseII = 0.33, type = "cooldown", tooltip = "-900s Cooldown\n+%s%% Momentum"},
-		[25] = {showDesc = true, desc = "Aug. Divine Dazzle", baseII = 0.33, type = "cooldown", tooltip = "-4s Cooldown\n+%s%% Momentum"},
+		[25] = {showDesc = true, desc = "Aug. Divine Dazzle", baseI = 0, type = "chain", tooltip = "Jumps to +%s additional targets"},
 		[26] = {showDesc = true, desc = "Aug. Divine Grenade", baseI = 6, tooltip = "+%s%% Base Damage"},
 		[27] = {showDesc = true, desc = "Aug. Divine Grenade", baseI = 12, tooltip = "+%s%% Critical Extra Damage"},
 		[28] = {showDesc = true, desc = "Aug. Divine Caldera", baseI = 5, tooltip = "+%s%% Base Damage"},
@@ -1079,10 +1079,10 @@ VocationSupremeMods = {
 		[39] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Avatar of Light", domain = 3},
 		[40] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Divine Grenade", domain = 1},
 		[41] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Divine Empowerment", domain = 2},
-		[98] = {showDesc = true, desc = "Aug. Ethereal Barrage", baseI = 8, tooltip = "+%s%% Base Damage"},
-		[99] = {showDesc = true, desc = "Aug. Ethereal Barrage", baseI = 15, tooltip = "+%s%% Critical Extra Damage"},
-		[100] = {showDesc = true, desc = "Aug. Divine Barrage", baseI = 5, tooltip = "+%s%% Base Damage"},
-		[101] = {showDesc = true, desc = "Aug. Divine Barrage", baseI = 10, tooltip = "+%s%% Critical Extra Damage"}
+		[98] = {showDesc = true, desc = "Aug. Divine Barrage", baseI = 8, tooltip = "+%s%% Base Damage"},
+		[99] = {showDesc = true, desc = "Aug. Divine Barrage", baseI = 15, tooltip = "+%s%% Critical Extra Damage"},
+		[100] = {showDesc = true, desc = "Aug. Ethereal Barrage", baseI = 5, tooltip = "+%s%% Base Damage"},
+		[101] = {showDesc = true, desc = "Aug. Ethereal Barrage", baseI = 10, tooltip = "+%s%% Critical Extra Damage"}
 	},
 
 	-- Sorcerer
@@ -1107,7 +1107,7 @@ VocationSupremeMods = {
 		[102] = {showDesc = true, desc = "Aug. Death Echo", baseI = 5, tooltip = "+%s%% Base Damage"},
 		[103] = {showDesc = true, desc = "Aug. Death Echo", baseI = 10, tooltip = "+%s%% Critical Extra Damage"},
 		[104] = {showDesc = true, desc = "Aug. Lightning", baseI = 10, tooltip = "+%s%% Base Damage"},
-		[105] = {showDesc = true, desc = "Aug. Lightning", baseI = 0, tooltip = "Special effect for this spell."}
+		[105] = {showDesc = true, desc = "Aug. Lightning", baseI = 0, type = "chain", tooltip = "Jumps to +%s additional targets"}
 	},
 
 	-- Druid

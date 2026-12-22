@@ -97,7 +97,7 @@ end
 -- markers left after the review (each still without proof in the QML, client.en.qm, packets or decompiled code)
 local REMAINING = {
     ['/modules/game_store/purchasedata.lua'] = 0,
-    ['/modules/game_store/game_store.lua'] = 1,
+    ['/modules/game_store/game_store.lua'] = 0,
     ['/modules/game_social/protocol.lua'] = 3,
     ['/modules/game_social/tab_assemble.lua'] = 2,
     ['/modules/game_social/tab_join.lua'] = 1,

@@ -89,6 +89,21 @@ local function run()
         eq(color(selection.dedication), DISABLED, 'dedication without points')
     end)
 
+    test('chain mods and the barrages of the Paladin (15.40)', function()
+        local env = modules.game_wheel
+        local workshop = env.Workshop
+        for _, id in ipairs({ 25, 97, 105 }) do
+            local data = nil
+            for _, mods in pairs(env.VocationSupremeMods) do data = data or mods[id] end
+            eq(data.type, 'chain', 'type of the mod ' .. id)
+            eq(workshop.getSideBonusDescription(data, 0), tr('Jumps to +%s additional targets', 1), 'grade I')
+            eq(workshop.getSideBonusDescription(data, 3),
+                tr('Jumps to +%s additional targets', 2) .. '\n' .. tr('+%s Range', 2), 'grade IV')
+            eq(workshop.getBonusValue(data, 3, true), 2, 'targets of grade IV')
+            eq(workshop.getBonusValue(data, 1, false), 1, 'range of grade II')
+        end
+    end)
+
     test('augment text: name, icons and effects', function()
         W.configureConviction(AUGMENT_SLICE)
         local text = selection.conviction:getText()
