@@ -878,8 +878,18 @@ const TexturePtr& ThingType::getTexture(const int animationPhase)
         const int phases = animationPhase < standingPhases ? standingPhases : m_animationPhases;
 
         auto action = [this, phases] {
-            for (int i = 0; i < phases; ++i)
-                loadTexture(i);
+            // loadTexture gives up on a phase whose sheet is being opened by another thread. Left for later, the phase would
+            // only load when the animation reached it and the thing would vanish for a moment, so it is tried again here.
+            for (int attempt = 0; attempt < 100; ++attempt) {
+                bool complete = true;
+                for (int i = 0; i < phases; ++i) {
+                    loadTexture(i);
+                    complete = complete && m_textureData[i].source;
+                }
+                if (complete)
+                    break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
             m_loading.store(false, std::memory_order_release);
         };
 
