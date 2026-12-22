@@ -3,6 +3,8 @@
     config = {
         speed, disableWalkAnimation, shader, drawOnUI, opacity
         duration, loop, transform, hideOwner, followOwner, size{width, height}
+        sheet{directions, layers} (image with 4 columns: north, east, south, west; and/or 2 rows: behind, in front),
+        icon (shown in the lists: the path of a picture or, of the image itself, {x, y, width, height}),
         offset{x, y, onTop}, dirOffset[dir]{x, y, onTop},
         light { color, intensity}, drawOrder(only for tiles),
         bounce{minHeight, height, speed},
@@ -34,13 +36,7 @@ AttachedEffectManager.register(2, 'Bat Wings', 307, ThingCategoryCreature, {
         [East] = { 5, -5 },
         [South] = { -5, 0 },
         [West] = { -10, -5, true }
-    },
-    onAttach = function(effect, owner)
-        owner:setBounce(0, 10, 5000)
-    end,
-    onDetach = function(effect, oldOwner)
-        oldOwner:setBounce(0, 0)
-    end
+    }
 })
 
 AttachedEffectManager.register(3, 'Angel Light', 50, ThingCategoryEffect, {
@@ -146,3 +142,57 @@ AttachedEffectManager.register(11, 'Bat', 307, ThingCategoryCreature, {
     offset = { 0, 0 },
     bounce = { 20, 20, 2000 }
 })
+
+-- The "Astral" set, drawn by tools/gen_astral_set.py (the shader of the set is 'Outfit - Starlight', in game_shaders).
+-- The offsets put the ground under the creature, in each image, over the feet of the outfits.
+AttachedEffectManager.register(12, 'Astral Wings', '/images/game/effects/astral-wings', ThingExternalTexture, {
+    sheet = { directions = true, layers = true },
+    icon = { 268, 2, 104, 104 },
+    offset = { 68, 73 },
+    followOwner = true
+})
+
+AttachedEffectManager.register(13, 'Astral Circle', '/images/game/effects/astral-aura', ThingExternalTexture, {
+    offset = { 27, 25 },
+    light = { color = 59, intensity = 3 }
+})
+
+AttachedEffectManager.register(14, 'Astral Orbit', '/images/game/effects/astral-orbit', ThingExternalTexture, {
+    sheet = { layers = true },
+    icon = '/images/game/effects/astral-orbit-icon',
+    offset = { 42, 41 },
+    followOwner = true
+})
+
+-- The medieval set, drawn by tools/gen_vocation_set.py: dragon wings and, for each vocation, an aura and an effect
+-- (the shader of the set is 'Outfit - Embers', in game_shaders).
+for id, wings in pairs({ [15] = { 'Dragon Wings', 'dragon-wings' }, [16] = { 'Frost Dragon Wings', 'frost-dragon-wings' } }) do
+    AttachedEffectManager.register(id, wings[1], '/images/game/effects/' .. wings[2], ThingExternalTexture, {
+        sheet = { directions = true, layers = true },
+        icon = { 300, 30, 64, 64 },
+        offset = { 68, 73 },
+        followOwner = true
+    })
+end
+
+for id, piece in pairs({
+    -- auras: on the ground, under the wings
+    [17] = { 'Ring of Fire', 'fire-ring', light = { color = 198, intensity = 3 } },
+    [18] = { 'Crown of Thorns', 'thorn-ring', light = { color = 24, intensity = 2 } },
+    [19] = { 'Chains of War', 'chain-ring' },
+    [20] = { 'Holy Sun', 'holy-sun', light = { color = 206, intensity = 3 } },
+    -- effects: they turn around the body
+    [21] = { 'Fireballs', 'fireballs', follow = true, light = { color = 198, intensity = 2 } },
+    [22] = { 'Ice Shards', 'ice-shards', follow = true },
+    [23] = { 'Dancing Weapons', 'weapons', follow = true },
+    [24] = { 'Holy Arrows', 'holy-arrows', follow = true }
+}) do
+    local image = '/images/game/effects/' .. piece[2]
+    AttachedEffectManager.register(id, piece[1], image, ThingExternalTexture, {
+        sheet = { layers = true },
+        icon = image .. '-icon',
+        offset = { 42, 41 },
+        followOwner = piece.follow,
+        light = piece.light
+    })
+end

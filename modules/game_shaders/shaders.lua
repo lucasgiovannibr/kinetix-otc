@@ -73,6 +73,14 @@ local OUTFIT_SHADERS = { {
     useFramebuffer = true,
     frag = 'shaders/fragment/outline.frag'
 }, {
+    name = 'Outfit - Starlight',
+    useFramebuffer = true,
+    frag = 'shaders/fragment/starlight.frag'
+}, {
+    name = 'Outfit - Embers',
+    useFramebuffer = true,
+    frag = 'shaders/fragment/embers.frag'
+}, {
     name = 'Outfit - ForgeDonor',
     useFramebuffer = true,
     frag = 'shaders/fragment/forge_donor.frag'
