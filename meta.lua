@@ -3400,6 +3400,11 @@ function AttachedEffect:setShader(name) end
 ---@param size Size | string
 function AttachedEffect:setSize(size) end
 
+---The image is a sheet: 4 columns (north, east, south, west) and/or 2 rows (behind and in front of the owner)
+---@param directions boolean
+---@param layers boolean
+function AttachedEffect:setSheet(directions, layers) end
+
 ---@return boolean
 function AttachedEffect:canDrawOnUI() end
 
@@ -4039,6 +4044,10 @@ function UICreature:setSharpScaling(sharp) end
 ---Centers the bounding box of the figure (the one the 15.40 assets give for each direction)
 ---@param center boolean
 function UICreature:setCenterBoundingBox(center) end
+
+---Tiles drawn around the figure, outside of the widget, for its wings and aura
+---@param tiles integer
+function UICreature:setEffectMargin(tiles) end
 
 ---@return Creature | nil
 function UICreature:getCreature() end

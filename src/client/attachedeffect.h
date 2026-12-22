@@ -97,6 +97,11 @@ public:
         m_offsetDirections[direction] = { .onTop = onTop,.offset = {x, y} };
     }
     void setShader(std::string_view name);
+
+    // the image is a sheet: 4 columns (north, east, south, west) with directions, 2 rows (behind and in front of the
+    // owner) with layers. The size of the effect is the size of one cell.
+    void setSheet(const bool directions, const bool layers) { m_sheetDirections = directions; m_sheetLayers = layers; }
+    bool hasSheetDirections() { return m_sheetDirections; }
     void setCanDrawOnUI(const bool canDraw) { m_canDrawOnUI = canDraw; }
     bool canDrawOnUI() { return m_canDrawOnUI; }
 
@@ -140,6 +145,8 @@ private:
     bool m_lootHighlight{ false };
     bool m_smooth = { true };
     bool m_followOwner{ false };
+    bool m_sheetDirections{ false };
+    bool m_sheetLayers{ false };
 
     Outfit m_outfitOwner;
     Light m_light;

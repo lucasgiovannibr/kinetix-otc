@@ -116,7 +116,8 @@ void Thing::setAttachedEffectDirection(const Otc::Direction dir) const
     if (!hasAttachedEffects()) return;
 
     for (const auto& effect : m_data->attachedEffects) {
-        if (effect->getThingType() && (effect->getThingType()->isCreature() || effect->getThingType()->isMissile()))
+        if (effect->hasSheetDirections() ||
+            (effect->getThingType() && (effect->getThingType()->isCreature() || effect->getThingType()->isMissile())))
             effect->m_direction = dir;
     }
 }

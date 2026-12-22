@@ -84,7 +84,8 @@ void AttachedEffect::draw(const Point& dest, const bool isOnTop, LightView* ligh
     auto* thingType = getThingType();
     if (m_texture != nullptr || thingType != nullptr) {
         const auto& dirControl = m_offsetDirections[m_direction];
-        if (dirControl.onTop != isOnTop)
+        const bool layered = m_texture && m_sheetLayers; // it has a row for each side of the owner
+        if (!layered && dirControl.onTop != isOnTop)
             return;
 
         if (!m_canDrawOnUI && g_drawPool.getCurrentType() == DrawPoolType::FOREGROUND)
@@ -140,9 +141,13 @@ void AttachedEffect::draw(const Point& dest, const bool isOnTop, LightView* ligh
 
         if (m_texture) {
             if (drawThing) {
-                const auto& size = (m_size.isUnset() ? m_texture->getSize() : m_size) * g_drawPool.getScaleFactor();
                 const auto& texture = m_texture->isAnimatedTexture() ? std::static_pointer_cast<AnimatedTexture>(m_texture)->get(m_frame, m_animationTimer) : m_texture;
-                const auto& rect = Rect(Point(), texture->getSize());
+
+                const Size cell(texture->getWidth() / (m_sheetDirections ? 4 : 1), texture->getHeight() / (m_sheetLayers ? 2 : 1));
+                const Point corner(m_sheetDirections ? std::min<int>(m_direction, Otc::West) * cell.width() : 0,
+                                   layered && isOnTop ? cell.height() : 0);
+                const auto& rect = Rect(corner, cell);
+                const auto& size = (m_size.isUnset() ? cell : m_size) * g_drawPool.getScaleFactor();
 
                 g_drawPool.addTexturedRect(Rect(point, size), texture, rect, Color::white);
             }

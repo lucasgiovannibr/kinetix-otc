@@ -83,6 +83,19 @@ function getTexture(id)
     end
 end
 
+-- the picture of a list: its own one, or the image of the effect
+function getIcon(id)
+    local effect = AttachedEffectManager.get(id)
+    return effect and type(effect.config.icon) == "string" and effect.config.icon or getTexture(id)
+end
+
+-- the part of the image shown in a list: of a sheet, a single cell
+function getIconClip(id)
+    local effect = AttachedEffectManager.get(id)
+    local icon = effect and effect.config.icon
+    return type(icon) == "table" and { x = icon[1], y = icon[2], width = icon[3], height = icon[4] } or nil
+end
+
 function getName(id)
     if type(id) == "number" then
         local effect = AttachedEffectManager.get(id)

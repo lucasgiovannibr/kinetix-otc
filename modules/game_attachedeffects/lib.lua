@@ -78,6 +78,10 @@ local executeConfig = function(attachedEffect, config)
         })
     end
 
+    if config.sheet then
+        attachedEffect:setSheet(config.sheet.directions == true, config.sheet.layers == true)
+    end
+
     if config.disableWalkAnimation then
         attachedEffect:setDisableWalkAnimation(config.disableWalkAnimation)
     end
@@ -116,6 +120,10 @@ AttachedEffectManager = {
         return __EFFECTS[id]
     end,
     register = function(id, name, thingId, thingCategory, config)
+        if config.sheet and not AttachedEffect.setSheet then
+            return -- an older executable would draw the whole sheet over the character
+        end
+
         local attachedEffect = nil
         if thingCategory == ThingExternalTexture then
             attachedEffect = g_attachedEffects.registerByImage(id, name, thingId)

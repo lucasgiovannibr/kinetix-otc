@@ -42,6 +42,8 @@ public:
     bool isCentered() { return m_center; }
     void setSharpScaling(const bool v) { m_sharpScaling = v; }
     void setCenterBoundingBox(const bool v) { m_centerBoundingBox = v; }
+    // tiles drawn around the figure, outside of the widget, for its wings and aura
+    void setEffectMargin(const uint8_t tiles) { m_effectMargin = tiles; }
 
     void setShader(std::string_view name) override;
     bool hasShader() override;
@@ -62,4 +64,5 @@ protected:
     bool m_center{ true };
     bool m_sharpScaling{ false };
     bool m_centerBoundingBox{ false };
+    uint8_t m_effectMargin{ 0 };
 };

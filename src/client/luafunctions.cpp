@@ -998,6 +998,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<AttachedEffect>("setOnTopByDir", &AttachedEffect::setOnTopByDir);
     g_lua.bindClassMemberFunction<AttachedEffect>("setShader", &AttachedEffect::setShader);
     g_lua.bindClassMemberFunction<AttachedEffect>("setSize", &AttachedEffect::setSize);
+    g_lua.bindClassMemberFunction<AttachedEffect>("setSheet", &AttachedEffect::setSheet);
     g_lua.bindClassMemberFunction<AttachedEffect>("canDrawOnUI", &AttachedEffect::canDrawOnUI);
     g_lua.bindClassMemberFunction<AttachedEffect>("setCanDrawOnUI", &AttachedEffect::setCanDrawOnUI);
     g_lua.bindClassMemberFunction<AttachedEffect>("attachEffect", &AttachedEffect::attachEffect);
@@ -1273,6 +1274,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UICreature>("isCentered", &UICreature::isCentered);
     g_lua.bindClassMemberFunction<UICreature>("setSharpScaling", &UICreature::setSharpScaling);
     g_lua.bindClassMemberFunction<UICreature>("setCenterBoundingBox", &UICreature::setCenterBoundingBox);
+    g_lua.bindClassMemberFunction<UICreature>("setEffectMargin", &UICreature::setEffectMargin);
 
     g_lua.registerClass<UIMap, UIWidget>();
     g_lua.bindClassStaticFunction<UIMap>("create", [] { return std::make_shared<UIMap>(); });

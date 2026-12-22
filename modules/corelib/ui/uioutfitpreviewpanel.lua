@@ -28,6 +28,11 @@ function UIOutfitPreviewPanel:onSetup()
     self.previewScale = self.previewScale or 1
     self.direction = self.direction or Directions.South
     self.walked = { x = 0, y = 0 }
+    -- addons, other directions, wings and auras pass the box of the figure, which is measured on its back without addons
+    if self.creature.setEffectMargin then
+        self.creature:setEffectMargin(2)
+        self.familiar:setEffectMargin(1)
+    end
     self:placeFigures()
 end
 

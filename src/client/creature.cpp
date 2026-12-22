@@ -163,7 +163,7 @@ void Creature::drawLight(const Point& dest, LightView* lightView) {
         paperdoll->drawLight(dest, m_outfit.hasMount(), lightView);
 }
 
-void Creature::draw(const Rect& destRect, const uint8_t size, const bool center, const bool sharp, const bool centerBoundingBox)
+void Creature::draw(const Rect& destRect, const uint8_t size, const bool center, const bool sharp, const bool centerBoundingBox, const uint8_t margin)
 {
     if (!canDraw())
         return;
@@ -174,8 +174,9 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center,
         : std::max<int>(getRealSize(), getExactSize());
     const int tileCount = 2;
     const int fbSize = tileCount * baseSprite;
+    const int border = margin * baseSprite; // room around the figure for what is attached to it (wings, aura)
 
-    g_drawPool.bindFrameBuffer(fbSize); {
+    g_drawPool.bindFrameBuffer(fbSize + border * 2); {
         Point p = center
             ? Point((fbSize - nativeSize) / 2 + (nativeSize - baseSprite)) + getDisplacement()
             : Point(fbSize - baseSprite) + getDisplacement();
@@ -190,6 +191,8 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center,
             }
         }
 
+        p += Point(border);
+
         internalDraw(p);
         if (isMarked())           internalDraw(p, getMarkedColor());
         else if (isHighlighted()) internalDraw(p, getHighlightColor());
@@ -198,7 +201,10 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center,
     Rect out = destRect;
     if (size > 0) out = Rect(destRect.topLeft(), Size(size, size));
     // sharp: no smoothing when the enlargement is a whole factor
-    g_drawPool.releaseFrameBuffer(out, 0, sharp && out.width() > fbSize && out.width() % fbSize == 0);
+    const bool nearest = sharp && out.width() > fbSize && out.width() % fbSize == 0;
+    if (border > 0)
+        out.expand(border * out.height() / fbSize, border * out.width() / fbSize, border * out.height() / fbSize, border * out.width() / fbSize);
+    g_drawPool.releaseFrameBuffer(out, 0, nearest);
 }
 
 void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, const int mapFlags)
@@ -1344,6 +1350,8 @@ void Creature::onStartAttachEffect(const AttachedEffectPtr& effect) {
 
     if (effect->getThingType() && (effect->getThingType()->isCreature() || effect->getThingType()->isMissile()))
         effect->m_direction = getDirection();
+    else if (effect->hasSheetDirections())
+        effect->m_direction = static_cast<Otc::Direction>(m_numPatternX); // a sheet has no diagonals
 }
 
 void Creature::onDispatcherAttachEffect(const AttachedEffectPtr& effect) {

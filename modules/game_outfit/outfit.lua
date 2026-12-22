@@ -461,6 +461,9 @@ local function createCell(id, name, state)
     cell.value = id
     cell.state = state or OWNED
     cell.content.name:setText(name)
+    if cell.outfit.setEffectMargin then
+        cell.outfit:setEffectMargin(1) -- addons that pass the box of the figure are not cut
+    end
     if STATE_TIPS[state] then
         cell.content.info:setVisible(true)
         cell.content.info:setTooltip(tr(STATE_TIPS[state]))
@@ -565,7 +568,11 @@ local function showEntries(category)
             if kind == 1 then
                 cell.outfit:setOutfit({ type = modules.game_attachedeffects.thingId(entry[1]) })
             elseif kind == 5 then
-                cell.outfit:setImageSource(modules.game_attachedeffects.getTexture(entry[1]))
+                cell.outfit:setImageSource(modules.game_attachedeffects.getIcon(entry[1]))
+                local clip = modules.game_attachedeffects.getIconClip(entry[1])
+                if clip then
+                    cell.outfit:setImageClip(clip)
+                end
             else
                 cell.outfit:setOutfit({ type = tempOutfit.type, addons = tempOutfit.addons })
                 cell.outfit:getCreature():attachEffect(g_attachedEffects.getById(entry[1]))
