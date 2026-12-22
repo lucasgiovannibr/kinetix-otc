@@ -106,7 +106,35 @@ local function run(finish)
         local categories = third:getStoreInboxCategories()
         eq(#categories, 2, 'categories')
         eq(categories[2][1], 3, 'category id'); eq(categories[2][2], 'Animals', 'category name')
-        eq(third:isMovable(), true, 'movable'); eq(third:isHeldByPlayer(), true, 'held')
+        eq(third:canSort(), true, 'sorting'); eq(third:canMoveToObtain(), true, 'move contents')
+    end)
+
+    test('menu: the first flag offers the sorting, the second the move, the categories come first', function()
+        local function menuIds(flags, categories)
+            local packet = openContainer(4, containerItem(0), 'menu', 20, { gold(1) }, categories and 0, categories)
+            ProtocolGame.create():parseTestBuffer(packet:sub(1, -3) .. flags)
+            local containers = modules.game_containers
+            containers.showContainersContextMenu(opened[4].window:recursiveGetChildById('contextMenuButton'))
+            local ids = {}
+            for _, child in ipairs(g_ui.getRootWidget():getChildren()) do
+                local style = child:getStyleName()
+                if style == 'ContainersSubMenu' or style == 'PopupMenu' then
+                    for index, option in ipairs(child:getChildren()) do ids[index] = option:getId() end
+                    child:destroy()
+                end
+            end
+            return ids
+        end
+        local ids = menuIds(b8(1) .. b8(0))
+        eq(#ids, 12, 'eight orders, separator and three options')
+        eq(ids[1], 'sortAscByName'); eq(ids[12], 'useManualSortMode')
+        ids = menuIds(b8(0) .. b8(1))
+        eq(#ids, 2, 'only the move'); eq(ids[1], 'moveToObtainContainers'); eq(ids[2], 'moveNestedContainers')
+        eq(#menuIds(b8(1) .. b8(1)), 15, 'both')
+        ids = menuIds(b8(0) .. b8(1), { { 0, 'All' }, { 3, 'Animals' } })
+        eq(#ids, 5, 'categories, separator and the move')
+        eq(ids[3], 'filterSeparator'); eq(ids[4], 'moveToObtainContainers')
+        eq(#menuIds(b8(0) .. b8(0), { { 0, 'All' }, { 3, 'Animals' } }), 2, 'only the categories')
     end)
 
     test('footer: "+" and its tooltip only when the size field is at its limit', function()
@@ -220,9 +248,11 @@ local function run(finish)
         eq(protocol:takeTestSent(), b8(0xCC) .. b8(3) .. b16(20) .. b8(7), 'seek')
         local from = { x = 0xffff, y = 0x41, z = 2 }
         local to = { x = 0xffff, y = 0x42, z = 255 }
-        protocol:sendMove(from, GOLD, 2, to, 10)
+        protocol:sendMove(from, GOLD, 2, to, 10, false)
         eq(protocol:takeTestSent(), b8(0x78) .. b16(0xffff) .. b16(0x41) .. b8(2) .. b16(GOLD) .. b8(2) ..
             b16(0xffff) .. b16(0x42) .. b8(255) .. b8(10) .. b8(0), 'move')
+        protocol:sendMove(from, GOLD, 2, to, 10, true)
+        eq(protocol:takeTestSent():byte(-1), 1, 'manual sort mode')
         protocol:setTestCapture(false)
     end)
 

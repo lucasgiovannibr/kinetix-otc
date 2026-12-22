@@ -217,24 +217,14 @@ end
 
 -- Dust limit of the character: the server sends it in the forge packets (0x86 at login and after each limit upgrade, and
 -- the open-forge data); it is kept here so this window does not depend on the Forge window having been opened.
-function onForgeConfigForDust(data)
-    local limit = type(data) == 'table' and tonumber(data.maxDustLevel) or 0
-    if limit > 0 then
-        WeaponProficiency.dustLimit = limit
-        UICurrentBalanceView.refreshAll()
-        updateDustFields()
-        WeaponProficiency:refreshShapeDialog()
+function onForgeDustLimit(data)
+    if type(data) ~= 'table' or not data.dustLimitLevel then
+        return
     end
-end
-
-function onOpenForgeForDust(data)
-    local limit = type(data) == 'table' and tonumber(data.dustLevel) or 0
-    if limit > 0 then
-        WeaponProficiency.dustLimit = limit
-        UICurrentBalanceView.refreshAll()
-        updateDustFields()
-        WeaponProficiency:refreshShapeDialog()
-    end
+    WeaponProficiency.dustLimit = getForgeDustLimit(data.dustLimitLevel)
+    UICurrentBalanceView.refreshAll()
+    updateDustFields()
+    WeaponProficiency:refreshShapeDialog()
 end
 
 function getDustLimit()
@@ -264,8 +254,8 @@ function init()
         onShapedPerkReshapeOffers = onShapedPerkReshapeOffers,
         onResourcesBalanceChange = updateDustFields,
         onParseItemDetail = onItemDetailForTooltip,
-        forgeData = onForgeConfigForDust,
-        onOpenForge = onOpenForgeForDust
+        forgeData = onForgeDustLimit,
+        onOpenForge = onForgeDustLimit
     })
     connect(LocalPlayer, { onStatesChange = onProficiencyStatesChange })
 
@@ -284,8 +274,8 @@ function terminate()
         onShapedPerkReshapeOffers = onShapedPerkReshapeOffers,
         onResourcesBalanceChange = updateDustFields,
         onParseItemDetail = onItemDetailForTooltip,
-        forgeData = onForgeConfigForDust,
-        onOpenForge = onOpenForgeForDust
+        forgeData = onForgeDustLimit,
+        onOpenForge = onForgeDustLimit
     })
     disconnect(LocalPlayer, { onStatesChange = onProficiencyStatesChange })
 

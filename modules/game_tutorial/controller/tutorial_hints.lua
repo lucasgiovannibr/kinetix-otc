@@ -9,10 +9,8 @@ local ZOOM_STEP = 1.15
 local PIN_ANCHOR_X = 64
 local PIN_ANCHOR_Y = 16
 
--- ASSUMED(15.40): the official client computes youAreHereCoordianteWithinImage in C++ (not found in client.exe).
--- The fullmap is a drawn map, not one pixel per square: this linear fit was measured on the 15.40 picture
--- (2784x2592) from the towns Thais, Carlin, Venore and Ab'Dendriel.
-TutorialController.MAP_FIT = { originX = 32369, originY = 32241, mapX = 748, mapY = 1500, scaleX = 0.97, scaleY = 0.96 }
+-- youAreHereCoordianteWithinImage of client.exe 15.40 (140197cc0): one pixel per square, from this corner of the world
+TutorialController.MAP_ORIGIN = { x = 0x7b80, y = 0x7800 }
 
 local fullMapCache = nil -- { width, height, base64 }
 local mapState = nil
@@ -108,11 +106,8 @@ local function loadFullMap()
 end
 
 function TutorialController.worldToMapImage(pos)
-    local fit = TutorialController.MAP_FIT
-    return {
-        x = fit.mapX + (pos.x - fit.originX) * fit.scaleX,
-        y = fit.mapY + (pos.y - fit.originY) * fit.scaleY
-    }
+    local origin = TutorialController.MAP_ORIGIN
+    return { x = pos.x - origin.x, y = pos.y - origin.y }
 end
 
 local function clampScale(scale)

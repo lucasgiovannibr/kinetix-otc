@@ -297,6 +297,15 @@ function WheelOfDestiny.onRemoveClick()
 
 end
 
+-- why Reset is disabled (SkillWheelDialog.qml)
+function WheelOfDestiny.getNoReductionText()
+  local player = g_game.getLocalPlayer()
+  if WheelOfDestiny.isLocalPlayer and player and not player:isPremium() then
+    return tr("Only Premium players can use the Wheel of Destiny.\n\nGet Premium to benefit from the numerous advantages of the Wheel of Destiny.")
+  end
+  return tr("You need to be in a protection zone to change the Wheel of Destiny.")
+end
+
 -- why the two buttons of one side are disabled (whyNoReduceTooltip and whyNoIncreaseTooltip of the official QML)
 local function getDisabledReason(index, adding)
   local player = g_game.getLocalPlayer()
@@ -544,18 +553,11 @@ end
 
 function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
   WheelOfDestiny.isLocalPlayer = WheelOfDestiny.isOwnWheel(playerId)
-  -- ASSUMED(15.40): SkillWheelDialog.qml takes isPreview from wheelPageController (C++), whose source field in the
-  -- 0x5F is not found yet; canView 0 cannot be it (with canView 0 the rest of the packet is absent and the wheel
-  -- does not open), so no wheel is a preview until that field is known
-  WheelOfDestiny.isPreview = false
   local ownerName = ""
   if not WheelOfDestiny.isLocalPlayer then
     local creature = g_map.getCreatureById(playerId)
     ownerName = creature and creature:getName() or ""
     changeState = 0 -- another player's wheel is read only
-  end
-  if wheelWindow then
-    wheelWindow:setText(WheelOfDestiny.getCaption(WheelOfDestiny.isLocalPlayer, WheelOfDestiny.isPreview, ownerName))
   end
 
   if not table.isIn({1, 2, 3, 4, 5}, vocationId) then
@@ -589,6 +591,13 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
 
   WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
   WheelOfDestiny.rememberServerState()
+
+  -- isPreview of client.exe 15.40 (1404a8350): the character has no promotion point at all (level, scrolls and mods)
+  WheelOfDestiny.isPreview = (WheelOfDestiny.points or 0) + WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints == 0
+  if wheelWindow then
+    wheelWindow:setText(WheelOfDestiny.getCaption(WheelOfDestiny.isLocalPlayer, WheelOfDestiny.isPreview, ownerName))
+  end
+  WheelOfDestiny.updateFooterButtons()
 
   if gemAtelierWindow:isVisible() then
     GemAtelier.refresh()
@@ -804,11 +813,8 @@ function WheelOfDestiny.hasPendingChanges()
   return false
 end
 
--- Ok, Apply and Reset only work while there is something to send or to undo; Close is always enabled.
--- The tooltip is the official text (client.en.qm 15.40, skill_wheel_dialog_no_changes).
--- ASSUMED(15.40): Reset undoes the changes not applied yet (it is not a "remove all points" button).
--- SkillWheelDialog.qml only shows that Reset calls controller.onResetClicked() and is enabled by
--- wheelPageController.canBeDecreased; what the C++ resets was not found.
+-- SkillWheelDialog.qml: Ok and Apply only work while there is something to send (skill_wheel_dialog_no_changes), Reset
+-- where points can be removed (canBeDecreased), and the last button is Cancel while there are changes, else Close.
 function WheelOfDestiny.updateFooterButtons()
   if not wheelWindow then
     return
@@ -823,8 +829,14 @@ function WheelOfDestiny.updateFooterButtons()
     local button = wheelWindow:getChildById(id)
     if button then
       button:setVisible(showButtons)
-      button:setEnabled(changed)
-      button:setTooltip(hint)
+      if id == 'reset' then
+        local canDecrease = isLocal and WheelOfDestiny.changeState == 1
+        button:setEnabled(canDecrease)
+        button:setTooltip(canDecrease and '' or WheelOfDestiny.getNoReductionText())
+      else
+        button:setEnabled(changed)
+        button:setTooltip(hint)
+      end
     end
   end
   -- the balances are the local player's (visible: root.isLocalPlayer)
@@ -836,18 +848,11 @@ function WheelOfDestiny.updateFooterButtons()
   end
   local close = wheelWindow:getChildById('close')
   if close then
-    close:setText(tr('Close'))
+    close:setText(changed and tr('Cancel') or tr('Close'))
   end
 end
 
--- Reset button: back to what the server has, without sending anything.
-function revertWheelChanges()
-  local state = WheelOfDestiny.serverState
-  if not state or not WheelOfDestiny.hasPendingChanges() then
-    return
-  end
-  local points = table.copy(state.pointInvested)
-  local gems = table.copy(state.equipedGems)
+local function rebuildWheel(points, gems)
   local preset = WheelOfDestiny.currentPreset
   local oldPoints = preset and preset.pointInvested and table.copy(preset.pointInvested)
   local oldGems = preset and preset.equipedGems and table.copy(preset.equipedGems)
@@ -865,6 +870,34 @@ function revertWheelChanges()
     GemAtelier.refresh()
   end
   WheelOfDestiny.updateFooterButtons()
+end
+
+-- Reset button of client.exe 15.40 (14018cbf0, 140e866f0 and 140e856d0): the wheel page loses all its points and the Gem
+-- Atelier page all the gems of its vessels; nothing is sent before Ok or Apply.
+function resetWheelPage()
+  if not WheelOfDestiny.canChange() or WheelOfDestiny.changeState ~= 1 then
+    return
+  end
+  local points, gems = table.copy(WheelOfDestiny.pointInvested), table.copy(WheelOfDestiny.equipedGems)
+  if gemAtelierWindow and gemAtelierWindow:isVisible() then
+    for index in ipairs(gems) do
+      gems[index] = -1
+    end
+  else
+    for index in ipairs(points) do
+      points[index] = 0
+    end
+  end
+  rebuildWheel(points, gems)
+end
+
+-- Closing without saving: back to what the server has, without sending anything.
+function revertWheelChanges()
+  local state = WheelOfDestiny.serverState
+  if not state or not WheelOfDestiny.hasPendingChanges() then
+    return
+  end
+  rebuildWheel(table.copy(state.pointInvested), table.copy(state.equipedGems))
 end
 
 function resetWheel(ignoreprotocol)

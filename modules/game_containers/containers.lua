@@ -12,17 +12,22 @@ local function isDepotContainer(container)
     return name == 'locker' or name == 'depot chest' or name == 'your inbox' or name:find('^depot box ') ~= nil
 end
 
+-- only the containers that can be sorted
+local function isManualSortContainer(container)
+    return container:canSort() and containerSettings and containerSettings['useManualSortMode'] == 1
+end
+
 local function updateTitleColor(container)
     local title = container.window and container.window:getChildById('miniwindowTitle')
     if not title then
         return
     end
-    -- only the containers that have the sorting menu
-    local manual = not isDepotContainer(container) and containerSettings and containerSettings['useManualSortMode'] == 1
-    title:setColor(manual and MANUAL_SORT_COLOR or TITLE_COLOR)
+    title:setColor(isManualSortContainer(container) and MANUAL_SORT_COLOR or TITLE_COLOR)
 end
 
+-- after a change of the mode
 function updateTitleColors()
+    g_game.setManualSortMode(containerSettings['useManualSortMode'] == 1)
     for _, container in pairs(g_game.getContainers()) do
         updateTitleColor(container)
     end
@@ -56,10 +61,6 @@ local function markDropSlot(slot, color)
         slot:setBorderColor(color)
         slot:setBorderWidth(1)
     end
-end
-
-local function isManualSortContainer(container)
-    return not isDepotContainer(container) and containerSettings and containerSettings['useManualSortMode'] == 1
 end
 
 -- over a free spot the object goes to the first free slot in the manual sort mode and to the
@@ -160,6 +161,8 @@ function init()
         containerSettings['sortContainersFirst'] = 0
     end
 
+    g_game.setManualSortMode(containerSettings['useManualSortMode'] == 1)
+
     connect(Container, {
         onOpen = onContainerOpen,
         onClose = onContainerClose,
@@ -207,13 +210,12 @@ function destroy(container)
 end
 
 -- the store inbox lists the categories it can show: the menu picks one (0x6E gives them, 0xCC asks)
-local function showStoreInboxFilterMenu(widget, container)
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(true)
+local function addStoreInboxFilters(menu, container)
     local current = container:getStoreInboxCategory()
-    for _, category in ipairs(container:getStoreInboxCategories()) do
+    for index, category in ipairs(container:getStoreInboxCategories()) do
         local id, name = category[1], category[2]
         local option = g_ui.createWidget('ContainersSubMenuOption', menu)
+        menu:moveChildToIndex(option, index)
         option:setText(name)
         option:setChecked(id == current)
         option.onCheckChange = function()
@@ -224,9 +226,6 @@ local function showStoreInboxFilterMenu(widget, container)
             end
         end
     end
-    local position = widget:getPosition()
-    menu:display({ x = position.x + widget:getWidth() / 2 - menu:getWidth(), y = position.y + widget:getHeight() / 2 })
-    return true
 end
 
 function showContainersContextMenu(widget, mousePos, mouseButton)
@@ -237,18 +236,35 @@ function showContainersContextMenu(widget, mousePos, mouseButton)
     menuContainerId = window and tonumber(window:getId():match('%d+'))
 
     local container = menuContainerId and g_game.getContainer(menuContainerId)
-    if container and #container:getStoreInboxCategories() > 0 then
-        return showStoreInboxFilterMenu(widget, container)
-    end
-
-    local menu = g_ui.createWidget('ContainersSubMenu')
-    if not menu then
+    if not container then
         return false
     end
+    local hasFilters = #container:getStoreInboxCategories() > 0
+    local canSort, canMove = container:canSort(), container:canMoveToObtain()
+
+    -- without the two actions the menu has the width of its filters
+    local menu = g_ui.createWidget((canSort or canMove) and 'ContainersSubMenu' or 'PopupMenu')
     menu:setGameMenu(true)
+    if canSort or canMove then
+        for id, visible in pairs({
+            filterSeparator = hasFilters, moveSeparator = canSort and canMove, sortSeparator = canSort,
+            sortContainersFirst = canSort, sortNestedContainers = canSort, useManualSortMode = canSort,
+            moveToObtainContainers = canMove, moveNestedContainers = canMove
+        }) do
+            if not visible then
+                menu:getChildById(id):destroy()
+            end
+        end
+        if not canSort then
+            for _, criterion in ipairs({ 'Name', 'Weight', 'Expiry', 'StackSize' }) do
+                menu:getChildById('sortAscBy' .. criterion):destroy()
+                menu:getChildById('sortDescBy' .. criterion):destroy()
+            end
+        end
+    end
     for _, choice in ipairs(menu:getChildren()) do
         local choiceId = choice:getId()
-        if choiceId and choiceId ~= 'HorizontalSeparator' then
+        if choiceId and not choiceId:find('Separator') then
             local widgetClass = choice:getClassName()
             local isSortingAction = choiceId:find('sortAsc') or choiceId:find('sortDesc')
             local isActionButton = isSortingAction or choiceId == 'moveToObtainContainers'
@@ -275,6 +291,9 @@ function showContainersContextMenu(widget, mousePos, mouseButton)
                 end
             end
         end
+    end
+    if hasFilters then
+        addStoreInboxFilters(menu, container)
     end
     local buttonPos = widget:getPosition()
     local buttonSize = widget:getSize()
@@ -825,8 +844,8 @@ function onContainerOpen(container, previousContainer)
 
     -- the official window has this button for a store inbox with filters or when one of the two last flags is set
     if contextMenuButton then
-        contextMenuButton:setVisible(#container:getStoreInboxCategories() > 0 or container:isMovable() or
-            container:isHeldByPlayer())
+        contextMenuButton:setVisible(#container:getStoreInboxCategories() > 0 or container:canSort() or
+            container:canMoveToObtain())
     end
 
     if contextMenuButton and minimizeButton then

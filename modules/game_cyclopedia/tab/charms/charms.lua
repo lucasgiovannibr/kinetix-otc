@@ -375,8 +375,8 @@ end
 -- bestiary stage (4 = completed) of the creatures offered, asked to the server by loadCharms
 Cyclopedia.Charms.progress = {}
 
--- creatures the server accepts for this charm (Canary: IOBestiary::sendBuyCharmRune): one charm of
--- each type per creature, and a major charm only on a completed bestiary entry
+-- creatures offered for this charm: one charm of each type per creature, and a major charm only when the 0xD8 does not
+-- keep the creature for the minor ones (a bestiary entry not completed)
 local function eligibleCreatures(entry)
     local taken = {}
     local data = Cyclopedia.Charms.Data
@@ -387,10 +387,16 @@ local function eligibleCreatures(entry)
         end
     end
     local major = entry.category == charmCategory_t.CHARM_MAJOR
+    local blocked = {}
+    for _, finished in ipairs(data and data.finishedMonsterEntries or {}) do
+        local usedByMinor = finished.hasCharm and finished.charmCategory == charmCategory_t.CHARM_MINOR
+        local usedByMajor = finished.hasCharm and not usedByMinor
+        blocked[finished.raceId] = major and (finished.onlyMinor or usedByMajor) or not major and usedByMinor
+    end
     local list = {}
     for _, raceId in ipairs(Cyclopedia.Charms.Monsters or {}) do
         local stage = Cyclopedia.Charms.progress[raceId]
-        if not taken[raceId] and (not major or stage == nil or stage >= 4) then
+        if not taken[raceId] and not blocked[raceId] and (not major or stage == nil or stage >= 4) then
             table.insert(list, raceId)
         end
     end
@@ -489,6 +495,39 @@ local function showCharmCategory(wanted)
     end
 end
 
+-- MonsterBonusEffectsDialog.qml storeAndResetPanel and client.exe 1404360f0: 255 means no limit (Charm Expansion) and hides
+-- the text, the help and the Store button; without it the button offers Premium Time first, then the Charm Expansion
+local UNLIMITED_SLOTS = 255
+
+local function updateCharmStore(panel, player)
+    local limited = modern.slots ~= UNLIMITED_SLOTS
+    for _, id in ipairs({ 'AssignLabel', 'InfoIcon', 'StoreButton' }) do
+        panel[id]:setVisible(limited)
+    end
+    panel.resetAllButton:setMarginTop(limited and 64 or 36)
+    panel.ResetPrice:setMarginTop(limited and 89 or 61)
+    if not limited then
+        return
+    end
+    if modern.slots > 0 then
+        panel.AssignLabel:setText(tr("You can assign\n%d more Charms", modern.slots))
+    else
+        panel.AssignLabel:setColoredText(tr("You can assign\n%s more Charms", "[color=#D33C3C]0[/color]"))
+    end
+    panel.InfoIcon:setTooltip(player:isPremium() and
+        tr('Buy a "Charm Expansion" to assign your unlocked Charms to creatures nearly unlimitedly and to get a 25%% discount whenever you are removing a Charm.') or
+        tr('Buy Premium Time to assign more Charms to creatures.'))
+end
+
+function Cyclopedia.openCharmStore()
+    local player = g_game.getLocalPlayer()
+    if player and player:isPremium() then
+        modules.game_store.openOfferLink(StoreOfferLink.CharmExpansion)
+    else
+        modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
+    end
+end
+
 local function loadModernCharms(charmsData, formattedData)
     local player = g_game.getLocalPlayer()
     -- CharmsBase and CharmsBase1410 are TibiaCurrentBalanceView ("points / maximum"): they refresh by themselves
@@ -497,7 +536,7 @@ local function loadModernCharms(charmsData, formattedData)
 
     modern.slots = charmsData.availableCharmSlots or 0
     local panel = UI.anotherPanel
-    panel.AssignLabel:setText(tr("You can assign\n%d more Charms", modern.slots))
+    updateCharmStore(panel, player)
     local canReset = charmsData.resetAllCharmsCost <= player:getTotalMoney()
     showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, canReset)
     panel.resetAllButton:setEnabled(canReset)

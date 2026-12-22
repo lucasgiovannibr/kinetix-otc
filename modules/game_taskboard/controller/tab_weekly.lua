@@ -186,6 +186,8 @@ function TaskBoardController:renderKillTasks()
             self:setPreviewOutfit(card.preview, task.outfit)
         end
 
+        card.bestiaryCompleted:setVisible(task.isBestiaryCompleted and not task.anyCreature)
+
         setProgress(card, task.current, task.total, task.finished, false)
     end
 
@@ -369,6 +371,7 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
             current = tonumber(m.current) or 0,
             total = tonumber(m.total) or 0,
             finished = (tonumber(m.state) or 0) == 1,
+            isBestiaryCompleted = tonumber(m.isBestiaryCompleted) == 1,
             anyCreature = raceId == 0
         })
     end

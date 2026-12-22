@@ -304,13 +304,8 @@ local function listPriceHelp(slot)
         'The gold for the purchase needs to be in your inventory or in your bank account.', comma_value(rerollPrice)) }
 end
 
--- opens the Store on the product asked by this window
-local function openStoreAt(request)
-    modules.game_store.openShortcut(request)
-end
-
 function openWildcardStore()
-    openStoreAt(function() g_game.sendRequestUsefulThings(StoreConst.PREY_WILDCARD) end)
+    modules.game_store.openOfferLink(StoreOfferLink.PreyWildcard)
 end
 
 local function pickHelp(slot)
@@ -790,13 +785,11 @@ local function setupSlotHelp(slot)
             translated:setVisible(true)
         end
         button.onClick = function()
-            openStoreAt(function()
-                if id == 'unlockPermanent' then
-                    g_game.sendRequestUsefulThings(StoreConst.PREY_THIRDSLOT_REAL)
-                else
-                    g_game.requestStoreOffers("Premium Time", "", 0, 1)
-                end
-            end)
+            if id == 'unlockPermanent' then
+                modules.game_store.openOfferLink(StoreOfferLink.PermanentPreySlot)
+            else
+                modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
+            end
         end
     end
 end

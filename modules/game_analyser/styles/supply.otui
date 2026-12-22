@@ -120,7 +120,7 @@ MiniWindow
 
     TibiaGauge
       id: gauge
-      // ASSUMED(15.40): isGaugeMirrored vem do C++ oficial (nao lido); so no gasto passar do alvo e ruim
+      // isGaugeMirrored of client.exe 15.40 (140171fd0): the waste window only
       mirrored: true
       anchors.top: prev.bottom
       anchors.left: parent.left

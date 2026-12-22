@@ -359,9 +359,9 @@ end
 local function runAssumed()
     -- no proof found for these in battlelist.qml, spelllistwidget.qml, client.en.qm or the decompiled client.exe
     test('16-12 battle/party/spells: the ASSUMED(15.40) markers without proof stay', function()
-        eq(count(source('/modules/game_battle/battle.lua'), 'ASSUMED%(15%.40%)'), 2, 'battle.lua')
+        eq(count(source('/modules/game_battle/battle.lua'), 'ASSUMED%(15%.40%)'), 0, 'battle.lua')
         eq(count(source('/modules/game_battle/battle.otui'), 'ASSUMED%(15%.40%)'), 1, 'battle.otui')
-        eq(count(source('/modules/game_partylist/partylist.lua'), 'ASSUMED%(15%.40%)'), 1, 'partylist.lua')
+        eq(count(source('/modules/game_partylist/partylist.lua'), 'ASSUMED%(15%.40%)'), 0, 'partylist.lua')
         eq(count(source('/modules/game_spelllist/spelllist.lua'), 'ASSUMED%(15%.40%)'), 2, 'spelllist.lua')
     end)
 end

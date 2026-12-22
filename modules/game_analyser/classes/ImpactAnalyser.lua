@@ -402,7 +402,11 @@ local function notifyNewAllTimeHigh(eventFile, previous)
 	end
 end
 
-function ImpactAnalyser:addDealDamage(amount, effect)
+local PHYSICAL = 0
+
+-- one hit: its physical damage and its damage of another element; the record is the sum of both
+function ImpactAnalyser:addDealDamage(physical, elemental, element)
+	local amount = physical + elemental
 	if amount > ImpactAnalyser.allTimeHightDps then
 		notifyNewAllTimeHigh("HighestDamageDealt", ImpactAnalyser.allTimeHightDps)
 		ImpactAnalyser.allTimeHightDps = amount
@@ -413,11 +417,11 @@ function ImpactAnalyser:addDealDamage(amount, effect)
 	ImpactAnalyser.damageTicks[#ImpactAnalyser.damageTicks + 1] = {amount = amount, tick = currentTime}
 	ImpactAnalyser.sessionDamageTicks[#ImpactAnalyser.sessionDamageTicks + 1] = {amount = amount, tick = currentTime}
 	
-	if not ImpactAnalyser.damageEffect[effect] then
-		ImpactAnalyser.damageEffect[effect] = 0
+	for effect, value in pairs(element == PHYSICAL and { [PHYSICAL] = amount } or { [PHYSICAL] = physical, [element] = elemental }) do
+		if value > 0 then
+			ImpactAnalyser.damageEffect[effect] = (ImpactAnalyser.damageEffect[effect] or 0) + value
+		end
 	end
-
-	ImpactAnalyser.damageEffect[effect] = ImpactAnalyser.damageEffect[effect] + amount
 end
 
 function ImpactAnalyser:addHealing(amount)

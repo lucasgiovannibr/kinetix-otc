@@ -214,7 +214,7 @@ FriendError = { NoMainCharacter = 0, Other = 1, AccountSearchNoResults = 2 }
 
 FriendGroup = { NoFriend = 0, Contact = 1, Friend = 2, CloseFriend = 3 }
 
--- 15.40 (client.exe 1406577c0, called with 1): u16 looktype; colors and addons when not 0
+-- 15.40 (client.exe 1406577c0, called with colours, addons and item): u16 looktype; colours and addons, or the u16 item
 local function readFriendOutfit(msg)
     local outfit = { type = msg:getU16(), head = 0, body = 0, legs = 0, feet = 0, addons = 0 }
     if outfit.type ~= 0 then
@@ -222,10 +222,8 @@ local function readFriendOutfit(msg)
         outfit.body = msg:getU8()
         outfit.legs = msg:getU8()
         outfit.feet = msg:getU8()
-        -- ASSUMED(15.40): p2 (addons) of the visual is 1, as in AddOutfit; the .txt leaves it unknown
         outfit.addons = msg:getU8()
     else
-        -- ASSUMED(15.40): the item branch of the visual is read (p3 = 1), as in the Canary AddOutfit
         outfit.auxType = msg:getU16()
     end
     return outfit
@@ -301,12 +299,12 @@ end
 readers[FriendDataType.AccountSearch] = function(msg)
     local data = { badges = {}, characters = {} }
     data.accountId = msg:getU32()
-    -- ASSUMED(15.40): +0x43 isFriendOrInvited, +0x44 isOnBlacklist, +0x40 showAccountInfo (gate of the block below)
+    -- order of client.exe 140163490: isFriendOrInvited, isOnBlacklist and showAccountInfo (gate of the block below)
     data.isFriendOrInvited = readBool(msg)
     data.isOnBlacklist = readBool(msg)
     data.showAccountInfo = readBool(msg)
     if data.showAccountInfo then
-        -- ASSUMED(15.40): +0x41 isOnline, +0x4c lastGameLogin (unix time), +0x42 isPremium
+        -- isOnline, lastGameLogin (unix time) and isPremium
         data.isOnline = readBool(msg)
         data.lastGameLogin = msg:getU32()
         data.isPremium = readBool(msg)

@@ -146,13 +146,9 @@ local function testHints()
     end)
 
     test('world map position', function()
-        local fit = T.MAP_FIT
-        local point = T.worldToMapImage({ x = fit.originX, y = fit.originY, z = 7 })
-        near(point.x, fit.mapX, 'origin x')
-        near(point.y, fit.mapY, 'origin y')
-        local moved = T.worldToMapImage({ x = fit.originX + 100, y = fit.originY - 100, z = 7 })
-        near(moved.x, fit.mapX + 100 * fit.scaleX, 'x')
-        near(moved.y, fit.mapY - 100 * fit.scaleY, 'y')
+        local thais = T.worldToMapImage({ x = 32369, y = 32241, z = 7 })
+        eq(thais.x, 753, 'x')
+        eq(thais.y, 1521, 'y')
     end)
 
     test('map scale and pan clamp', function()

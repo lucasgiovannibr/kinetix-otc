@@ -38,6 +38,7 @@ WorldType < UIWidget
 
 HighScoreData < UIWidget
   height: 16
+  selected-background-color: $tableview-selection
 
   HighscoreText
     id: rank

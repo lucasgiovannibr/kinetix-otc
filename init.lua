@@ -14,6 +14,7 @@ Services = {
     --youtube = "https://www.youtube.com/...", --./client_topmenu: channel of the YouTube logo (default: the official one)
     --discord = "https://discord.gg/...", --./client_topmenu: shows the Discord logo, which the official bar does not have
     createAccount = "http://127.0.0.1:8000/api/accountcreation", --./client_entergame: Start Your Journey and Create a new Character
+    --survey = "http://localhost/survey", --./client_entergame: page of the Survey Invitation (default: the official one)
     crashReport = "http://127.0.0.1:8000/api/crashreport", --./client_crashreport: Error Report after a crash
     getCoinsUrl = "http://127.0.0.1:8000/shop", --./game_store, game_market and character list
     clientAssets = {

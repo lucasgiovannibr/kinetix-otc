@@ -78,6 +78,12 @@ local function run(finish)
         local button = ui.panelItem.StackOffers:getFirstChild():getChildById('btnBuy')
         button.onClick(button)
     end
+    -- "Buy" of the confirmation window
+    local function confirm()
+        local window = root:getChildById('storeConfirmWindow')
+        assert(window, 'no confirmation window')
+        window:getChildById('buy').onClick()
+    end
 
     local steps = {}
     local function step(name, fn, shot, wait) steps[#steps + 1] = { name = name, fn = fn, shot = shot, wait = wait } end
@@ -187,17 +193,21 @@ local function run(finish)
 
     step('customise hireling', function()
         buy()
+        eq(lastCall()[1], 'buyStoreOffer'); eq(lastCall()[4], 0, 'asks the server first')
+        signalcall(g_game.onRequestPurchaseData, 1, false, 3, {})
         local window = root:getChildById('customiseHirelingWindow')
         eq(window.buyButton:isEnabled(), false); eq(window.buyButton:getImageSource(), '/images/ui/buttons/button-grey-up')
         window.hirelingName:setText('Ana Maria')
         eq(window.buyButton:getImageSource(), '/images/ui/buttons/button-blue-up')
         signalcall(window.onEnter, window)
-        eq(lastCall()[1], 'buyStoreOffer'); eq(lastCall()[4], 'Ana Maria'); eq(lastCall()[5], 2, 'female')
+        confirm()
+        eq(lastCall()[1], 'buyStoreOffer'); eq(lastCall()[4], 3, 'hireling'); eq(lastCall()[5], 'Ana Maria'); eq(lastCall()[6], 2, 'female')
     end)
 
     step('new name of the character', function()
         show('Character Name Change')
         buy()
+        signalcall(g_game.onRequestPurchaseData, 1, false, 1, {})
         local window = root:getChildById('changeNameWindow')
         eq(window:getText(), tr('Enter New Character Name'))
         local before = #calls
@@ -205,8 +215,9 @@ local function run(finish)
         eq(#calls, before, 'an empty name buys nothing')
         window.newName:setText('Uther')
         window.okButton.onClick(window.okButton)
-        eq(lastCall()[1], 'buyStoreOffer'); eq(lastCall()[4], 'Uther')
         eq(root:getChildById('changeNameWindow'), nil, 'closed')
+        confirm()
+        eq(lastCall()[1], 'buyStoreOffer'); eq(lastCall()[4], 1, 'name'); eq(lastCall()[5], 'Uther')
     end)
 
     step('gift: amount and recipient', function()

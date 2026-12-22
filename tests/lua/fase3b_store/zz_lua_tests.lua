@@ -8,7 +8,8 @@
 -- and the packets sent are checked against what the Canary reads:
 --   0xC9  data/libs/gamestore/parsers.lua:99 (parseGetTransactionDetails): u32
 --   0xE8  data/libs/gamestore/parsers.lua:48 (parseGetOfferDescription): u32
---   0xE9  data/libs/gamestore/parsers.lua:68 (parseStoreEvent): u8 event, u32 / string16 / u8 / u32
+--   0xE9  data/libs/gamestore/parsers.lua (parseStoreEvent): u8 event, u32 / string16 / u8 / u32
+-- The choice of a dialog of 0xE1 goes in g_game.buyStoreOffer (0xFC): here the call is kept in "bought".
 --   0xEC  data/libs/gamestore/parsers.lua:86 (parseSetHirelingName): string16, u32, u32
 -- Each result goes to the log as "LUATEST PASS|FAIL|SKIP <name>". Nothing here talks to a real server.
 
@@ -71,6 +72,7 @@ local function reader(buffer)
     return r
 end
 
+local bought = nil -- arguments of the last g_game.buyStoreOffer
 local steps = {}
 local function test(name, fn)
     steps[#steps + 1] = { name = name, fn = fn }
@@ -221,12 +223,13 @@ end
 
 local OFFER = 65004
 
-local function worldData(conditions, worlds, express)
+local function worldData(hindrances, worlds, express)
     -- the table the C++ reader pushes (protocolgameparse.cpp, push_luavalue of RequestPurchaseData)
-    return { express = express or false, worlds = worlds or {}, conditions = conditions }
+    return { express = express or false, worlds = worlds or {}, hindrances = hindrances }
 end
 
-local ALL_MET = { true, true, true, true, true }
+-- red skull, black skull, guild leader, house owner, Tibia Coin offers: true = the character has it
+local ALL_MET = { false, false, false, false, false }
 
 local function worldTransferTests()
     test('07-14: type 2 opens the World Transfer on page 1 with the 5 conditions', function()
@@ -234,7 +237,8 @@ local function worldTransferTests()
         eq(window:getText(), tr('Set Up a Character World Transfer - Step %d of %d', 1, 2), 'caption')
         local conditions = child(window, 'conditions'):getChildren()
         eq(#conditions, 5, 'conditions')
-        eq(conditions[1].text:getText(), tr('Your character is no guild leader.'))
+        eq(conditions[1].text:getText(), tr('Your character has no red skull.'))
+        eq(conditions[3].text:getText(), tr('Your character is no guild leader.'))
         eq(conditions[5].text:getText(), tr('You do not have any Tibia Coin auctions in the Market.'))
         eq(child(window, 'transferState'):getText(),
             tr('You fulfil all conditions for a Character World Transfer. Please select the game world to which you like to transfer.'))
@@ -246,10 +250,10 @@ local function worldTransferTests()
     end)
 
     test('07-14: a condition not met says so and hides the world row', function()
-        local window = PD.onRequestPurchaseData(OFFER, false, 2, worldData({ true, false, true, true, true },
+        local window = PD.onRequestPurchaseData(OFFER, false, 2, worldData({ false, false, false, true, false },
             { { name = 'Antica', premiumOnly = false, locked = false, pvpType = 0 } }))
         local conditions = child(window, 'conditions'):getChildren()
-        eq(conditions[2].text:getText(), tr('You need to move out of your house.'))
+        eq(conditions[4].text:getText(), tr('You need to move out of your house.'))
         eq(child(window, 'transferState'):getText(),
             tr('You cannot move this character to another game world. Make sure to fulfil all conditions listed above.'))
         eq(child(window, 'worldRow'):isVisible(), false, 'world row hidden')
@@ -269,8 +273,8 @@ local function worldTransferTests()
         eq(child(window, 'lockedExplanation'):getOpacity(), 0, 'not locked')
     end)
 
-    test('07-14 / 07-10: page 2, the checkbox unlocks Buy Now, which sends 0xE9 1 + the world', function()
-        local window = PD.onRequestPurchaseData(OFFER, false, 2, worldData(ALL_MET, {
+    test('07-14 / 07-10: page 2, the checkbox unlocks Buy Now, which sends 0xFC type 2 + the world', function()
+        local window = PD.onRequestPurchaseData(OFFER, true, 2, worldData(ALL_MET, {
             { name = 'Secura', premiumOnly = false, locked = false, pvpType = 1 } }))
         eq(child(window, 'nextButton'):isEnabled(), true, 'Next with a world')
         child(window, 'nextButton'):onClick()
@@ -284,34 +288,30 @@ local function worldTransferTests()
         child(window, 'finalCheck'):setChecked(true)
         eq(buy:isEnabled(), true, 'Buy Now on')
         sent = {}
+        bought = nil
         buy:onClick()
-        local r = reader(lastSent())
-        eq(r.u8(), 0xE9, 'opcode')
-        eq(r.u8(), 1, 'event 1 (string)')
-        eq(r.str(), 'Secura', 'world name')
-        eq(r.done(), true, 'end')
+        eq(#sent, 0, 'no 0xE9')
+        eq(bought[1], OFFER, 'offer'); eq(bought[2], true, 'cosmetic tokens'); eq(bought[3], 2, 'type')
+        eq(bought[4], 'Secura', 'world name')
         eq(window:isDestroyed(), true, 'closed')
     end)
 
-    test('07-14 / 07-10: Back returns to page 1; Cancel sends 0xE9 0 + u32 offer', function()
+    test('07-14 / 07-10: Back returns to page 1; Cancel sends nothing', function()
         local window = PD.onRequestPurchaseData(OFFER, false, 2, worldData(ALL_MET, {
             { name = 'Secura', premiumOnly = false, locked = false, pvpType = 1 } }))
         child(window, 'nextButton'):onClick()
         child(window, 'backButton'):onClick()
         eq(child(window, 'conditions'):isVisible(), true, 'page 1 again')
         sent = {}
+        bought = nil
         child(window, 'cancelButton'):onClick()
-        local r = reader(lastSent())
-        eq(r.u8(), 0xE9)
-        eq(r.u8(), 0, 'event 0 (u32)')
-        eq(r.u32(), OFFER, 'offer id')
-        eq(r.done(), true, 'end')
+        eq(#sent, 0, 'nothing sent'); eq(bought, nil, 'nothing bought')
     end)
 
     test('07-6: 0xE1 type 2 bytes of the Canary reach the dialog (C++ reader)', function()
         -- senders.lua:560: u32 offer, bool 0, u8 2, bool express, u8 n x {string16, bool, bool, u8}, 5 bools
         local bytes = b8(0xE1) .. b32(OFFER) .. b8(0) .. b8(2) .. b8(0) .. b8(1) ..
-            bstr('Secura') .. b8(1) .. b8(0) .. b8(1) .. b8(1) .. b8(1) .. b8(0) .. b8(1) .. b8(1)
+            bstr('Secura') .. b8(1) .. b8(0) .. b8(1) .. b8(1) .. b8(0) .. b8(0) .. b8(0) .. b8(0)
         local got
         local function capture(offerId, flag, purchaseType, data) got = { offerId, purchaseType, data } end
         connect(g_game, { onRequestPurchaseData = capture })
@@ -326,8 +326,8 @@ local function worldTransferTests()
         eq(got[3].worlds[1].name, 'Secura')
         eq(got[3].worlds[1].premiumOnly, true)
         eq(got[3].worlds[1].pvpType, 1)
-        eq(got[3].conditions[3], false, 'red skull condition')
-        eq(child(find('worldTransferWindow'), 'conditions'):getChildren()[3].text:getText(),
+        eq(got[3].hindrances[1], true, 'red skull')
+        eq(child(find('worldTransferWindow'), 'conditions'):getChildren()[1].text:getText(),
             tr("You need to wait until your character's red skull is gone."), 'dialog of the event')
     end)
 end
@@ -351,12 +351,10 @@ local function mainCharacterTests()
         eq(#rows, 2, 'rows')
         tableView:selectRow(rows[2])
         eq(buy:isEnabled(), true, 'Buy Now after choosing')
-        sent = {}
+        bought = nil
         buy:onClick()
-        local r = reader(lastSent())
-        eq(r.u8(), 0xE9)
-        eq(r.u8(), 1, 'event 1')
-        eq(r.str(), 'Beta', 'character')
+        eq(bought[1], MCC_OFFER, 'offer'); eq(bought[2], false, 'coins'); eq(bought[3], 4, 'type')
+        eq(bought[4], 'Beta', 'character')
         eq(window:isDestroyed(), true, 'closed')
     end)
 
@@ -369,43 +367,60 @@ local function mainCharacterTests()
         eq(child(window, 'buyButton'):isVisible(), false, 'no Buy Now')
         sent = {}
         child(window, 'cancelButton'):onClick()
-        -- 0xE9 (client.exe 140686700): event 0 carries the u32 only in the dialog of type 2
-        local r = reader(lastSent())
-        eq(r.u8(), 0xE9)
-        eq(r.u8(), 0, 'event 0')
-        eq(r.done(), true, 'no u32 in type 4')
+        eq(#sent, 0, 'nothing sent')
     end)
 end
 
 ---------------------------------------------------------------------- 07-6 / 07-10: type 6 and types 1/3
 
 local function otherTypeTests()
-    test('07-6 / 07-10: type 6 shows the text; Buy Now sends 0xE9 3 + u32 offer', function()
+    test('07-6: type 6 shows the text; Ok sends 0xFC type 6, Cancel sends nothing', function()
         local window = PD.onRequestPurchaseData(77, false, 6, { text = 'Confirm this purchase?' })
         assert(window and not window:isDestroyed(), 'no dialog')
-        sent = {}
+        bought = nil
         signalcall(window.onEnter, window)
-        local r = reader(lastSent())
-        eq(r.u8(), 0xE9)
-        eq(r.u8(), 3, 'event 3 (u32)')
-        eq(r.u32(), 77, 'offer')
-        eq(r.done(), true)
-    end)
+        eq(bought[1], 77, 'offer'); eq(bought[3], 6, 'type')
 
-    test('07-6 / 07-10: type 6 Cancel sends 0xE9 0 without u32 (u32 only in type 2)', function()
-        local window = PD.onRequestPurchaseData(78, false, 6, { text = 'Confirm this purchase?' })
-        assert(window and not window:isDestroyed(), 'no dialog')
-        sent = {}
+        window = PD.onRequestPurchaseData(78, false, 6, { text = 'Confirm this purchase?' })
+        sent, bought = {}, nil
         signalcall(window.onEscape, window)
-        local r = reader(lastSent())
-        eq(r.u8(), 0xE9)
-        eq(r.u8(), 0, 'event 0')
-        eq(r.done(), true, 'no u32 in type 6')
+        eq(#sent, 0, 'nothing sent'); eq(bought, nil, 'nothing bought')
     end)
 
-    test('07-6: types 1 and 3 open no dialog (they keep the Configure button)', function()
-        eq(PD.onRequestPurchaseData(65002, false, 1, {}), nil, 'type 1')
-        eq(PD.onRequestPurchaseData(25440, false, 3, {}), nil, 'type 3')
+    test('07-6: type 1 asks the name of the character and type 3 the name and the sex of the hireling', function()
+        local window = PD.onRequestPurchaseData(65002, false, 1, {})
+        eq(window:getId(), 'changeNameWindow', 'type 1')
+        window.newName:setText('Uther')
+        bought = nil
+        signalcall(window.onEnter, window)
+        eq(bought[1], 65002, 'offer'); eq(bought[3], 1, 'type'); eq(bought[4], 'Uther', 'name')
+
+        window = PD.onRequestPurchaseData(25440, false, 3, {})
+        eq(window:getId(), 'customiseHirelingWindow', 'type 3')
+        window.hirelingName:setText('Ana Maria')
+        window.hirelingSex:setCurrentOptionByData(2)
+        signalcall(window.onEnter, window)
+        eq(bought[1], 25440, 'offer'); eq(bought[3], 3, 'type'); eq(bought[4], 'Ana Maria', 'name'); eq(bought[5], 2, 'sex')
+    end)
+
+    test('07-10: 0xE9 reports the offers seen, the order and the time open', function()
+        sent = {}
+        PD.watchOffers({ 11, 12 })
+        eq(#sent, 0, 'only after 2 seconds or a purchase')
+        PD.reportViewedOffers()
+        PD.reportViewedOffers()
+        eq(#sent, 2, 'once per offer')
+        local r = reader(sent[1])
+        eq(r.u8(), 0xE9, 'opcode'); eq(r.u8(), 0, 'viewed'); eq(r.u32(), 11, 'offer'); eq(r.done(), true)
+        PD.sendStoreEvent(PD.Events.SORT_ORDER, 2)
+        r = reader(lastSent())
+        r.u8()
+        eq(r.u8(), 2, 'order'); eq(r.u8(), 2, 'alphabetically'); eq(r.done(), true)
+        PD.onStoreOpened()
+        PD.onStoreClosed()
+        r = reader(lastSent())
+        r.u8()
+        eq(r.u8(), 3, 'time open'); eq(r.u32() < 60, true, 'seconds'); eq(r.done(), true)
     end)
 end
 
@@ -453,7 +468,7 @@ end
 
 ---------------------------------------------------------------------- run
 
-local realGetProtocolGame, realIsOnline, realGetCharacterName
+local realGetProtocolGame, realIsOnline, realGetCharacterName, realBuy
 
 local function setup()
     g_game.setClientVersion(g_game.getFixedClientVersion())
@@ -467,6 +482,8 @@ local function setup()
         return { send = function(_, out) sent[#sent + 1] = out:getBuffer() end }
     end
     g_game.isOnline = function() return true end
+    realBuy = g_game.buyStoreOffer
+    g_game.buyStoreOffer = function(...) bought = { ... } end
     g_game.getCharacterName = function() return 'Fase Tres' end
 
     detailsTests()
@@ -483,6 +500,7 @@ local function finish()
     if realGetProtocolGame then
         g_game.getProtocolGame, g_game.isOnline, g_game.getCharacterName = realGetProtocolGame, realIsOnline,
             realGetCharacterName
+        g_game.buyStoreOffer = realBuy
     end
     g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d skipped=%d', passed, failed, skipped))
     scheduleEvent(function() g_app.exit() end, 300)

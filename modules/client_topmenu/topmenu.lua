@@ -213,8 +213,8 @@ LATENCY_IMAGES = {
 }
 -- client.en.qm latency_low/latency_medium/latency_high/latency_measuring
 LATENCY_NAMES = { low = 'Low lag', medium = 'Medium lag', high = 'High lag', measuring = 'Measuring lag...' }
--- ASSUMED(15.40): the official thresholds are not in the QML; 250 and 500 ms kept from this client
-LATENCY_MEDIUM_MS = 250
+-- limits of client.exe 15.40 (1403d4eb0)
+LATENCY_MEDIUM_MS = 200
 LATENCY_HIGH_MS = 500
 
 function getLatencyState(ping)

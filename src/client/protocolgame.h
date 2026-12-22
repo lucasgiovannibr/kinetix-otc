@@ -56,7 +56,7 @@ public:
     void sendGmTeleport(const Position& pos);
     void sendEquipItemWithTier(uint16_t itemId, uint8_t tierOrFluid);
     void sendEquipItemWithCountOrSubType(uint16_t itemId, uint16_t tierOrFluid);
-    void sendMove(const Position& fromPos, uint16_t thingId, uint8_t stackpos, const Position& toPos, uint16_t count);
+    void sendMove(const Position& fromPos, uint16_t thingId, uint8_t stackpos, const Position& toPos, uint16_t count, bool manualSort);
     void sendInspectNpcTrade(uint16_t itemId, uint16_t count);
     void sendBuyItem(uint16_t itemId, uint8_t subType, uint16_t amount, bool ignoreCapacity, bool buyWithBackpack);
     void sendSellItem(uint16_t itemId, uint8_t subType, uint16_t amount, bool ignoreEquipped);
@@ -97,8 +97,8 @@ public:
     void sendShareExperience(bool active);
     void sendPartyAnalyzerAction(uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items = {}, uint8_t priceType = 0);
     void sendOpenOwnChannel();
-    void sendInviteToOwnChannel(std::string_view name);
-    void sendExcludeFromOwnChannel(std::string_view name);
+    void sendInviteToOwnChannel(std::string_view name, uint16_t channelId);
+    void sendExcludeFromOwnChannel(std::string_view name, uint16_t channelId);
     void sendCancelAttackAndFollow();
     void sendRequestBless();
     void sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, bool autoTrackNewQuests, bool autoUntrackCompletedQuests);
@@ -125,14 +125,14 @@ public:
     void sendSeekInContainer(uint8_t containerId, uint16_t index, uint8_t storeInboxCategory);
     void sendSortContainer(uint8_t containerId, uint8_t criterion, bool containersFirst, bool nested);
     void sendMoveContainerContentToManaged(uint8_t containerId, bool nested);
-    void sendBuyStoreOffer(const uint32_t offerId, const uint8_t action, const std::string_view& name, const uint8_t type, const std::string_view& location);
+    void sendBuyStoreOffer(uint32_t offerId, bool cosmeticTokens, uint8_t type, const std::string_view& name, uint8_t sex);
     void sendRequestTransactionHistory(uint32_t page, uint32_t entriesPerPage);
-    void sendRequestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, const uint8_t sortOrder = 0, const uint8_t serviceType = 0);
-    void sendRequestStoreHome();
-    void sendRequestStorePremiumBoost();
-    void sendRequestUsefulThings(const uint8_t offerId);
-    void sendRequestStoreOfferById(uint32_t offerId, uint8_t sortOrder = 0, uint8_t serviceType = 0);
-    void sendRequestStoreSearch(const std::string_view searchText, uint8_t sortOrder = 0, uint8_t serviceType = 0);
+    void sendRequestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, uint8_t sortOrder, uint8_t source);
+    void sendRequestStoreHome(uint8_t sortOrder, uint8_t source);
+    void requestStoreCategoryLink(uint8_t category, uint8_t sortOrder, uint8_t source);
+    void requestStoreOfferLink(uint8_t offer, uint8_t sortOrder, uint8_t source);
+    void sendRequestStoreOfferById(uint32_t offerId, uint8_t sortOrder, uint8_t source);
+    void sendRequestStoreSearch(const std::string_view searchText, uint8_t sortOrder, uint8_t source);
     void sendOpenStore(uint8_t serviceType, std::string_view category);
     void sendTransferCoins(std::string_view recipient, uint32_t amount);
     void sendOpenTransactionHistory(uint8_t entriesPerPage);
@@ -142,6 +142,7 @@ public:
     void sendMarketCancelOffer(uint32_t timestamp, uint16_t counter);
     void sendMarketAcceptOffer(uint32_t timestamp, uint16_t counter, uint16_t amount);
     void sendPreyAction(uint8_t slot, uint8_t actionType, uint16_t index);
+    void sendRequestResourceBalance(uint8_t resourceType);
     void sendPreyRequest();
     void sendOpenPortableForge();
     void sendForgeRequest(Otc::ForgeAction_t actionType, bool convergence = false, uint16_t firstItemid = 0, uint8_t firstItemTier = 0, uint16_t secondItemId = 0, bool improveChance = false, bool tierLoss = false);
@@ -167,7 +168,7 @@ public:
     void sendOpenDepotSearchParent(const Position& position);
     void sendCharacterTradeConfigurationAction(uint8_t action, uint32_t minimumBid, uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights);
     void sendStashStow(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action);
-    void sendHighscoreInfo(uint8_t action, uint8_t category, uint32_t vocation, std::string_view world, uint8_t worldType, uint8_t battlEye, uint16_t page, uint8_t totalPages);
+    void sendHighscoreInfo(uint8_t action, uint8_t category, uint32_t vocation, std::string_view world, const std::vector<uint8_t>& worldTypes, int8_t battlEye, uint16_t page, uint8_t linesPerPage);
     void sendTaskBoardAction(const uint8_t option, const uint16_t value = 0, const uint16_t extraValue = 0);
     void sendImbuementDurations(bool isOpen = false);
     void sendStartOfflineTraining(const uint8_t skillType);

@@ -1,4 +1,4 @@
-// "Enter New Character Name" (also names a hireling: displayChangeName in game_store.lua)
+// "Enter New Character Name" (also names a hireling: openHirelingNameChange in purchasedata.lua)
 TibiaMainDialog
   id: changeNameWindow
   !text: tr('Enter New Character Name')

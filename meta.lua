@@ -783,6 +783,10 @@ function g_game.requestTextForReport(thing) end
 ---@param count integer
 function g_game.move(thing, toPos, count) end
 
+---"Use Manual Sort Mode" of the containers: an object moved into one keeps the slot it was dropped on.
+---@param enabled boolean
+function g_game.setManualSortMode(enabled) end
+
 ---@param thing Thing
 ---@param count integer
 function g_game.moveToParentContainer(thing, count) end
@@ -947,7 +951,7 @@ function g_game.changeHirelingOutfit(outfit, hirelingId) end
 ---@param creatureVisible boolean false = creature hidden
 function g_game.setCreaturePodium(raceId, pos, itemId, stackpos, direction, podiumVisible, creatureVisible) end
 
----0x2E SETCLIENTOPTIONS (15.40): u8 option id, bool value. Option 0 is "Allow All to Inspect Me" (ASSUMED(15.40)).
+---0x2E SETCLIENTOPTIONS (15.40): u8 option id, bool value. Option 0 is "Always turn towards the direction of movement".
 ---@param optionId integer
 ---@param value boolean
 function g_game.sendClientOption(optionId, value) end
@@ -1223,17 +1227,21 @@ function g_game.sortContainer(container, criterion, containersFirst, nested) end
 function g_game.moveContainerContentToManaged(container, nested) end
 
 ---@param offerId integer
----@param productType integer
----@param name? string
-function g_game.buyStoreOffer(offerId, productType, name) end
+---@param cosmeticTokens boolean pay with Cosmetic Tokens
+---@param type integer 0 plain, 1 character name, 2 world, 3 hireling, 4 main character, 6 confirmed
+---@param name? string name or choice of the types 1 to 4
+---@param sex? integer type 3 only
+function g_game.buyStoreOffer(offerId, cosmeticTokens, type, name, sex) end
 
 ---@param page integer
 ---@param entriesPerPage integer
 function g_game.requestTransactionHistory(page, entriesPerPage) end
 
 ---@param categoryName string
----@param serviceType? integer 0
-function g_game.requestStoreOffers(categoryName, serviceType) end
+---@param subCategory string group of "Show All", "" for all
+---@param sortOrder integer 0 no change, 1 popularity, 2 name, 3 newest
+---@param source integer StoreSource
+function g_game.requestStoreOffers(categoryName, subCategory, sortOrder, source) end
 
 ---@param serviceType? integer 0
 ---@param category? string
@@ -1350,11 +1358,11 @@ function g_game.stashStowItem(position, itemId, count, stackpos, action) end
 ---@param category integer
 ---@param vocation number
 ---@param world string
----@param worldType number
----@param battlEye number
+---@param worldTypes integer[] ids of the world types
+---@param battlEye integer -1 any
 ---@param page number
----@param totalPages number
-function g_game.requestHighscore(action, category, vocation, world, worldType, battlEye, page, totalPages) end
+---@param linesPerPage number
+function g_game.requestHighscore(action, category, vocation, world, worldTypes, battlEye, page, linesPerPage) end
 
 ---@param isOpen? boolean false
 function g_game.imbuementDurations(isOpen) end
@@ -1426,20 +1434,27 @@ function g_game.getRecivedPacketsSize() end
 
 ---@param searchText string
 ---@param sortOrder integer
----@param serviceType integer
-function g_game.sendRequestStoreSearch(searchText, sortOrder, serviceType) end
+---@param source integer StoreSource
+function g_game.sendRequestStoreSearch(searchText, sortOrder, source) end
 
 ---@param offerId integer
 ---@param sortOrder integer
----@param serviceType integer
-function g_game.sendRequestStoreOfferById(offerId, sortOrder, serviceType) end
+---@param source integer StoreSource
+function g_game.sendRequestStoreOfferById(offerId, sortOrder, source) end
 
-function g_game.sendRequestStorePremiumBoost() end
+---@param category integer StoreCategoryLink
+---@param sortOrder integer
+---@param source integer StoreSource
+function g_game.requestStoreCategoryLink(category, sortOrder, source) end
 
----@param serviceType integer
-function g_game.sendRequestUsefulThings(serviceType) end
+---@param offer integer StoreOfferLink
+---@param sortOrder integer
+---@param source integer StoreSource
+function g_game.requestStoreOfferLink(offer, sortOrder, source) end
 
-function g_game.sendRequestStoreHome() end
+---@param sortOrder integer
+---@param source integer StoreSource
+function g_game.sendRequestStoreHome(sortOrder, source) end
 
 ---@param actionType integer
 ---@param value? integer 0
@@ -1702,6 +1717,12 @@ function ProtocolGame:setTestCapture(capture) end
 ---@return string
 function ProtocolGame:takeTestSent() end
 
+---g_game.preyRequest is the one to use; this one is for tests (setTestCapture).
+function ProtocolGame:sendPreyRequest() end
+
+---g_game.openPortableForgeRequest is the one to use; this one is for tests (setTestCapture).
+function ProtocolGame:sendOpenPortableForge() end
+
 ---g_game.changeOutfit is the one to use; this one is for tests (setTestCapture).
 ---@param outfit Outfit
 ---@param randomMount boolean
@@ -1755,7 +1776,7 @@ function ProtocolGame:sendInspectCharacter(creatureId, tab) end
 function ProtocolGame:sendBuyCharmRune(action, charmId, raceId) end
 
 ---0xB1 C->S; g_game.requestHighscore is the one to use, this one is for tests (setTestCapture).
-function ProtocolGame:sendHighscoreInfo(action, category, vocation, world, worldType, battlEye, page, totalPages) end
+function ProtocolGame:sendHighscoreInfo(action, category, vocation, world, worldTypes, battlEye, page, linesPerPage) end
 
 ---0xEE GREET; use g_game.npcGreet in game code.
 ---@param creatureId integer
@@ -1810,7 +1831,8 @@ function ProtocolGame:sendSeekInContainer(containerId, index, category) end
 ---@param stackpos integer
 ---@param toPos Position
 ---@param count integer
-function ProtocolGame:sendMove(fromPos, thingId, stackpos, toPos, count) end
+---@param manualSort boolean
+function ProtocolGame:sendMove(fromPos, thingId, stackpos, toPos, count, manualSort) end
 
 --- 0xA0 SETTACTICS: chase mode, secure mode, pvp mode (15.40 has no fight mode)
 ---@param chaseMode integer
@@ -1873,10 +1895,10 @@ function Container:getStoreInboxCategory() end
 function Container:getStoreInboxCategories() end
 
 ---@return boolean
-function Container:isMovable() end
+function Container:canSort() end
 
 ---@return boolean
-function Container:isHeldByPlayer() end
+function Container:canMoveToObtain() end
 
 ---@return integer
 function Container:getSize() end

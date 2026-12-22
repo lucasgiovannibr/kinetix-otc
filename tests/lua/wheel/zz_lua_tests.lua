@@ -286,6 +286,24 @@ local function run()
         eq(color(entry.fragment), LOW_BALANCE, 'fragments without balance')
     end)
 
+    test('Gem Atelier: Reshape asks with action 5 and Replace confirms with action 2', function()
+        local sent = {}
+        local original = g_game.gemAction
+        g_game.gemAction = function(...) sent[#sent + 1] = table.concat({ ... }, ',') end
+        local ok, err = pcall(function()
+            local entry = wheel.gemAtelierWindow:getChildById('modify'):getChildById('modList'):getFirstChild()
+            entry:getChildById('reshape').onClick()
+            eq(sent[1]:sub(1, 2), '5,', 'attemptReshapeGem')
+            wheel.GemAtelier.onReshapeOffer(0, { 1, 2, 3 })
+            eq(wheel.GemAtelier.isReshapeOpen(), true, 'dialog')
+            rootWidget:recursiveGetChildById('replace').onClick()
+            eq(sent[2], '2,' .. sent[1]:sub(3), 'same gem and slot')
+            eq(wheel.GemAtelier.isReshapeOpen(), false, 'closed')
+        end)
+        g_game.gemAction = original
+        assert(ok, err)
+    end)
+
     test('Fragment Workshop: only the current grade is lit', function()
         wheel.Workshop.createFragments()
         wheel.loadMenu('fragmentMenu')

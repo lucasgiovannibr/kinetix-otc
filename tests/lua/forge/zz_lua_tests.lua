@@ -76,14 +76,11 @@ local function open(locale)
         convergenceFusionPrices = { { tier = 0, price = 55000000 } },
         convergenceTransferPrices = { { tier = 0, price = 65000000 } },
         fusionGrades = { { tier = 1, exaltedCores = 1 }, { tier = 2, exaltedCores = 2 } },
-        normalDustFusion = 100, convergenceDustFusion = 130, normalDustTransfer = 100, convergenceDustTransfer = 160,
-        fusionChanceBase = 50, fusionChanceImproved = 15, fusionReduceTierLoss = 50, hasConvergence = true,
-        dustPercent = 20, dustToSliver = 3, sliverToCore = 50, dustPercentUpgrade = 75, maxDustLevel = 100,
-        maxDustCap = 325
+        hasConvergence = true, dustLimitLevel = 0
     })
     modules.game_forge.onOpenForge({
         fusionItems = { { id = bigItemId(), tier = 1, count = 2 }, { id = 3381, tier = 0, count = 3 } },
-        convergenceFusion = {}, transfers = {}, convergenceTransfers = {}, dustLevel = 100
+        convergenceFusion = {}, transfers = {}, convergenceTransfers = {}, dustLimitLevel = 0
     })
 end
 
@@ -722,10 +719,33 @@ local steps = {
         test('using the Exaltation Forge leaves the read-only state', function()
             local F = forge()
             F:__onGameStart()
-            F.callbacks.onOpenForge(F.rawOpenForgeData)
+            local data = F.rawOpenForgeData
+            F.readOnly = true
+            F.callbacks.onOpenForge(data)
+            local whileOpen = F.readOnly
+            F:hide()
+            F.callbacks.onOpenForge(data)
             local readOnly = F.readOnly
             F.readOnly = false
+            eq(whileOpen, true, 'a window already open keeps its state')
             eq(readOnly, false)
+        end)
+        test('0xED: the balances asked by the button of the Forge and by the Prey dialog', function()
+            local protocol = ProtocolGame.create()
+            protocol:setTestCapture(true)
+            protocol:sendOpenPortableForge()
+            eq(protocol:takeTestSent(), '\237\0\237\1\237\70\237\71\237\72', 'forge')
+            protocol:sendPreyRequest()
+            eq(protocol:takeTestSent(), '\237\0\237\1\237\10\237\50', 'prey')
+        end)
+        test('dust limit: levels, costs and the end', function()
+            local conversion = forge().conversion
+            for level, expected in pairs({ [0] = { 100, 25 }, [1] = { 120, 26 }, [225] = { 4600, 250 } }) do
+                modules.game_forge.setDustLimitLevel(level)
+                eq(conversion.dustMax, expected[1], 'limit'); eq(conversion.dustMaxIncreaseCost, expected[2], 'cost')
+            end
+            conversion.handleButtons()
+            eq(conversion.dustMaxFrom, nil, 'maximum reached')
         end)
         open('en')
     end,

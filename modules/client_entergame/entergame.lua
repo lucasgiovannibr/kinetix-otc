@@ -240,7 +240,7 @@ function EnterGame.init()
 
     local host = g_settings.get('host')
     local port = g_settings.get('port')
-    local stayLogged = g_settings.getBoolean('staylogged')
+    local stayLogged = g_settings.getBoolean('staylogged', true)
     local autologin = g_settings.getBoolean('autologin')
     local httpLogin = g_settings.getBoolean('httpLogin')
     -- single-version client: no selector, the version is fixed in gamelib/game.lua

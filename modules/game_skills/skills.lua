@@ -1135,21 +1135,25 @@ local function formatTime(minutes)
     return hours .. ':' .. mins
 end
 
--- client.en.qm stamina_left_tooltip / stamina_left_premium_tooltip / stamina_left_malus_tooltip; the %1 is
--- time_hours_and_minutes ("%1 hours and %2 minutes"). ASSUMED(15.40): the premium text is shown above 40 h to every
--- account (it says "Premium only") and the malus one from 14 h down, as the bar colours below
+-- client.exe 15.40 (1405b8e70): nothing left, up to 14 h, up to 39 h and above it, the same for every account; the %1 is
+-- time_hours_and_minutes ("%1 hours and %2 minutes") of client.en.qm
+local STAMINA_MALUS_MINUTES = 14 * 60
+local STAMINA_NORMAL_MINUTES = 39 * 60
 local STAMINA_TEXTS = {
     time = "%d hours and %d minutes",
     left = "You have %s left",
     premium = "You have %s left and receive 50%% more experience (Premium only)",
     malus = "You have %s left and receive 50%% less experience and no loot",
+    none = "You have no stamina left and receive no more experience and no loot",
 }
 
 function getStaminaTooltip(hours, minutes, stamina)
     local time = tr(STAMINA_TEXTS.time, hours, minutes)
-    if stamina > 2400 then
+    if stamina <= 0 then
+        return tr(STAMINA_TEXTS.none)
+    elseif stamina > STAMINA_NORMAL_MINUTES then
         return tr(STAMINA_TEXTS.premium, time)
-    elseif stamina <= 840 then
+    elseif stamina <= STAMINA_MALUS_MINUTES then
         return tr(STAMINA_TEXTS.malus, time)
     end
     return tr(STAMINA_TEXTS.left, time)
@@ -1165,14 +1169,11 @@ function onStaminaChange(localPlayer, stamina)
     setSkillValue('stamina', formatTime(stamina))
     
     local tooltip = getStaminaTooltip(hours, minutes, stamina)
-    local color = 'orange'
-    
-    if stamina > 2400 then
-        color = localPlayer:isPremium() and '#00ff00' or '#89F013'
-    elseif stamina <= 840 and stamina > 0 then
-        color = '#c00000'
-    elseif stamina == 0 then
-        color = 'black'
+    local color = '#C06060'
+    if stamina <= 0 then
+        color = '#FF0000'
+    elseif stamina > STAMINA_NORMAL_MINUTES then
+        color = '#00FF00'
     end
     
     setSkillPercent('stamina', percent, tooltip, color)

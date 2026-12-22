@@ -109,7 +109,7 @@ end
 
 local function run(finish)
     local savedTrusted = g_settings.getNode('trustedDevices')
-    local savedSilenced = g_settings.getString('charactertradeDuePaymentsSilenced')
+    local savedSilenced = g_settings.getNumber('charactertradeDuePaymentsSilencedUntil', 0)
     prepareWindow()
 
     -- 01-5 ---------------------------------------------------------------------------------------------------------
@@ -342,7 +342,7 @@ local function run(finish)
         eq(#entries, 1, 'entries')
         eq(entries[1].characterName, 'Sold Knight', 'name')
         eq(entries[1].dueAmountString, '12,500', 'amount')
-        eq(entries[1].dueDateString, os.date('%b %d %Y, %H:%M', 1800000000), 'date')
+        eq(entries[1].dueDateString, os.date('%Y-%m-%d, %H:%M', 1800000000), 'date')
         eq(LoginDialogs.formatAmount(1234567), '1,234,567', 'thousands')
         eq(LoginDialogs.formatAmount(999), '999', 'small')
         eq(#LoginDialogs.parseDuePayments(nil), 0, 'nil')
@@ -350,7 +350,7 @@ local function run(finish)
 
     test('07-15 the dialog opens, and "Remind Me Later" checked silences the same payments', function()
         withoutNewBoxes(function()
-            g_settings.remove('charactertradeDuePaymentsSilenced')
+            g_settings.remove('charactertradeDuePaymentsSilencedUntil')
             local list = { { name = 'Sold Knight', dueamount = 2500, duetimestamp = 1800000000 } }
             LoginDialogs.showAfterLogin(session({ charactertradepayments = list }))
             local d = LoginDialogs.getDuePaymentDialog()
@@ -362,14 +362,16 @@ local function run(finish)
             d:recursiveGetChildById('doNotRemindAgainBox'):setChecked(true)
             LoginDialogs.closeDuePayments()
             eq(LoginDialogs.shouldShowDuePayments(LoginDialogs.parseDuePayments(list)), false, 'silenced')
-            list[2] = { name = 'Other', dueamount = 1, duetimestamp = 1800000001 }
-            eq(LoginDialogs.shouldShowDuePayments(LoginDialogs.parseDuePayments(list)), true, 'new auction shows again')
+            local until_ = g_settings.getNumber('charactertradeDuePaymentsSilencedUntil', 0)
+            assert(math.abs(until_ - os.time() - 86400) <= 2, 'one day')
+            g_settings.set('charactertradeDuePaymentsSilencedUntil', os.time() - 1)
+            eq(LoginDialogs.shouldShowDuePayments(LoginDialogs.parseDuePayments(list)), true, 'shows again after it')
         end)
     end)
 
     test('10-9 returnernotification opens Welcome back! before the due payments', function()
         withoutNewBoxes(function()
-            g_settings.remove('charactertradeDuePaymentsSilenced')
+            g_settings.remove('charactertradeDuePaymentsSilencedUntil')
             LoginDialogs.showAfterLogin(session({ returnernotification = true,
                 charactertradepayments = { { name = 'Sold Knight', dueamount = 1, duetimestamp = 1 } } }))
             local r = LoginDialogs.getReturnerDialog()
@@ -379,6 +381,45 @@ local function run(finish)
             LoginDialogs.closeReturner()
             assert(LoginDialogs.getDuePaymentDialog(), 'due payments after Continue')
             LoginDialogs.closeDuePayments()
+        end)
+    end)
+
+    test('survey: "Ask later" only once, No closes it for good, Yes opens the page, a new id asks again', function()
+        withoutNewBoxes(function()
+            local savedId = g_settings.getNumber('surveyInvitationId', 0)
+            local savedState = g_settings.getNumber('surveyInvitationState', 0)
+            local realOpen, opened = g_platform.openUrl, nil
+            g_platform.openUrl = function(url) opened = url end
+            local ok, err = pcall(function()
+                g_settings.set('surveyInvitationId', 0)
+                local answer = session({ survey = { id = 71, invitationtext = 'We would like to know your opinion.',
+                    invitationtoken = 'abc', endtimestamp = 1800000000 } })
+                LoginDialogs.showAfterLogin(answer)
+                local d = LoginDialogs.getSurveyDialog()
+                assert(d, 'survey not open')
+                eq(d:getText(), tr('Survey Invitation'), 'caption')
+                eq(d:recursiveGetChildById('invitationText'):getText(), 'We would like to know your opinion.', 'text')
+                assert(d:recursiveGetChildById('untilText'):getText():find('January 15, 2027', 1, true), 'date')
+                eq(d:recursiveGetChildById('askLaterButton'):isVisible(), true, 'first time')
+                LoginDialogs.closeSurvey('later')
+                LoginDialogs.showAfterLogin(answer)
+                d = LoginDialogs.getSurveyDialog()
+                assert(d, 'asks again')
+                eq(d:recursiveGetChildById('askLaterButton'):isVisible(), false, 'second time')
+                LoginDialogs.closeSurvey('no')
+                eq(opened, nil, 'No opens nothing')
+                LoginDialogs.showAfterLogin(answer)
+                eq(LoginDialogs.getSurveyDialog(), nil, 'refused')
+                answer.survey.id = 72
+                LoginDialogs.showAfterLogin(answer)
+                assert(LoginDialogs.getSurveyDialog(), 'a new survey')
+                LoginDialogs.closeSurvey('yes')
+                assert(opened:find('72/lang-en?token=abc', 1, true), 'address')
+            end)
+            g_platform.openUrl = realOpen
+            g_settings.set('surveyInvitationId', savedId)
+            g_settings.set('surveyInvitationState', savedState)
+            assert(ok, err)
         end)
     end)
 
@@ -483,10 +524,10 @@ local function run(finish)
     end)
 
     g_settings.setNode('trustedDevices', savedTrusted or {})
-    if savedSilenced ~= '' then
-        g_settings.set('charactertradeDuePaymentsSilenced', savedSilenced)
+    if savedSilenced ~= 0 then
+        g_settings.set('charactertradeDuePaymentsSilencedUntil', savedSilenced)
     else
-        g_settings.remove('charactertradeDuePaymentsSilenced')
+        g_settings.remove('charactertradeDuePaymentsSilencedUntil')
     end
     EnterGame.clearSecondFactor()
     G.loginHttp = nil

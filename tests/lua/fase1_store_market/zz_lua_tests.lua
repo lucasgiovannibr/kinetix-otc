@@ -338,7 +338,7 @@ local function runStore(player)
         g_game[name] = function(...) calls[#calls + 1] = { name, ... } end
     end
     for _, name in ipairs({ 'sendRequestStoreOfferById', 'sendRequestStoreHome', 'requestStoreOffers',
-                            'sendRequestStoreSearch', 'buyStoreOffer' }) do
+                            'sendRequestStoreSearch', 'buyStoreOffer', 'requestStoreCategoryLink' }) do
         fake(name)
     end
     real.isOnline = g_game.isOnline
@@ -388,22 +388,26 @@ local function runStore(player)
         eq(#bundleRows(), 0)
     end)
 
-    test('07-5: only a banner of kind 4 opens an offer', function()
+    test('07-5: a banner opens the page it names', function()
         local banner = ui.HomePanel.bannerFrame.HomeImagen
         store.onParseStoreCreateHome({ offers = {}, banners = { { image = 'a.png', bannerType = 1, value = 3 } },
             bannerDelay = 0 })
         local before = #calls
         banner:onClick()
-        eq(#calls, before, 'kind 1 does nothing')
+        eq(calls[#calls][1], 'requestStoreCategoryLink', 'kind 1: category link')
+        eq(calls[#calls][2], 3)
+        before = #calls
         store.onParseStoreCreateHome({ offers = {}, banners = { { image = 'b.png', bannerType = 2, text1 = 'x',
             text2 = 'y' } }, bannerDelay = 0 })
         banner:onClick()
-        eq(#calls, before, 'kind 2 does nothing')
-        -- a kind other than 4 that carries an offer id does not open it either (the check is the kind, not the id)
+        eq(calls[#calls][1], 'requestStoreOffers', 'kind 2: category')
+        eq(calls[#calls][2], 'x')
+        before = #calls
+        -- the kind chooses the page, not the offer id
         store.onParseStoreCreateHome({ offers = {}, banners = { { image = 'd.png', bannerType = 2, text1 = 'x',
             text2 = 'y', offerId = 55 } }, bannerDelay = 0 })
         banner:onClick()
-        eq(#calls, before, 'kind 2 with an offer id does nothing')
+        eq(calls[#calls][1], 'requestStoreOffers', 'kind 2 with an offer id')
         store.onParseStoreCreateHome({ offers = {}, banners = { { image = 'c.png', bannerType = 4, offerId = 55 } },
             bannerDelay = 0 })
         banner:onClick()

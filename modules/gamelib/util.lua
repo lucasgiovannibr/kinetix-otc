@@ -204,3 +204,12 @@ function pdumpItemId(itemId)
     g_logger.info(" ")
 
 end
+
+-- Limit of the dust of the character: the end of the 0x86 and of the 0x87 is a level from 0 to 225, 20 dust each,
+-- starting at 100 (client.exe 1405bc060).
+FORGE_DUST_LIMIT_STEP = 20
+FORGE_DUST_MAX_LEVEL = 225
+
+function getForgeDustLimit(level)
+    return (math.min(tonumber(level) or 0, FORGE_DUST_MAX_LEVEL) + 5) * FORGE_DUST_LIMIT_STEP
+end

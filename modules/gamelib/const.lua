@@ -335,13 +335,13 @@ CIPSOFT_RSA = '1321277432058722840622950990822933849527763264961655079678763618'
 -- set to the latest Tibia.pic signature to make otclient compatible with official tibia
 PIC_SIGNATURE = 0x56C5DDE7
 
--- first u16 of the 0x0A (src/client/const.h OperatingSystem_t). ASSUMED(15.40): 4 Linux, 5 Windows, 6 Mac.
+-- first u16 of the 0x0A (src/client/const.h OperatingSystem_t). CLIENT_TYPE_QT_CLIENT_* of client.exe.
 -- The client no longer sends the OTClient values (10/11/12): it tells the server after the login (0x32 "OTCR").
 OsTypes = {
     None = 0,
-    Linux = 4,
     Windows = 5,
-    Mac = 6
+    Mac = 6,
+    Linux = 7
 }
 
 PathFindResults = {
@@ -504,24 +504,41 @@ CyclopediaCharacterInfoTypes = {
     Miscstats = 15
 }
 
-StoreConst = {
-	PREY_THIRDSLOT_REAL = 0,
-	PREY_WILDCARD = 1,
-	INSTANT_REWARD = 2,
-	BLESSING_TWIST = 3,
-	BLESSING_SOLITUDE = 4,
-	BLESSING_PHOENIX = 5,
-	BLESSING_SUNS = 6,
-	BLESSING_SPIRITUAL = 7,
-	BLESSING_EMBRACE = 8,
-	BLESSING_BLOOD = 9,
-	BLESSING_HEART = 10,
-	BLESSING_ALL_PVE = 11,
-	BLESSING_ALL_PVP = 12,
-	CHARM_EXPANSION = 13,
-	WEEKLY_TASK_EXPANSION = 14,
-	PREY_THIRDSLOT_REDIRECT = 15,
-	PREY_WILDCARD_BUNDLE = 16,
+-- names of the protobuf enums of client.exe. 0xFB and 0xA8 name a page of the Store by a fixed category (type 1), a fixed
+-- offer (type 3) and the place it was opened from (last byte)
+StoreCategoryLink = {
+    PremiumTime = 0,
+    XpBoost = 1,
+    Blessings = 2,
+    Potions = 3,
+    Runes = 4,
+    Outfits = 5,
+    Mounts = 6,
+    ExtraServices = 7
+}
+
+StoreOfferLink = {
+    PermanentPreySlot = 0,
+    PreyWildcard = 1,
+    InstantRewardAccess = 2,
+    CharmExpansion = 3,
+    WisdomOfSolitude = 4,
+    SparkOfPhoenix = 5,
+    FireOfSuns = 6,
+    SpiritualShielding = 7,
+    EmbraceOfTibia = 8,
+    HeartOfMountain = 9,
+    BloodOfMountain = 10,
+    DeathRedemption = 11,
+    TwistOfFate = 12,
+    PermanentHuntingTaskSlot = 13
+}
+
+StoreSource = {
+    OtherWindow = 0,
+    Store = 1,
+    FeaturedOffer = 2,
+    StoreButton = 3
 }
 
 ExperienceRate = {
@@ -560,9 +577,11 @@ FlipDirection = {
 InspectPlayerAction = {
     Invite = 1,
     Ask = 2,
-    Revoke = 3,
+    Allow = 3,
     Inspect = 4,
-    Allow = 5
+    Revoke = 5,
+    AllowAll = 6,  -- these two carry no creature
+    RevokeAll = 7
 }
 
 -- flags of Creature:getInspectionState()

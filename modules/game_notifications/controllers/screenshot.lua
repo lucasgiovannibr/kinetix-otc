@@ -10,7 +10,7 @@
 
 -- LuaFormatter off
 -- key: sufixo da chave do clientoptions.json oficial (screenshots<key>Enabled); file: nome do evento no arquivo e na
--- mensagem (strings do client.exe); default: valor do clientoptions.json oficial. A ordem e a do QML (2 colunas, 8 + 9).
+-- mensagem (strings do client.exe); default: valor de fabrica do client.exe (1400f9420). A ordem e a do QML (2 colunas, 8 + 9).
 local AutoScreenshotEvents = {
     { key = "LevelUp",          file = "LevelUp",                label = "Level Up",                 default = true },
     { key = "SkillUp",          file = "SkillUp",                label = "Skill Up",                 default = true },
@@ -67,8 +67,9 @@ local LegacyKeys = {
 local KEY_AUTO = "screenshotsAutoScreenshotsEnabled"
 local KEY_ONLY_GAME_WINDOW = "screenshotsOnlyGameWindow"
 local KEY_USE_BACKLOG = "screenshotsUseBacklog"
-local DEFAULT_ONLY_GAME_WINDOW = true -- clientoptions.json oficial: screnshotsOnlyGameWindow = true
-local DEFAULT_AUTO = false
+-- valores de fabrica do client.exe (1400f9420)
+local DEFAULT_ONLY_GAME_WINDOW = true
+local DEFAULT_AUTO = true
 local DEFAULT_USE_BACKLOG = false
 
 local SCREENSHOT_DIR = "screenshots" -- pasta do oficial ("screenshots" no client.exe)
@@ -77,7 +78,7 @@ local SOUND_SCREENSHOT = 2773 -- ACTION_SCREENSHOT; o oficial toca ao gravar (FU
 -- ASSUMED(15.40): "threshold of deep red health" = a faixa vermelho-escuro da barra de vida (8% ou menos),
 -- a mesma de Creature::setHealthPercent
 local LOW_HEALTH_PERCENT = 8
--- ASSUMED(15.40): no 0x75 tipo 6 o passo 4 do Bestiario e a entrada completa; 1 a 3 sao desbloqueios parciais
+-- 0x75 tipo 6: MONSTER_UNLOCK_DETAIL_GRADE3 (4) e a entrada completa; 1 a 3 sao desbloqueios parciais
 local BESTIARY_COMPLETED_STEP = 4
 
 local optionPanel = nil

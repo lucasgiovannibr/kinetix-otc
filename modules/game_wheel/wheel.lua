@@ -241,9 +241,9 @@ end
 
 -- store button of the footer, as in the official window
 function openStore()
-  if modules.game_store and modules.game_store.toggle then
+  if modules.game_store and modules.game_store.openCategoryLink then
     hide()
-    modules.game_store.show()
+    modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
   end
 end
 

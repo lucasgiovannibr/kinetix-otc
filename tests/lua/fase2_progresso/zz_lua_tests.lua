@@ -173,6 +173,26 @@ local function testWheel()
             eq(window:getChildById('apply'):getTooltip(), tr("You haven't made any changes in the Wheel of Destiny."))
         end)
 
+        test('Reset takes all the points away and Close becomes Cancel; without points it is a preview', function()
+            local reset, close = window:getChildById('reset'), window:getChildById('close')
+            eq(reset:isEnabled(), true, 'enabled without changes')
+            eq(close:getText(), tr('Close'), 'nothing to lose')
+            wheel.resetWheelPage()
+            for i = 1, 36 do
+                eq(W.pointInvested[i], 0, 'slice ' .. i)
+            end
+            eq(window:getChildById('apply'):isEnabled(), true, 'a change to apply')
+            eq(close:getText(), tr('Cancel'), 'changes')
+            wheel.revertWheelChanges()
+            eq(W.pointInvested[9], 75, 'the server state is back')
+            W.onDestinyWheel(1, 1, 2, 1, 350, 0, points(invested), {}, {}, {}, {}, {}, 0)
+            eq(reset:isEnabled(), false, 'no reduction here')
+            W.onDestinyWheel(1, 1, 1, 1, 0, 0, points({}), {}, {}, {}, {}, {}, 0)
+            eq(window:getText(), 'Wheel of Destiny - Preview', 'preview')
+            eq(reset:isExplicitlyVisible(), false, 'no buttons in the preview')
+            W.onDestinyWheel(1, 1, 1, 1, 350, 0, points(invested), {}, {}, {}, {}, {}, 0)
+        end)
+
         test('09-9 promotion points tooltip with scrolls, Path of Insight and Hunting Task Shop', function()
             local realName = W.getBonusItemName
             W.getBonusItemName = function(id) return 'scroll ' .. id end
@@ -316,10 +336,10 @@ local function testHighscores()
         eq(ui:recursiveGetChildById('headerLoyalty'):isExplicitlyVisible(), false, 'no title header')
     end)
 
-    test('08-22 score column title by category', function()
-        eq(highscore.getScoreTitle(0), tr('Points'))
-        eq(highscore.getScoreTitle(3), tr('Skill Level'))
-        eq(highscore.getScoreTitle(15), tr('Score'))
+    test('08-22 score column title by value type', function()
+        eq(highscore.getScoreTitle(0), tr('Skill Level'))
+        eq(highscore.getScoreTitle(1), tr('Points'))
+        eq(highscore.getScoreTitle(2), tr('Score'))
     end)
 
     test('08-22 the five world types are always shown; the list of the packet marks them', function()

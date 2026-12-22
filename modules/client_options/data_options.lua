@@ -135,21 +135,26 @@ local function updateKeyboardDelayWarning(options, panels)
         '/images/icons/show-gui-help-orange')
 end
 
--- "Allow All to Inspect Me" (OptionsPageGameplay.qml allowAllToInspectPlayer) goes to the server in 0x2E
--- SETCLIENTOPTIONS: u8 option id, bool value (15.40 client.exe, FUN_140688e60).
--- ASSUMED(15.40): id 0 is this option and the official client sends it again on every login (onGameStart).
-local CLIENT_OPTION_ALLOW_INSPECT = 0
-
+-- "Allow All to Inspect Me" (OptionsPageGameplay.qml allowAllToInspectPlayer) goes to the server in 0xCE
+-- INSPECTPLAYER, action 6 (on) or 7 (off), when it changes and at each login (client.exe 14045a230 and 1406f01c0)
 local function sendAllowAllToInspect(value)
-    if not g_game.isOnline() or type(g_game.sendClientOption) ~= 'function' then
-        return false
+    if g_game.isOnline() then
+        g_game.inspectCharacter(0, value and InspectPlayerAction.AllowAll or InspectPlayerAction.RevokeAll)
     end
-    g_game.sendClientOption(CLIENT_OPTION_ALLOW_INSPECT, value and true or false)
-    return true
 end
 
+-- "Always turn towards the direction of movement" is the option 0 of 0x2E SETCLIENTOPTIONS (ClientOptionSetMovement),
+-- sent when it changes and at each login (client.exe 14045a3b0): the server turns the character when a step is refused
+local CLIENT_OPTION_MOVEMENT = 0
+
+local function sendAlwaysTurn(value)
+    if g_game.isOnline() then
+        g_game.sendClientOption(CLIENT_OPTION_MOVEMENT, value and true or false)
+    end
+end
+
+-- the default of each option is the factory value of client.exe (table filled by 1400f9420)
 return {
-    -- ASSUMED(15.40): off by default; the official default was not read from the client
     allowAllToInspectPlayer           = {
         value = false,
         action = function(value, options, controller, panels, extraWidgets)
@@ -157,7 +162,7 @@ return {
         end
     },
     vsync                             = {
-        value = true,
+        value = false,
         action = function(value, options, controller, panels, extraWidgets)
             g_window.setVerticalSync(value)
         end
@@ -315,8 +320,8 @@ return {
     },
     returnDisablesChat                = false,
     -- Quick Loot Nearby Corpses (OptionsPageGameplay.qml quickLootAllCorpsesInArea): the quick loot on a corpse of
-    -- the map sends 0x8F variant 1 when on and 0 when off (game_interface); ASSUMED(15.40): off by default
-    quickLootAllCorpsesInArea         = false,
+    -- the map sends 0x8F variant 1 when on and 0 when off (game_interface)
+    quickLootAllCorpsesInArea         = true,
     smartWalk                         = false,
     autoChaseOverride                 = true,
     -- the Store asks before buying; "Do not show this dialog again!" turns it off
@@ -341,7 +346,7 @@ return {
         end
     },
     keyboardDelay                     = {
-        value = 200,
+        value = 250,
         action = function(value, options, controller, panels, extraWidgets)
             updateKeyboardDelayWarning(options, panels)
             if modules.game_walk then
@@ -391,13 +396,18 @@ return {
     openNewPrivateMessagesInNewTab    = false,
     showTimestampsSeconds             = { value = false, action = refreshConsoleLines },
     showLinkCopyWarning               = true,
-    alwaysTurnTowardsMoveDirection    = false,
+    alwaysTurnTowardsMoveDirection    = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            sendAlwaysTurn(value)
+        end
+    },
     askBeforeStowContainerContent     = true,
     askBeforeSortContainerRecursive   = true,
     askBeforeMoveContainerContentToManagedContainersRecursive = true,
     -- the same setting as the "Stay logged in" box of the login window
     stayLoggedInByDefault             = {
-        value = g_settings.getBoolean('staylogged'),
+        value = g_settings.getBoolean('staylogged', true),
         action = function(value, options, controller, panels, extraWidgets)
             g_settings.set('staylogged', value)
             if EnterGame and EnterGame.setStayLogged then
@@ -446,7 +456,7 @@ return {
     -- OptionsPageGraphics.qml l.204-216: "Frame Rate Limit:" from 10 to 200, disabled while "No Frame Rate Limit" is
     -- checked; only the box turns the limit off
     noFrameLimit                      = {
-        value = true,
+        value = false,
         action = function(value, options, controller, panels, extraWidgets)
             panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate'):setEnabled(not value)
             local rate = options.backgroundFrameRate
@@ -455,7 +465,7 @@ return {
         end
     },
     backgroundFrameRate               = {
-        value = 200,
+        value = 60,
         action = function(value, options, controller, panels, extraWidgets)
             local unlimited = options.noFrameLimit
             if type(unlimited) == 'table' then
@@ -489,7 +499,7 @@ return {
         end
     },
     ambientLight                      = {
-        value = 0,
+        value = 25,
         action = function(value, options, controller, panels, extraWidgets)
             panels.gameMapPanel:setMinimumAmbientLight(value / 100)
             panels.gameMapPanel:setDrawLights(options.enableLights.value)
@@ -625,7 +635,7 @@ return {
         value = true,
     },
     antialiasingMode                  = {
-        value = 1,
+        value = 2,
         action = function(value, options, controller, panels, extraWidgets)
             panels.gameMapPanel:setAntiAliasingMode(value)
             panels.graphicsPanel:recursiveGetChildById('antialiasingMode'):setCurrentOptionByData(value, true)
@@ -641,7 +651,7 @@ return {
         end
     },
     shadowFloorIntensity              = {
-        value = 30,
+        value = 80,
         action = function(value, options, controller, panels, extraWidgets)
             panels.gameMapPanel:setShadowFloorIntensity(1 - (value / 100))
         end
@@ -855,7 +865,7 @@ return {
         end
     },
     showExpiryInContainers            = {
-        value = true,
+        value = false,
         event = nil,
         action = function(value, options, controller, panels, extraWidgets)
             if options.showExpiryInContainers.event ~= nil then
@@ -1083,7 +1093,7 @@ return {
         end,
     },
     allActionBar79 = {
-        value = true,
+        value = false,
         action = function(value)
             local huds = {"actionBarShowRight1", "actionBarShowRight2", "actionBarShowRight3"}
             for _, actionBar in pairs(huds) do

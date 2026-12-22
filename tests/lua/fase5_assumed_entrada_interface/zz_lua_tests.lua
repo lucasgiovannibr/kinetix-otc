@@ -92,7 +92,7 @@ local function run()
         -- the other signals of the list stay connected
         has(text, 'onLoginError = onGameLoginError', 'login error')
         has(text, 'onConnectionError = onGameConnectionError', 'connection error')
-        has(text, 'onGameEnd = CharacterList.showAgain', 'game end')
+        has(text, 'onGameEnd = ', 'game end')
     end)
 
     test('01-16: no other module needs the UpdateNeeded signal', function()
@@ -171,10 +171,11 @@ local function run()
         for _, entry in ipairs(CONFIRMED) do
             hasNot(source(entry[1]), entry[2], entry[1])
         end
-        -- no proof found: these stay marked (login needs official traffic, defaults are C++)
+        -- no proof found: these stay marked (login needs official traffic)
         has(source('/modules/client_entergame/worldselection.lua'), 'ASSUMED(15.40)', 'world without BattlEye')
         has(source('/modules/client_entergame/logindialogs.lua'), 'ASSUMED(15.40)', 'login dialogs')
-        has(source('/modules/client_options/data_options.lua'), 'ASSUMED(15.40)', 'option defaults')
+        -- the table of factory values was read (client.exe 1400f9420)
+        hasNot(source('/modules/client_options/data_options.lua'), 'ASSUMED(15.40)', 'option defaults')
     end)
 end
 

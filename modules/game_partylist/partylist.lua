@@ -566,7 +566,7 @@ function isPartyListOpen()
     return window ~= nil and window:getParent() ~= nil and window:isVisible()
 end
 
--- ASSUMED(15.40): the refusal texts are shown as a failure (status) message
+-- the refusal texts go to the status line (TGameActionSetStatusLine of client.exe)
 local function showPartyListMessage(text)
     if modules.game_textmessage then
         modules.game_textmessage.displayFailureMessage(text)

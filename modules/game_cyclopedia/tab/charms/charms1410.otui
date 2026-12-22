@@ -137,7 +137,6 @@ UIWidget
       anchors.left: parent.left
       margin-top: 43
       margin-left: 7
-      !tooltip: tr('The number of Charms you can assign to creatures is limited.\nA Charm Expansion from the Store raises this limit.')
 
     TibiaButtonBlue
       id: StoreButton
@@ -146,7 +145,7 @@ UIWidget
       margin-top: 39
       margin-left: 25
       size: 78 20
-      @onClick: modules.game_mainpanel.toggleStore()
+      @onClick: modules.game_cyclopedia.Cyclopedia.openCharmStore()
       !tooltip: tr('Go to the Store')
 
       UIWidget

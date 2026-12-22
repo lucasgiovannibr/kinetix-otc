@@ -231,7 +231,7 @@ function notificationsController.bannerInfo(eventCat, ...)
         local prefix = eventCat == eventCategory.CLIENT_EVENT_TYPE_BESTIARY and "bestiary" or "bosstiary"
         local raceId, stage = args[1], tonumber(args[2]) or 1
         local name = raceName(raceId) or "unknown"
-        -- stage 1 = revealed, any other = stage unlocked (official); ASSUMED(15.40): the u8 is the stage
+        -- u8 MONSTER_UNLOCK_*: 1 = revealed (ONE_OR_MORE), 2 to 4 = stage unlocked (DETAIL_GRADE1 to 3)
         local key = prefix .. (stage == 1 and "_revealed" or "_stage_unlocked")
         return info(key, "unlock", { raceId = raceId }, name)
 
@@ -252,7 +252,7 @@ function notificationsController.bannerInfo(eventCat, ...)
         return info("title", "title", nil, args[1])
 
     elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_COSMETIC then
-        -- u16 outfit id, string name, u8 type; ASSUMED(15.40): 0 outfit, 1 addon 1, 2 addon 2, 3 mount
+        -- u16 outfit id, string name, u8 type: 0 outfit, 1 addon 1, 2 addon 2, 3 mount (client.exe 1406717b0)
         local lookType, name, kind = args[1], args[2], tonumber(args[3])
         if not name or name == '' then
             return nil
@@ -275,8 +275,7 @@ function notificationsController.bannerInfo(eventCat, ...)
         return info("weapon_proficiency", "unlock", { itemId = args[1] }, args[2])
 
     elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK then
-        -- ASSUMED(15.40): the u16 is the race id (the C++ reader calls it taskId; the InfoBannerIcon.qml shows a
-        -- creature through its raceRendererComponent)
+        -- u16 race id: InfoBannerIcon.qml draws it with raceRendererComponent
         local name = raceName(args[1])
         if not name then
             return nil
@@ -284,10 +283,7 @@ function notificationsController.bannerInfo(eventCat, ...)
         return info("bounty_task_finished", "unlock", { raceId = args[1] }, name)
 
     elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_WEEKLY_TASK then
-        -- ASSUMED(15.40): race 0 is the "any creature" task (own icon, no creature)
-        if not args[1] or args[1] == 0 then
-            return info("weekly_task_any_creature_finished", "weeklytask")
-        end
+        -- the "any creature" task has its own simple event (15)
         local name = raceName(args[1])
         if not name then
             return nil

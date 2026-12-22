@@ -115,7 +115,9 @@ struct TaskBoardBountyMonsterData
     uint16_t elitePoints{ 0 }; // 15.40
     uint32_t dust{ 0 }; // 15.40
     uint8_t isActive{ 0 };
-    uint8_t isCompleted{ 0 };
+    uint8_t canClaim{ 0 };
+    uint8_t isEscalated{ 0 }; // the marker went up with the chance that rerolls raise
+    uint8_t isBestiaryCompleted{ 0 };
 };
 
 struct TaskBoardTalismanData
@@ -156,6 +158,7 @@ struct TaskBoardWeeklyMonsterData
     uint32_t current{ 0 };
     uint32_t total{ 0 };
     uint8_t state{ 0 };
+    uint8_t isBestiaryCompleted{ 0 };
 };
 
 struct TaskBoardWeeklyItemData
@@ -452,7 +455,6 @@ struct StoreOffer
     uint8_t sex;
     uint16_t maleOutfitId, femaleOutfitId;
     uint8_t tryOnType;
-    uint16_t collection;
     std::string collectionName; // 15.40: the group of the product (a string), "" when it has none
     uint16_t popularityScore;
     uint32_t stateNewUntil;
@@ -461,37 +463,8 @@ struct StoreOffer
     std::vector<StoreBundleEntry> bundle; // 15.40: the products of a bundle (productsCapacity entries)
 };
 
-struct HomeOffer
-{
-    std::string name;
-    uint8_t unknownByte;
-    uint32_t id;
-    uint16_t unknownU16;
-    uint32_t price;
-    uint8_t coinType;
-    bool disabled{ false };
-    uint16_t disabledReasonIndex{ 0 };
-    uint8_t unknownByte2;
-    uint32_t validUntil{ 0 }; // end of the sale, only in state SALE
-    uint32_t basePrice{ 0 };  // price before the sale, only in state SALE
-    bool acceptsTokens{ false }; // 15.40
-    uint8_t type;
-    std::string icon;
-    uint16_t mountClientId;
-    uint16_t itemType;
-    uint16_t sexId;
-    struct { uint8_t lookHead, lookBody, lookLegs, lookFeet; } outfit;
-    uint8_t tryOnType;
-    uint16_t collection;
-    uint16_t popularityScore;
-    uint32_t stateNewUntil;
-    uint8_t userConfiguration;
-    uint16_t productsCapacity;
-    std::vector<StoreBundleEntry> bundle; // 15.40: the products of a bundle (productsCapacity entries)
-};
-
-// 15.40 (client.exe 140657960): string16 image, u8 type and then type 1 u8, 2 string16 + string16, 3 u8,
-// 4 u32 offer id, 5 string16; two u8 at the end. Meaning of the types 1, 2, 3 and 5: ASSUMED(15.40).
+// 15.40 (client.exe 140657960): string16 image, then the page the banner opens, as in 0xA8 and 0xFB: u8 type (1 u8 fixed
+// category, 2 string16 category + string16 filter, 3 u8 fixed offer, 4 u32 offer id, 5 string16 search), u8 sort order, u8 source.
 struct Banner
 {
     std::string image;
@@ -500,15 +473,17 @@ struct Banner
     uint8_t value{ 0 }; // types 1 and 3
     std::string text1; // types 2 and 5
     std::string text2; // type 2
-    uint8_t unknownByte1{ 0 }, unknownByte2{ 0 };
+    uint8_t sortOrder{ 0 };
+    uint8_t source{ 0 };
 };
 
 struct StoreData
 {
     std::string categoryName;
     uint32_t redirectId;
+    uint8_t sortOrder{ 0 };
+    std::string filter;
     std::vector<std::string> disableReasons;
-    std::vector<HomeOffer> homeOffers;
     std::vector<StoreOffer> storeOffers;
     std::vector<Banner> banners;
     uint8_t bannerDelay;
@@ -579,13 +554,13 @@ struct CharmData
     uint8_t tier;
 };
 
-// 0xD8 final list entry, 15.40 (client.exe 140665870): u16 race, bool, bool; second bool: u8
+// 0xD8 final list entry, 15.40 (client.exe 140665870, read by 1402c2750): u16 race, bool, bool; second bool: u8
 struct BestiaryFinishedMonster
 {
     uint16_t raceId{ 0 };
-    bool flag{ false }; // ASSUMED(15.40): meaning unknown
-    bool hasValue{ false }; // ASSUMED(15.40): meaning unknown
-    uint8_t value{ 0 }; // ASSUMED(15.40): meaning unknown, only with hasValue
+    bool onlyMinor{ false }; // not offered for a major charm (the entry is not complete)
+    bool hasCharm{ false }; // one charm is on it already
+    uint8_t charmCategory{ 0 }; // of that charm: 0 and 1 major, 2 minor
 };
 
 struct BestiaryCharmsData
@@ -1017,19 +992,7 @@ struct ForgeConfigData
     std::vector<ForgeGradeData> fusionGrades;
     std::vector<ForgeTierPrice> convergenceFusionPrices;
     std::vector<ForgeTierPrice> convergenceTransferPrices;
-    uint8_t dustPercent{ 0 };
-    uint8_t dustToSliver{ 0 };
-    uint8_t sliverToCore{ 0 };
-    uint8_t dustPercentUpgrade{ 0 };
-    uint16_t maxDustLevel{ 0 };
-    uint16_t maxDustCap{ 0 };
-    uint8_t normalDustFusion{ 0 };
-    uint8_t convergenceDustFusion{ 0 };
-    uint8_t normalDustTransfer{ 0 };
-    uint8_t convergenceDustTransfer{ 0 };
-    uint8_t fusionChanceBase{ 0 };
-    uint8_t fusionChanceImproved{ 0 };
-    uint8_t fusionReduceTierLoss{ 0 };
+    uint8_t dustLimitLevel{ 0 };
     bool hasConvergence{ false };
 };
 
@@ -1039,7 +1002,7 @@ struct ForgeOpenData
     std::vector<std::vector<ForgeItemInfo>> convergenceFusion;
     std::vector<ForgeTransferData> transfers;
     std::vector<ForgeTransferData> convergenceTransfers;
-    uint16_t dustLevel{ 0 };
+    uint8_t dustLimitLevel{ 0 };
 };
 
 struct GemData {

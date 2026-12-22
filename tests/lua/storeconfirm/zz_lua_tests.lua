@@ -44,7 +44,7 @@ local function run(finish)
     g_game.isOnline = function() return true end
 
     local bought = {}
-    g_game.buyStoreOffer = function(id, kind) bought[#bought + 1] = { id, kind } end
+    g_game.buyStoreOffer = function(id, tokens, kind) bought[#bought + 1] = { id, tokens, kind } end
 
     local ui = store.controllerShop.ui
     local now = os.time()
@@ -80,7 +80,7 @@ local function run(finish)
     local function closeProcessing()
         for _, child in ipairs(g_ui.getRootWidget():getChildren()) do
             local title = child:getChildById('title')
-            if title and title:getText() == 'Processing purchase.' then
+            if title and title:getText() == 'Processing purchase' then
                 return child:destroy()
             end
         end
@@ -173,7 +173,7 @@ local function run(finish)
         eq(lines.price.coin:getImageSource(), '/images/icons/icon-cosmetic-token')
         eq(lines.price.coin.tooltip, 'Cosmetic Tokens')
         w.buy.onClick()
-        eq(bought[#bought][1], 10); eq(bought[#bought][2], 100, 'token purchase')
+        eq(bought[#bought][1], 10); eq(bought[#bought][2], true, 'token purchase')
         eq(window(), nil, 'closed by Buy')
         closeProcessing()
     end)

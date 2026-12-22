@@ -27,12 +27,11 @@ namespace Otc
     enum OperatingSystem_t : uint16_t
     {
         CLIENTOS_NONE = 0,
-        // 15.40 (client.exe 140653ff0): the first u16 of the 0x0A comes from an internal table that the static
-        // reading does not resolve. ASSUMED(15.40): 4 Linux, 5 Windows, 6 Mac (the values the Canary names
-        // CLIENTOS_NEW_*). With 4 the official RSA block carries 4 strings (140683b90), not the 2 this client writes.
-        CLIENTOS_NEW_LINUX = 4,
+        // first u16 of the 0x0A: CLIENT_TYPE_QT_CLIENT_* of client.exe 15.40 (4 is CLIENT_TYPE_CIPWATCH, the one
+        // whose RSA block carries 4 strings, 140683b90)
         CLIENTOS_NEW_WINDOWS = 5,
         CLIENTOS_NEW_MAC = 6,
+        CLIENTOS_NEW_LINUX = 7,
     };
 
     enum Operation : uint8_t
@@ -989,9 +988,9 @@ namespace Otc
     enum Store_Type_Actions_t : uint8_t
     {
         OPEN_HOME = 0,
-        OPEN_PREMIUM_BOOST = 1,
+        OPEN_CATEGORY_LINK = 1, // STORE_CATEGORY_DEEPLINK_*
         OPEN_CATEGORY = 2,
-        OPEN_USEFUL_THINGS = 3,
+        OPEN_OFFER_LINK = 3, // STORE_OFFER_DEEPLINK_*
         OPEN_OFFER = 4,
         OPEN_SEARCH = 5,
     };

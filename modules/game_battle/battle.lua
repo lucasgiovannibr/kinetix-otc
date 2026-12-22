@@ -54,11 +54,10 @@ local function styleColor(styleName)
 end
 local PRIMARY_ICON = '/images/game/battle/icon-battlelist'
 local SECONDARY_ICON = '/images/game/battle/icon-battlelist-secondary-widget'
--- ASSUMED(15.40): how many lists (battle lists and the party list) can be open at once; the value is not yet
--- found in client.exe
-local MAX_BATTLE_LISTS = 5
+-- how many lists (battle lists and the party list) can be open at once: ids 0 to 19 (client.exe 140328290)
+local MAX_BATTLE_LISTS = 20
 
--- ASSUMED(15.40): the refusal texts are shown as a failure (status) message
+-- the refusal texts go to the status line (TGameActionSetStatusLine)
 local function showBattleListMessage(text)
     if modules.game_textmessage then
         modules.game_textmessage.displayFailureMessage(text)
@@ -97,9 +96,14 @@ local function isFreeAccount()
     return player and not player:isPremium() or false
 end
 
-local function openSecondaryList()
+-- without Premium the button and the menu open the Store on Premium Time (client.exe 140324a50); the hotkey only says why
+local function openSecondaryList(fromHotkey)
     if isFreeAccount() then
-        -- battlelist_need_premium (client.en.qm 15.40), as the party list: the hotkey and the menu say why
+        if not fromHotkey then
+            modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
+            return false
+        end
+        -- battlelist_need_premium (client.en.qm 15.40)
         showBattleListMessage(tr('You need to have Premium Time to use this feature.'))
         return false
     end
@@ -119,7 +123,7 @@ local function setupHeader(window)
     window:getChildById('minimizeButton'):setTooltip(tr('Maximise or minimise window'))
     window:getChildById('contextMenuButton'):setTooltip(tr('Click here to configure the battle list.'))
     window:getChildById('toggleFilterButton'):setTooltip(tr('Click here to configure the battle list.'))
-    window:getChildById('additionalButton').onClick = openSecondaryList
+    window:getChildById('additionalButton').onClick = function() openSecondaryList() end
     -- recessed so the frame of the list area stays visible
     window:getChildById('miniwindowScrollBar'):setMarginRight(5)
 end
@@ -2191,7 +2195,7 @@ end
 
 -- public API (the party list and the tests use it)
 function openSecondaryBattleList()
-    return openSecondaryList()
+    return openSecondaryList(true)
 end
 
 function getOpenBattleListCount()

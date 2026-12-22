@@ -57,7 +57,7 @@ protected:
     void processDeath(uint8_t deathType, uint8_t penality, bool canUseDeathRedemption);
 
     void processInventoryChange(uint8_t slot, const ItemPtr& item);
-    void processAttackCancel(uint32_t seq);
+    void processUpdateTarget(uint32_t oldTargetId, uint32_t newTargetId);
     void processWalkCancel(Otc::Direction direction);
 
     void processPlayerModes(Otc::ChaseModes chaseMode, bool safeMode, Otc::PVPModes pvpMode);
@@ -68,7 +68,7 @@ protected:
 
     // container related
     void processOpenContainer(uint8_t containerId, const ItemPtr& containerItem, std::string_view name, uint8_t capacity, bool hasParent, const std::vector<ItemPtr>& items, bool isUnlocked, bool hasPages, uint16_t containerSize, uint16_t firstIndex, bool hasDepotSearch,
-                              uint8_t storeInboxCategory, const std::vector<std::tuple<int, std::string>>& storeInboxCategories, bool movable, bool heldByPlayer);
+                              uint8_t storeInboxCategory, const std::vector<std::tuple<int, std::string>>& storeInboxCategories, bool canSort, bool canMoveToObtain);
     void processCloseContainer(uint8_t containerId);
     void processContainerAddItem(uint8_t containerId, const ItemPtr& item, uint16_t slot);
     void processContainerUpdateItem(uint8_t containerId, uint16_t slot, const ItemPtr& item);
@@ -78,8 +78,8 @@ protected:
     static void processChannelList(const std::vector<std::tuple<uint16_t, std::string>>& channelList);
     static void processOpenChannel(uint16_t channelId, std::string_view name, const std::vector<std::string>& participants);
     static void processOpenPrivateChannel(std::string_view name);
-    static void processOpenOwnPrivateChannel(uint16_t channelId, std::string_view name, const std::vector<std::string>& participants);
-    static void processCloseChannel(uint16_t channelId);
+    void processOpenOwnPrivateChannel(uint16_t channelId, std::string_view name, const std::vector<std::string>& participants);
+    void processCloseChannel(uint16_t channelId);
 
     // rule violations
 
@@ -174,6 +174,8 @@ public:
     void look(const ThingPtr& thing, bool isBattleList = false);
     void requestTextForReport(const ThingPtr& thing);
     void move(const ThingPtr& thing, const Position& toPos, int count);
+    // "Use Manual Sort Mode" of the containers
+    void setManualSortMode(const bool enabled) { m_manualSortMode = enabled; }
     void moveToParentContainer(const ThingPtr& thing, int count);
     void rotate(const ThingPtr& thing);
     void npcGreet(const CreaturePtr& creature);
@@ -303,14 +305,14 @@ public:
     void moveContainerContentToManaged(const ContainerPtr& container, bool nested);
 
     // >= 1080 ingame store
-    void buyStoreOffer(const uint32_t offerId, const uint8_t action, const std::string_view& name, const uint8_t type, const std::string_view& location);
+    void buyStoreOffer(const uint32_t offerId, const bool cosmeticTokens, const uint8_t type, const std::string_view& name, const uint8_t sex);
     void requestTransactionHistory(uint32_t page, uint32_t entriesPerPage);
-    void requestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, const uint8_t sortOrder, const uint8_t serviceType);
-    void sendRequestStoreHome();
-    void sendRequestStorePremiumBoost();
-    void sendRequestUsefulThings(const uint8_t serviceType);
-    void sendRequestStoreOfferById(const uint32_t offerId, const uint8_t sortOrder, const uint8_t serviceType);
-    void sendRequestStoreSearch(const std::string_view searchText, const uint8_t sortOrder, const uint8_t serviceType);
+    void requestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, const uint8_t sortOrder, const uint8_t source);
+    void sendRequestStoreHome(const uint8_t sortOrder, const uint8_t source);
+    void requestStoreCategoryLink(const uint8_t category, const uint8_t sortOrder, const uint8_t source);
+    void requestStoreOfferLink(const uint8_t offer, const uint8_t sortOrder, const uint8_t source);
+    void sendRequestStoreOfferById(const uint32_t offerId, const uint8_t sortOrder, const uint8_t source);
+    void sendRequestStoreSearch(const std::string_view searchText, const uint8_t sortOrder, const uint8_t source);
     void openStore(uint8_t serviceType = 0, std::string_view category = "");
     void transferCoins(std::string_view recipient, uint32_t amount);
     void openTransactionHistory(uint8_t entriesPerPage);
@@ -476,7 +478,7 @@ public:
     void stashStowItem(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action);
 
     // highscore related
-    void requestHighscore(uint8_t action, uint8_t category, uint32_t vocation, std::string_view world, uint8_t worldType, uint8_t battlEye, uint16_t page, uint8_t totalPages);
+    void requestHighscore(uint8_t action, uint8_t category, uint32_t vocation, std::string_view world, const std::vector<uint8_t>& worldTypes, int8_t battlEye, uint16_t page, uint8_t linesPerPage);
     // 0xB1 of 15.40: see ProtocolGame::parseHighscores for the order handed to g_game.onProcessHighscores
     void processHighscore(const std::vector<std::string>& worlds, std::string_view selectedWorld,
                           const std::vector<uint8_t>& worldTypes, int8_t selectedBattlEye,
@@ -485,7 +487,7 @@ public:
                           uint16_t page, uint16_t totalPages,
                           const std::vector<std::tuple<uint32_t, std::string, std::string, uint8_t, std::string, uint16_t, bool, uint64_t>>& highscores,
                           uint32_t entriesTs, int32_t selectedVocation, uint8_t selectedCategory, bool showTitleColumn,
-                          int8_t unknownS8, uint8_t unknownU8);
+                          int8_t selectedIndex, uint8_t valueType);
     void processHighscoreNoData();
 
     void requestBless();
@@ -578,6 +580,8 @@ private:
     uint32_t m_pingSent{ 0 };
     uint32_t m_pingReceived{ 0 };
     uint32_t m_seq{ 0 };
+    bool m_manualSortMode{ false };
+    uint16_t m_ownChannelId{ 0 }; // the private channel of the character, sent with an invite or an exclusion
 
     std::string m_characterName;
     std::string m_worldName;

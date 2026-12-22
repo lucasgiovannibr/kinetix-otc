@@ -280,7 +280,6 @@ CAPACITY_WARNING_TEXT2 = 'Sell or drop items to free up capacity' -- inventory_c
 local capacityWarning = nil
 local capacityWarningEvent = nil
 local lastCapacityWarning = 0 -- 0: not shown in this session
-local lastFreeCapacity = nil
 
 function getCapacityWarning()
     return capacityWarning
@@ -323,7 +322,8 @@ function hideCapacityWarning()
     end
 end
 
--- onShowCapacityWarning: at most once every two minutes; the first click shows the second text, the next one closes
+-- onShowCapacityWarning, asked by the server with the 0xED code 0x46 (game_resultdialog): at most once every two
+-- minutes; the first click shows the second text, the next one closes
 function showCapacityWarning()
     local now = g_clock.seconds()
     if lastCapacityWarning > 0 and lastCapacityWarning + CAPACITY_WARNING_INTERVAL >= now then
@@ -356,25 +356,7 @@ end
 -- onGamesessionDisconnected
 function resetCapacityWarning()
     lastCapacityWarning = 0
-    lastFreeCapacity = nil
     hideCapacityWarning()
-end
-
--- ASSUMED(15.40): the trigger of onShowCapacityWarning is in client.exe; here it is the free capacity reaching 0
--- and the "too heavy" cancel messages of looting and moving (Canary: "... too heavy for you to carry.")
-function checkCapacityWarning(freeCapacity)
-    local wasFree = lastFreeCapacity == nil or lastFreeCapacity > 0
-    lastFreeCapacity = freeCapacity
-    if freeCapacity <= 0 and wasFree then
-        return showCapacityWarning()
-    end
-    return false
-end
-
-function onCapacityTextMessage(mode, text)
-    if type(text) == 'string' and text:find('too heavy for you to carry', 1, true) then
-        showCapacityWarning()
-    end
 end
 
 local function onFreeCapacityChange(player, freeCapacity)
@@ -384,9 +366,6 @@ local function onFreeCapacityChange(player, freeCapacity)
 
     if not freeCapacity then
         return
-    end
-    if g_game.isOnline() then
-        checkCapacityWarning(freeCapacity)
     end
     -- whole number, as the official client; the box fits 4 digits, so from 10000 on it is shortened ("50k")
     freeCapacity = math.floor(freeCapacity)
@@ -579,8 +558,7 @@ function inventoryController:onGameStart()
         onAutoWalk = walkEvent,
         onChaseModeChange = combatEvent,
         onSafeFightChange = combatEvent,
-        onPVPModeChange = combatEvent,
-        onTextMessage = onCapacityTextMessage
+        onPVPModeChange = combatEvent
     }):execute()
 
     inventoryShrink = g_settings.getBoolean('mainpanel_shrink_inventory')
@@ -749,7 +727,7 @@ end
 -- ASSUMED(15.40): the PvP modes exist only where Expert Mode does (Open PvP, 2nd bool of 0x17); a hand or the fist
 -- turns Expert Mode on first, as the hand buttons are only shown with it
 function setPvpModeHotkey(mode)
-    if not g_game.isOnline() or not g_game.getExpertPvpMode() or not pvpModeRadioGroup then
+    if not g_game.isOnline() or not g_game.getExpertPvpMode() or not pvpModeRadioGroups[1] then
         return false
     end
     local onPanel = inventoryController.ui.onPanel
@@ -760,8 +738,8 @@ function setPvpModeHotkey(mode)
     if mode ~= PVPWhiteDove and not onPanel.expert:isChecked() then
         onPanel.expert:setChecked(true)
     end
-    if pvpModeRadioGroup:getSelectedWidget() ~= box then
-        pvpModeRadioGroup:selectWidget(box) -- onSetPVPMode sends the mode
+    if pvpModeRadioGroups[1]:getSelectedWidget() ~= box then
+        pvpModeRadioGroups[1]:selectWidget(box) -- onSetPVPMode sends the mode
     end
     return true
 end

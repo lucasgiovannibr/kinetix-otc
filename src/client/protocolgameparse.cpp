@@ -665,7 +665,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 // message is not dropped.
                 case Proto::GameServerKeyframeBegin: // 0x01, opcode only
                 case Proto::GameServerKeyframeEnd: // 0x02, opcode only
-                case Proto::GameServerStop: // 0xBC, opcode only; effect on the walk ASSUMED(15.40): nothing done
+                    break;
+                case Proto::GameServerStop: // 0xBC, opcode only: the planned path is dropped (client.exe 140652490)
+                    m_localPlayer->stopAutoWalk();
                     break;
                 case Proto::GameServerExivaSuppressed: // 0xC9, opcode only: the button of the Exiva Options blinks
                     g_lua.callGlobalField("g_game", "onExivaSuppressed");
@@ -865,16 +867,15 @@ void ProtocolGame::parseSetStoreDeepLink(const InputMessagePtr& msg)
 {
     // 15.40 (official 0xA8, function 140661190): where the Store button of the main panel opens the Store. The body is
     // the same target the client sends in 0xFB (sendRequestStoreOffers and friends): an action type, its data, then two u8.
-    // ASSUMED(15.40): the meaning of each type and of the two trailing u8 comes from that 0xFB layout (Store_Type_Actions_t,
-    // sort order, service type); the official reader only gives the byte layout.
+    // sort order and source (names of the protobuf enums of client.exe).
     const uint8_t actionType = msg->getU8();
     uint32_t value = 0;
     std::string text;
     std::string subText;
     switch (actionType) {
-        case Otc::Store_Type_Actions_t::OPEN_PREMIUM_BOOST:
-        case Otc::Store_Type_Actions_t::OPEN_USEFUL_THINGS:
-            value = msg->getU8();
+        case Otc::Store_Type_Actions_t::OPEN_CATEGORY_LINK:
+        case Otc::Store_Type_Actions_t::OPEN_OFFER_LINK:
+            value = msg->getU8(); // a fixed category or a fixed offer
             break;
         case Otc::Store_Type_Actions_t::OPEN_CATEGORY:
             text = msg->getString(); // category
@@ -890,8 +891,8 @@ void ProtocolGame::parseSetStoreDeepLink(const InputMessagePtr& msg)
             break;
     }
     const uint8_t sortOrder = msg->getU8();
-    const uint8_t serviceType = msg->getU8();
-    g_lua.callGlobalField("g_game", "onStoreDeepLink", actionType, value, text, subText, sortOrder, serviceType);
+    const uint8_t source = msg->getU8();
+    g_lua.callGlobalField("g_game", "onStoreDeepLink", actionType, value, text, subText, sortOrder, source);
 }
 
 void ProtocolGame::parseBlessings(const InputMessagePtr& msg) const
@@ -909,32 +910,30 @@ void ProtocolGame::parsePreset(const InputMessagePtr& msg)
 
 namespace
 {
-    // 0xE1 data for Lua (g_game.onRequestPurchaseData). Field names follow CharacterWorldTransferDialog.qml and
-    // MainCharacterChangeDialog.qml and the client.en.qm texts; the order of the fields is ASSUMED(15.40).
+    // 0xE1 data for Lua (g_game.onRequestPurchaseData), 15.40 (client.exe 14058ab60, 140376cb0, 1403771c0)
     struct PurchaseDataWorld
     {
         std::string name;
-        bool premiumOnly{ false }; // ASSUMED(15.40): bool +0x20 ("characterworldtransfer_world_premium")
-        bool locked{ false };      // ASSUMED(15.40): bool +0x21 (lockedForTransfer, "..._world_locked")
-        uint8_t pvpType{ 0 };      // ASSUMED(15.40): u8 +0x24 (the %2 of "..._world_name_detail")
+        bool premiumOnly{ false }; // "(premium)" after the name
+        bool locked{ false };      // "(locked)" after the name
+        uint8_t pvpType{ 0 };      // the %2 of the name
     };
 
     struct PurchaseDataCharacter
     {
-        std::string name;     // ASSUMED(15.40): characterName column
-        std::string world;    // ASSUMED(15.40): worldName column
-        std::string vocation; // ASSUMED(15.40): vocation column
-        uint16_t level{ 0 };  // ASSUMED(15.40): u16 +0x30, level column
+        std::string name;
+        std::string world;
+        std::string vocation;
+        uint16_t level{ 0 };
     };
 
     struct RequestPurchaseData
     {
         uint8_t type{ 0 };
-        bool express{ false }; // ASSUMED(15.40): bool +0x30 (isExpressWorldTransfer)
+        bool express{ false };
         std::vector<PurchaseDataWorld> worlds;
-        // ASSUMED(15.40): bools +0x18..+0x1c, true = condition met; the order is unknown (texts: black skull,
-        // red skull, guild leader, house owner, Tibia Coin auctions)
-        std::vector<bool> conditions;
+        // true = the character HAS the hindrance: red skull, black skull, guild leader, house owner, Tibia Coin offers
+        std::vector<bool> hindrances;
         std::vector<PurchaseDataCharacter> characters;
         std::string text;
     };
@@ -962,12 +961,12 @@ namespace
             }
             g_lua.setField("worlds");
 
-            g_lua.createTable(static_cast<int>(data.conditions.size()), 0);
-            for (size_t i = 0; i < data.conditions.size(); ++i) {
-                g_lua.pushBoolean(data.conditions[i]);
+            g_lua.createTable(static_cast<int>(data.hindrances.size()), 0);
+            for (size_t i = 0; i < data.hindrances.size(); ++i) {
+                g_lua.pushBoolean(data.hindrances[i]);
                 g_lua.rawSeti(static_cast<int>(i + 1));
             }
-            g_lua.setField("conditions");
+            g_lua.setField("hindrances");
         } else if (data.type == 4) {
             g_lua.createTable(static_cast<int>(data.characters.size()), 0);
             for (size_t i = 0; i < data.characters.size(); ++i) {
@@ -992,13 +991,13 @@ namespace
     }
 }
 
-// 0xE1 REQUESTPURCHASEDATA, 15.40 (client.exe 14066f4e0): u32 offer id, bool, u8 type; type 2 (world transfer):
+// 0xE1 REQUESTPURCHASEDATA, 15.40 (client.exe 14066f4e0): u32 offer id, bool buy with Cosmetic Tokens, u8 type; type 2 (world transfer):
 // bool, u8 n {string16 world, bool, bool, u8}, 5 bools; type 4 (main character change): u8 n {string16, string16,
 // string16, u16}; type 6: string16. Other types end after the u8.
 void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
 {
     const uint32_t offerId = msg->getU32();
-    const bool flag = msg->getU8() != 0; // ASSUMED(15.40): bool +0x40, meaning unknown
+    const bool buyWithCosmeticTokens = msg->getU8() != 0;
     RequestPurchaseData data;
     data.type = msg->getU8();
 
@@ -1015,7 +1014,7 @@ void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
             data.worlds.emplace_back(std::move(world));
         }
         for (auto i = 0; i < 5; ++i) {
-            data.conditions.push_back(msg->getU8() != 0);
+            data.hindrances.push_back(msg->getU8() != 0);
         }
     } else if (data.type == 4) {
         const uint8_t characterCount = msg->getU8();
@@ -1032,7 +1031,7 @@ void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
         data.text = msg->getString();
     }
 
-    g_lua.callGlobalField("g_game", "onRequestPurchaseData", offerId, flag, data.type, data);
+    g_lua.callGlobalField("g_game", "onRequestPurchaseData", offerId, buyWithCosmeticTokens, data.type, data);
 }
 
 void ProtocolGame::parseResourceBalance(const InputMessagePtr& msg) const
@@ -1241,15 +1240,14 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
     storeData.categoryName = msg->getString();
     storeData.redirectId = msg->getU32();
 
-    msg->getU8(); //  -- sort by 0 - most popular, 1 - alphabetically, 2 - newest
+    storeData.sortOrder = msg->getU8(); // STORE_SORT_ORDER: 0 no change, 1 popularity, 2 name, 3 newest
     const uint8_t dropMenuShowAll = msg->getU8();
     for (auto i = 0; i < dropMenuShowAll; ++i) {
         const auto& menu = msg->getString();
         storeData.menuFilter.push_back(menu);
     }
 
-    uint16_t stringLength = msg->getU16();
-    msg->skipBytes(stringLength); // tfs send string , canary send u16
+    storeData.filter = msg->getString(); // the group chosen in "Show All", "" for all
 
     const uint16_t disableReasonsSize = msg->getU16();
 
@@ -1259,92 +1257,6 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
     }
 
     const uint16_t offersCount = msg->getU16();
-    if (storeData.categoryName == "Home") {
-        for (auto i = 0; i < offersCount; ++i) {
-            HomeOffer offer;
-            offer.name = msg->getString();
-            offer.unknownByte = msg->getU8();
-            offer.id = msg->getU32();
-            offer.unknownU16 = msg->getU16();
-            offer.price = msg->getU32();
-            offer.coinType = msg->getU8();
-
-            const uint8_t hasDisabledReason = msg->getU8();
-            if (hasDisabledReason == 1) {
-                offer.disabled = true;
-                msg->skipBytes(1);
-                offer.disabledReasonIndex = msg->getU16();
-            }
-
-            offer.unknownByte2 = msg->getU8();
-            if (offer.unknownByte2 == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
-                offer.validUntil = msg->getU32();
-                offer.basePrice = msg->getU32();
-            }
-            offer.acceptsTokens = msg->getU8() != 0;
-            offer.type = msg->getU8();
-
-            if (offer.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
-                offer.icon = msg->getString();
-            } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_MOUNT) {
-                offer.mountClientId = msg->getU16();
-            } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_ITEM) {
-                offer.itemType = msg->getU16();
-            } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT) {
-                offer.sexId = msg->getU16();
-                offer.outfit.lookHead = msg->getU8();
-                offer.outfit.lookBody = msg->getU8();
-                offer.outfit.lookLegs = msg->getU8();
-                offer.outfit.lookFeet = msg->getU8();
-            }
-
-            offer.tryOnType = msg->getU8();
-            offer.collection = msg->getU16();
-            offer.popularityScore = msg->getU16();
-            offer.stateNewUntil = msg->getU32();
-            offer.userConfiguration = msg->getU8();
-            offer.productsCapacity = msg->getU16();
-            offer.bundle = readStoreBundle(msg, offer.productsCapacity);
-
-            storeData.homeOffers.push_back(offer);
-        }
-
-        const uint8_t bannerCount = msg->getU8();
-
-        for (auto i = 0; i < bannerCount; ++i) {
-            // 15.40 (client.exe 140657960)
-            Banner banner;
-            banner.image = msg->getString();
-            banner.bannerType = msg->getU8();
-            switch (banner.bannerType) {
-                case 1:
-                case 3:
-                    banner.value = msg->getU8();
-                    break;
-                case 2:
-                    banner.text1 = msg->getString();
-                    banner.text2 = msg->getString();
-                    break;
-                case 4:
-                    banner.offerId = msg->getU32();
-                    break;
-                case 5:
-                    banner.text1 = msg->getString();
-                    break;
-                default:
-                    break;
-            }
-            banner.unknownByte1 = msg->getU8();
-            banner.unknownByte2 = msg->getU8();
-            storeData.banners.push_back(banner);
-        }
-
-        storeData.bannerDelay = msg->getU8();
-
-        g_lua.callGlobalField("g_game", "onParseStoreCreateHome", storeData);
-        return;
-    }
-
     for (auto i = 0; i < offersCount; ++i) {
         StoreOffer offer;
         offer.name = msg->getString();
@@ -1404,6 +1316,40 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
         offer.productsCapacity = msg->getU16();
         offer.bundle = readStoreBundle(msg, offer.productsCapacity);
         storeData.storeOffers.push_back(offer);
+    }
+
+    if (storeData.categoryName == "Home") {
+        const uint8_t bannerCount = msg->getU8();
+        for (auto i = 0; i < bannerCount; ++i) {
+            Banner banner;
+            banner.image = msg->getString();
+            banner.bannerType = msg->getU8();
+            switch (banner.bannerType) {
+                case Otc::Store_Type_Actions_t::OPEN_CATEGORY_LINK:
+                case Otc::Store_Type_Actions_t::OPEN_OFFER_LINK:
+                    banner.value = msg->getU8();
+                    break;
+                case Otc::Store_Type_Actions_t::OPEN_CATEGORY:
+                    banner.text1 = msg->getString();
+                    banner.text2 = msg->getString();
+                    break;
+                case Otc::Store_Type_Actions_t::OPEN_OFFER:
+                    banner.offerId = msg->getU32();
+                    break;
+                case Otc::Store_Type_Actions_t::OPEN_SEARCH:
+                    banner.text1 = msg->getString();
+                    break;
+                default:
+                    break;
+            }
+            banner.sortOrder = msg->getU8();
+            banner.source = msg->getU8();
+            storeData.banners.push_back(banner);
+        }
+        storeData.bannerDelay = msg->getU8();
+
+        g_lua.callGlobalField("g_game", "onParseStoreCreateHome", storeData);
+        return;
     }
 
     if (storeData.categoryName == "Search") {
@@ -1716,12 +1662,13 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
         storeInboxCategories.emplace_back(categoryId, msg->getString());
     }
 
-    // ASSUMED(15.40): names from Canary; the official client shows the configuration button if either one is set
-    const bool movable = static_cast<bool>(msg->getU8());
-    const bool heldByPlayer = static_cast<bool>(msg->getU8());
+    // client.exe 14038c0e0: the menu of the window offers the sorting with the first one and "Move Contents to 'Obtain'
+    // Containers" with the second
+    const bool canSort = static_cast<bool>(msg->getU8());
+    const bool canMoveToObtain = static_cast<bool>(msg->getU8());
 
     g_game.processOpenContainer(containerId, containerItem, name, capacity, hasParent, items, isUnlocked, hasPages, containerSize, firstIndex, hasDepotSearch,
-                                storeInboxCategory, storeInboxCategories, movable, heldByPlayer);
+                                storeInboxCategory, storeInboxCategories, canSort, canMoveToObtain);
 }
 
 void ProtocolGame::parseCloseContainer(const InputMessagePtr& msg)
@@ -1995,22 +1942,31 @@ void ProtocolGame::parseWorldLight(const InputMessagePtr& msg)
 
 void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
 {
-    const auto& pos = getPosition(msg);
+    // client.exe 15.40 (14065d3b0): one message can carry entries for several tiles. DELTA moves on from the first
+    // position (18 tiles per row, the steps add up) and DELAY holds the next effect back, in milliseconds
+    constexpr uint16_t DELTA_ROW = 18;
+    const auto origin = getPosition(msg);
+    Position pos = origin;
+    uint16_t steps = 0;
+    uint16_t delay = 0;
+
     uint8_t effectType = msg->getU8();
     while (effectType != Otc::MAGIC_EFFECTS_END_LOOP) {
         switch (effectType) {
             // 15.40 (client.exe 14065d3b0): type 1 reads a u8, type 2 a u16
             case Otc::MAGIC_EFFECTS_DELTA: {
-                msg->getU8();
+                steps += msg->getU8();
+                pos = Position(origin.x + steps % DELTA_ROW, origin.y + steps / DELTA_ROW, origin.z);
                 break;
             }
             case Otc::MAGIC_EFFECTS_DELAY: {
-                msg->getU16();
+                delay = msg->getU16();
                 break;
             }
 
             case Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT:
             case Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT_REVERSED: {
+                delay = 0; // only effects wait
                 const uint16_t shotId = msg->getU16();
                 const auto offsetX = static_cast<int8_t>(msg->getU8());
                 const auto offsetY = static_cast<int8_t>(msg->getU8());
@@ -2038,6 +1994,7 @@ void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
             case Otc::MAGIC_EFFECTS_CREATE_EFFECT: {
                 const uint16_t effectId = msg->getU16();
                 const uint16_t effectSource = msg->getU8();
+                const uint16_t effectDelay = std::exchange(delay, 0);
                 if (!g_things.isValidDatId(effectId, ThingCategoryEffect)) {
                     // break (not continue): the next type byte must still be read below
                     g_logger.traceError("invalid effect id {}", effectId);
@@ -2047,7 +2004,11 @@ void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
                 const auto& effect = std::make_shared<Effect>();
                 effect->setId(effectId);
                 effect->setSource(static_cast<Otc::MagicEffectSources>(effectSource));
-                g_map.addThing(effect, pos);
+                if (effectDelay == 0) {
+                    g_map.addThing(effect, pos);
+                } else {
+                    g_dispatcher.scheduleEvent([effect, pos] { g_map.addThing(effect, pos); }, effectDelay);
+                }
                 break;
             }
 
@@ -2199,23 +2160,9 @@ void ProtocolGame::parseItemClasses(const InputMessagePtr& msg)
         }
     }
 
-    forgeConfig.dustPercent = msg->getU8();
-    forgeConfig.dustToSliver = msg->getU8();
-    forgeConfig.sliverToCore = msg->getU8();
-    forgeConfig.dustPercentUpgrade = msg->getU8();
-    forgeConfig.maxDustLevel = msg->getU16();
-    forgeConfig.maxDustCap = msg->getU16();
-    forgeConfig.normalDustFusion = msg->getU8();
-    if (forgeConfig.hasConvergence) {
-        forgeConfig.convergenceDustFusion = msg->getU8();
-    }
-    forgeConfig.normalDustTransfer = msg->getU8();
-    if (forgeConfig.hasConvergence) {
-        forgeConfig.convergenceDustTransfer = msg->getU8();
-    }
-    forgeConfig.fusionChanceBase = msg->getU8();
-    forgeConfig.fusionChanceImproved = msg->getU8();
-    forgeConfig.fusionReduceTierLoss = msg->getU8();
+    // The last byte is the level of the dust limit (0 to 225): the client.exe stores it in the exaltation storage and
+    // shows (level + 5) * 20. The costs, the chances and the maximum are constants of the client, not of the packet.
+    forgeConfig.dustLimitLevel = msg->getU8();
 
     g_lua.callGlobalField("g_game", "forgeData", forgeConfig);
 }
@@ -2248,7 +2195,7 @@ void ProtocolGame::parseOpenForge(const InputMessagePtr& msg)
         for (auto j = 0; j < items; ++j) {
             ForgeItemInfo item;
             item.id = msg->getU16();
-            item.tier = msg->getU8();
+            item.tier = readTierIfClassified(msg, item.id);
             item.count = msg->getU16();
             slotItems.emplace_back(item);
         }
@@ -2264,7 +2211,7 @@ void ProtocolGame::parseOpenForge(const InputMessagePtr& msg)
         for (auto j = 0; j < donorCount; ++j) {
             ForgeItemInfo donor;
             donor.id = msg->getU16();
-            donor.tier = msg->getU8();
+            donor.tier = readTierIfClassified(msg, donor.id);
             donor.count = msg->getU16();
             transfer.donors.emplace_back(donor);
         }
@@ -2289,7 +2236,7 @@ void ProtocolGame::parseOpenForge(const InputMessagePtr& msg)
         for (auto j = 0; j < donorCount; ++j) {
             ForgeItemInfo donor;
             donor.id = msg->getU16();
-            donor.tier = msg->getU8();
+            donor.tier = readTierIfClassified(msg, donor.id);
             donor.count = msg->getU16();
             transfer.donors.emplace_back(donor);
         }
@@ -2304,7 +2251,7 @@ void ProtocolGame::parseOpenForge(const InputMessagePtr& msg)
         }
         data.convergenceTransfers.emplace_back(transfer);
     }
-    data.dustLevel = msg->getU16();
+    data.dustLimitLevel = msg->getU8(); // the same field as the end of the 0x86
 
     return g_lua.callGlobalField("g_game", "onOpenForge", data);
 }
@@ -2768,10 +2715,10 @@ void ProtocolGame::parsePlayerState(const InputMessagePtr& msg) const
 
 void ProtocolGame::parsePlayerCancelAttack(const InputMessagePtr& msg)
 {
-    // 15.40 (client.exe): 0xA3 UPDATETARGET = u32 (+0x18), u32 (+0x1c)
-    const uint32_t seq = msg->getU32();
-    msg->getU32(); // ASSUMED(15.40): meaning unknown, not used
-    g_game.processAttackCancel(seq);
+    // 0xA3 UPDATETARGET, 15.40 (client.exe 1406e3cd0): u32 id of the old target, u32 id of the new one (0 = none)
+    const uint32_t oldTargetId = msg->getU32();
+    const uint32_t newTargetId = msg->getU32();
+    g_game.processUpdateTarget(oldTargetId, newTargetId);
 }
 
 void ProtocolGame::parsePlayerModes(const InputMessagePtr& msg)
@@ -2813,8 +2760,8 @@ void ProtocolGame::parseUnlockedSpells(const InputMessagePtr& msg)
 }
 
 // 0x60 SPELLDATAMODIFICATION (client.exe 15.40, FUN_14066cea0): u16 n, n x {u16 spell id, u8 type, s32 value}.
-// The type is the enum SPELL_MODIFICATION_COOLDOWN_MILLISECONDS / _MANA / _PRIMARY_GROUP_COOLDOWN_MILLISECONDS /
-// _SECONDARY_GROUP_COOLDOWN_MILLISECONDS. ASSUMED(15.40): the values 0..3 in that order.
+// The type is the enum SPELL_MODIFICATION: 0 mana, 1 cooldown, 2 cooldown of the primary group, 3 cooldown of the
+// secondary group (milliseconds).
 void ProtocolGame::parseSpellDataModification(const InputMessagePtr& msg)
 {
     const uint16_t count = msg->getU16();
@@ -3189,8 +3136,8 @@ namespace
         }
 
         // 15.40 (client.exe 140663560): u8 mode, bool mounted, then by mode: 0 bool random mount; 3 u32;
-        // 4 and 5 u16 n x {u16, u16}; 5 also the podium (position ASSUMED(15.40): the .txt does not transcribe it,
-        // the Canary sends it), u16 item, u8 stackpos, bool, bool, u8 direction
+        // 4 and 5 u16 n x {u16, u16}; 5 also the podium: position (read at 140663916), u16 item, u8 stackpos, bool, bool,
+        // u8 direction
         data.mode = msg->getU8();
         data.mounted = msg->getU8() != 0;
         if (data.mode == 0) {
@@ -3265,12 +3212,11 @@ void ProtocolGame::parseOpenOutfitWindow(const InputMessagePtr& msg) const
 // 0xC2 CONFIGURECREATUREPODIUM, 15.40 (client.exe 140663a60): visual of the creature on the podium, u16 (+0x38),
 // bool (entries carry name and visual), u16 n x {u16 race; with the bool: string16 name, visual}, position,
 // u16 podium item, u8 stackpos, bool podium visible, bool creature visible, u8 direction.
-// The visual is read at vtable +0xb0; ASSUMED(15.40): as visual(1, 1, 1) (u16 item id when looktype is 0), what the
-// Canary sends (sendMonsterPodiumWindow / sendPodiumDetails).
+// The visual is read with colours, addons and the u16 item id when the looktype is 0 (three flags set at 140663ad5).
 void ProtocolGame::parseConfigureCreaturePodium(const InputMessagePtr& msg)
 {
     const Outfit currentOutfit = getOutfit(msg, false);
-    const uint16_t chosenRace = msg->getU16(); // +0x38; ASSUMED(15.40): the chosen race (currentRaceID of the QML; the Canary sends 0)
+    const uint16_t chosenRace = msg->getU16(); // chosenRace of the window (client.exe 140387d40)
     const bool isBoss = msg->getU8() != 0;
 
     std::vector<std::tuple<uint16_t, std::string, Outfit>> entries;
@@ -3589,10 +3535,10 @@ void ProtocolGame::parseBestiaryCharmsData(const InputMessagePtr& msg)
     for (auto i = 0; i < finishedMonstersSize; ++i) {
         BestiaryFinishedMonster entry;
         entry.raceId = msg->getU16();
-        entry.flag = msg->getU8() != 0;
-        entry.hasValue = msg->getU8() != 0;
-        if (entry.hasValue)
-            entry.value = msg->getU8();
+        entry.onlyMinor = msg->getU8() != 0;
+        entry.hasCharm = msg->getU8() != 0;
+        if (entry.hasCharm)
+            entry.charmCategory = msg->getU8();
         charmData.finishedMonsters.emplace_back(entry.raceId);
         charmData.finishedMonsterEntries.emplace_back(entry);
     }
@@ -4586,7 +4532,9 @@ namespace
             { "rewardReroll", monster.rewardReroll },
             { "rarity", monster.rarity },
             { "isActive", monster.isActive },
-            { "isCompleted", monster.isCompleted },
+            { "canClaim", monster.canClaim },
+            { "isEscalated", monster.isEscalated },
+            { "isBestiaryCompleted", monster.isBestiaryCompleted },
             { "isElite", monster.isElite },
             { "elitePoints", monster.elitePoints },
             { "dust", monster.dust }
@@ -4631,13 +4579,20 @@ namespace
         };
     }
 
+    // the packet carries the number of the point on sale, or of the last one when all are bought (client.exe 140594a70)
+    uint16_t getBoughtPromotionPoints(const uint16_t point, const uint8_t status)
+    {
+        return status == Otc::TASK_BOARD_SHOP_STATUS_BOUGHT || point == 0 ? point : point - 1;
+    }
+
     std::map<std::string, uint32_t> toWeeklyMonsterMap(const TaskBoardWeeklyMonsterData& monster)
     {
         return {
             { "raceId", monster.raceId },
             { "current", monster.current },
             { "total", monster.total },
-            { "state", monster.state }
+            { "state", monster.state },
+            { "isBestiaryCompleted", monster.isBestiaryCompleted }
         };
     }
 
@@ -4712,28 +4667,26 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         monster.raceId = msg->getU16();
         monster.totalKills = msg->getU16();
         monster.rewardXp = msg->getU32();
-        uint8_t bountyState = 0;
-        // 15.40 (read from the official client's bounty model): u32 Elite experience, u16 bounty points, u16 kills,
-        // u8 state, u8 marker, bool Elite, u16 Elite Bounty Points, bool escalated, bool Bestiary completed, u16 dust.
-        // The order follows the packet dump and the model offsets; the model names come from the QML roles (ASSUMED(15.40): field-to-offset link).
-        // Types and order match 0x5B_TASKBOARD.txt type 0 (r3..r16); the header after the list matches r17..r37.
+        // 15.40 (client.exe 140594a70 and the roles of the bounty model, 1405c2ba0): u32 Elite experience, u16 bounty
+        // points, u16 kills, u8 state (0 not selected, 1 in progress, 2 reward to claim), u8 marker, bool Elite, u16 dust,
+        // bool escalated, bool Bestiary completed, u16 Elite Bounty Points
         const uint32_t eliteXp = msg->getU32();
         monster.rewardPoints = msg->getU16();
         monster.currentKills = msg->getU16();
-        bountyState = msg->getU8();
+        const uint8_t bountyState = msg->getU8();
         monster.rarity = std::min<uint8_t>(msg->getU8(), 3);
         monster.isElite = msg->getU8() != 0 ? 1 : 0;
-        monster.elitePoints = msg->getU16();
-        msg->getU8(); // isEscalated
-        msg->getU8(); // isBestiaryCompleted
         monster.dust = msg->getU16();
-        if (monster.isElite && eliteXp > 0) {
+        monster.isEscalated = msg->getU8() != 0 ? 1 : 0;
+        monster.isBestiaryCompleted = msg->getU8() != 0 ? 1 : 0;
+        monster.elitePoints = msg->getU16();
+        if (monster.isElite) {
             monster.rewardXp = eliteXp;
         }
         // Server does not expose per-monster reroll reward; assume 1 for UI display.
         monster.rewardReroll = 1;
         monster.isActive = (bountyState == 1 || bountyState == 2) ? 1 : 0;
-        monster.isCompleted = bountyState == 3 ? 1 : 0;
+        monster.canClaim = bountyState == 2 ? 1 : 0;
         monsters.emplace_back(monster);
     }
 
@@ -4825,9 +4778,7 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
         task.raceId = msg->getU16();
         task.total = msg->getU16();
         task.current = msg->getU16();
-        // 15.40 (0x5B_TASKBOARD.txt type 1, r41..r44: u16, u16, u16, bool +0x24); the bool is not named by any role
-        // of the official model (ASSUMED(15.40): completed)
-        msg->getU8();
+        task.isBestiaryCompleted = msg->getU8() != 0 ? 1 : 0; // client.exe 1405c4af0
         task.state = (task.total > 0 && task.current >= task.total) ? 1 : 0;
         monsters.emplace_back(task);
     }
@@ -4837,9 +4788,7 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
     for (auto i = 0; std::cmp_less(i, deliveryTasksCount); ++i) {
         TaskBoardWeeklyItemData task;
         task.slotIndex = msg->getU8();
-        task.itemId = msg->getU16();
-        msg->getU8(); // unknown1
-        msg->getU8(); // unknown2
+        task.itemId = static_cast<uint16_t>(msg->getU32());
         task.total = msg->getU32();
         task.current = msg->getU32();
         task.claimed = msg->getU8();
@@ -4904,22 +4853,20 @@ void ProtocolGame::parseTaskBoardShopData(const InputMessagePtr& msg)
 
         if (item.offerType >= Otc::TASK_BOARD_SHOP_ELITE_PROMOTION && item.offerType <= Otc::TASK_BOARD_SHOP_ELITE_REROLL_LIMIT) {
             // 15.40: offers of Elite Bounty Points, no title or description; the promotion carries a u16 like the Wheel one
-            if (item.offerType == Otc::TASK_BOARD_SHOP_ELITE_PROMOTION) {
-                const uint16_t purchasedDisplayValue = msg->getU16();
-                item.currentPurchases = purchasedDisplayValue > 0 ? purchasedDisplayValue - 1 : 0;
-            }
+            const uint16_t point = item.offerType == Otc::TASK_BOARD_SHOP_ELITE_PROMOTION ? msg->getU16() : 0;
             item.price = msg->getU32();
             item.nextCost = item.price;
             item.status = msg->getU8();
             item.bought = item.status == Otc::TASK_BOARD_SHOP_STATUS_BOUGHT ? 1 : 0;
+            item.currentPurchases = getBoughtPromotionPoints(point, item.status);
         } else if (offerType == Otc::TASK_BOARD_SHOP_OFFER_BONUS_PROMOTION) {
-            const uint16_t purchasedDisplayValue = msg->getU16();
+            const uint16_t point = msg->getU16();
             item.nextCost = msg->getU32();
             const uint8_t status = msg->getU8();
 
             item.status = status;
             item.price = item.nextCost;
-            item.currentPurchases = purchasedDisplayValue > 0 ? purchasedDisplayValue - 1 : 0;
+            item.currentPurchases = getBoughtPromotionPoints(point, status);
             item.bought = (status == Otc::TASK_BOARD_SHOP_STATUS_BOUGHT || item.nextCost == 0) ? 1 : 0;
         } else {
             item.title = msg->getString();
@@ -5285,10 +5232,11 @@ void ProtocolGame::parsePassiveCooldown(const InputMessagePtr& msg)
         const bool canDecay = msg->getU8() != 0;        // (bool) timer is running? => used as canDecay
         g_lua.callGlobalField("g_game", "onPassiveData", currentCooldown, maxCooldown, canDecay, abilityId);
     } else if (dataType == 1) {
-        // ASSUMED(15.40): meaning of the two bytes
-        const uint8_t first = msg->getU8();
-        const uint8_t second = msg->getU8();
-        g_lua.callGlobalField("g_game", "onPassiveDataExtra", abilityId, first, second);
+        // counter of an ability that has one instead of a cooldown: current and maximum (0 = not available). The only
+        // ability of the 15.40, Gift of Life, has a cooldown (client.exe 1405a70f0, 140690570)
+        const uint8_t current = msg->getU8();
+        const uint8_t maximum = msg->getU8();
+        g_lua.callGlobalField("g_game", "onPassiveCounter", abilityId, current, maximum);
     }
 }
 
@@ -5347,8 +5295,7 @@ void ProtocolGame::parseCharacterTradeConfiguration(const InputMessagePtr& msg)
             const auto name = msg->getString();
             const uint16_t level = msg->getU16();
             const uint8_t vocation = msg->getU8(); // value % 10 is the base vocation, 10 and above is promoted
-            // 0x80_CHARACTER_TRADE_CONFIGURATION.txt: visual(1, ?, ?), colors confirmed; ASSUMED(15.40): addons byte and
-            // the item id of looktype 0 are read (the .txt leaves those two arguments unidentified)
+            // visual with colours, addons and the item id of looktype 0 (three flags set at client.exe 140674d6e)
             const Outfit outfit = getOutfit(msg, false);
             const uint8_t worldType = msg->getU8();
             const uint32_t minimumEnd = msg->getU32();
@@ -5507,13 +5454,14 @@ void ProtocolGame::parseUpdateImpactTracker(const InputMessagePtr& msg)
     const uint8_t analyzerType = msg->getU8();
     const uint32_t amount = msg->getU32();
 
-    // 15.40 (client.exe 1406646a0): u8 type, u32 value; type 1: u32 (+0x2c), u8 element; type 2: u8 element, string16
+    // 15.40 (client.exe 1406646a0, 1402c1260): u8 type, u32 value; type 1: the value is the physical damage of the hit,
+    // u32 its elemental damage, u8 element of the latter; type 2: u8 element, string16
     uint8_t effect = 0;  // Default effect for healing
     std::string target = "";  // Default empty target
-    uint32_t extra = 0; // type 1 only, ASSUMED(15.40): meaning unknown
+    uint32_t elementalAmount = 0; // type 1 only
 
     if (analyzerType == 1) {  // ANALYZER_DAMAGE_DEALT
-        extra = msg->getU32();
+        elementalAmount = msg->getU32();
         effect = msg->getU8();  // Element/combat type
     } else if (analyzerType == 2) {  // ANALYZER_DAMAGE_RECEIVED
         effect = msg->getU8();  // Element/combat type
@@ -5521,7 +5469,7 @@ void ProtocolGame::parseUpdateImpactTracker(const InputMessagePtr& msg)
     }
 
     // Call the onImpactTracker callback to expose the data to Lua
-    g_lua.callGlobalField("g_game", "onImpactTracker", analyzerType, amount, effect, target, extra);
+    g_lua.callGlobalField("g_game", "onImpactTracker", analyzerType, amount, effect, target, elementalAmount);
 }
 
 void ProtocolGame::parseItemsPrice(const InputMessagePtr& msg)
@@ -5648,7 +5596,8 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
                 combats.emplace_back(element, specializedMagicLevel);
             }
 
-            // ASSUMED(15.40): Daily Reward boost, its seconds left and Calendar bonus, as at the end of the 0xA0 (same types)
+            // the same three fields that end the 0xA0: Daily Reward boost, its seconds left and Calendar bonus. The official
+            // client stores them (14029ca00..14029cc30) and shows none of them in this tab
             std::vector<uint16_t> closingValues;
             for (auto i = 0; i < 3; ++i) {
                 closingValues.emplace_back(msg->getU16());
@@ -6599,8 +6548,8 @@ void ProtocolGame::parseCloseImbuementWindow(const InputMessagePtr& /*msg*/)
 
 void ProtocolGame::parseError(const InputMessagePtr& msg)
 {
-    // 15.40 (client.exe 14066c4f0): u8 code, string16; code 0x5A adds a u8 and code 0x50 a u32
-    // (ASSUMED(15.40): meaning of the extra value)
+    // 15.40 (client.exe 14066c4f0): u8 code (the window the message belongs to), string16; code 0x5A (warning that only
+    // closes after a countdown) adds u8 seconds and code 0x50 (text of a spell book) u32 item id
     const uint8_t code = msg->getU8();
     const auto& error = msg->getString();
     uint32_t extra = 0;
@@ -7070,7 +7019,7 @@ void ProtocolGame::parseHighscores(const InputMessagePtr& msg)
     for (auto i = 0; i < worldTypeCount; ++i) {
         worldTypes.emplace_back(msg->getU8());
     }
-    const auto selectedBattlEye = static_cast<int8_t>(msg->getU8()); // ASSUMED(15.40): selected BattlEye type (indexOfSelectedBattlEyeType)
+    const auto selectedBattlEye = static_cast<int8_t>(msg->getU8()); // -1 any, 0 not protected, 1 protected, 2 initially protected
 
     std::vector<std::tuple<int32_t, std::string>> vocations;
     const uint8_t vocationCount = msg->getU8();
@@ -7107,13 +7056,13 @@ void ProtocolGame::parseHighscores(const InputMessagePtr& msg)
         highscores.emplace_back(rank, name, title, vocation, world, level, isPlayer, points);
     }
 
-    const auto unknownS8 = static_cast<int8_t>(msg->getU8()); // ASSUMED(15.40): meaning unknown (the Canary sends 0xFF)
+    const auto selectedIndex = static_cast<int8_t>(msg->getU8()); // row to select, -1 none
     const bool showTitleColumn = msg->getU8() != 0; // the Loyalty Title column
-    const uint8_t unknownU8 = msg->getU8(); // ASSUMED(15.40): meaning unknown
+    const uint8_t valueType = msg->getU8(); // title of the score column: 0 Skill Level, 1 Points, 2 Score
     const uint32_t entriesTs = msg->getU32(); // last update
 
     g_game.processHighscore(worlds, selectedWorld, worldTypes, selectedBattlEye, vocations, categories, page, totalPages, highscores,
-                            entriesTs, selectedVocation, selectedCategory, showTitleColumn, unknownS8, unknownU8);
+                            entriesTs, selectedVocation, selectedCategory, showTitleColumn, selectedIndex, valueType);
 }
 
 void ProtocolGame::parseWeaponProficiencyExperience(const InputMessagePtr& msg)

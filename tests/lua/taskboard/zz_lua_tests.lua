@@ -56,7 +56,7 @@ end
 local function bountyMonster(index, extra)
     local m = {
         taskIndex = index, raceId = 100 + index, currentKills = 0, totalKills = 100, rewardXp = 5000,
-        rewardPoints = 7, rewardReroll = 1, rarity = 0, isActive = 0, isCompleted = 0, isElite = 0,
+        rewardPoints = 7, rewardReroll = 1, rarity = 0, isActive = 0, canClaim = 0, isElite = 0,
         elitePoints = 0, dust = 0
     }
     for k, v in pairs(extra or {}) do m[k] = v end
@@ -129,7 +129,7 @@ local function run(finish)
     step(function()
         resetSent()
         C:onBountyServerData({ rerollPoints = 3, claimDaily = 0, difficulty = 2, eliteEnabled = 0, rerollLimit = 10 },
-            { bountyMonster(0, { isActive = 1, currentKills = 100, totalKills = 100 }) }, talismans())
+            { bountyMonster(0, { isActive = 1, canClaim = 1, currentKills = 100, totalKills = 100 }) }, talismans())
     end)
     step(function()
         test('bounty: finished task shows Claim Reward and blocks reroll', function()

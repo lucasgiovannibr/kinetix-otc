@@ -417,9 +417,7 @@ function TaskBoardController:selectTab(n)
 end
 
 function TaskBoardController:openTaskStore()
-    modules.game_store.openShortcut(function()
-        g_game.sendRequestUsefulThings(StoreConst.WEEKLY_TASK_EXPANSION)
-    end)
+    modules.game_store.openOfferLink(StoreOfferLink.PermanentHuntingTaskSlot)
 end
 
 --  Balances

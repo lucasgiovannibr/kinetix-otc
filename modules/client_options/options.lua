@@ -301,10 +301,9 @@ local function migrateSoundSettings()
 end
 
 -- "Show Advanced Options" (OptionsMenuDialog.qml 266-276). It is kept apart from the options table: the official
--- checkbox acts at once and Cancel does not undo it. ASSUMED(15.40): default on, so the full menu of the project stays
--- as it was; the official default was not read from the client.
+-- checkbox acts at once and Cancel does not undo it. Off from the factory (optionsShowAdvanced, client.exe 1400f9420).
 local SHOW_ADVANCED_KEY = 'optionsShowAdvancedOptions'
-local showAdvanced = true
+local showAdvanced = false
 local syncingAdvanced = false
 
 -- Cancel (OptionsMenuDialog.qml 20-36): the values when the window opened (or at the last Apply). classicControl and
@@ -1017,7 +1016,7 @@ controller:setUI('options')
 
 function controller:onInit()
     applyPendingImport()
-    showAdvanced = g_settings.getBoolean(SHOW_ADVANCED_KEY, true)
+    showAdvanced = g_settings.getBoolean(SHOW_ADVANCED_KEY, false)
 
     for k, obj in pairs(options) do
         if type(obj) ~= "table" then
@@ -1175,11 +1174,13 @@ function controller:onGameStart()
     sendClientOptions()
 end
 
--- 0x2E SETCLIENTOPTIONS on login: the server keeps no copy of "Allow All to Inspect Me" (valid for every character of
--- this client, help text of the official option), so it is sent again at each game start. ASSUMED(15.40)
+-- the options the server works with are sent again at each game start, as the official client does (client.exe
+-- 1406f01c0 and 14045a3b0)
 function sendClientOptions()
-    local option = options.allowAllToInspectPlayer
-    option.action(option.value, options, controller, panels, extraWidgets)
+    for _, key in ipairs({ 'allowAllToInspectPlayer', 'alwaysTurnTowardsMoveDirection' }) do
+        local option = options[key]
+        option.action(option.value, options, controller, panels, extraWidgets)
+    end
 end
 
 function controller:onGameEnd()

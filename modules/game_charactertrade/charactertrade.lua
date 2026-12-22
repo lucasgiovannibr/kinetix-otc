@@ -33,8 +33,8 @@ local HINT_CONFIRMATION =
     'If you have selected everything correctly and you are sure that you want to put up this character for auction, "Confirm" your choice.\n\nGo back to a "Previous" page to change your current set up. If you have changed your mind and do not want to sell this character anymore, simply "Cancel" this set up.'
 local HINTS = { HINT_CONDITIONS, HINT_CONFIGURATION, HINT_CONFIRMATION }
 
--- ASSUMED(15.40): the numbers of the world type are the ones our Canary sends (type 0 of packet 0x80)
-local WORLD_TYPES = { [0] = 'Open PvP', [1] = 'Optional PvP', [2] = 'Hardcore PvP' }
+-- world type of the packet 0x80, type 0 (OPEN_PVP to RETRO_HARDCORE_PVP of client.exe)
+local WORLD_TYPES = { [0] = 'Open PvP', [1] = 'Optional PvP', [2] = 'Hardcore PvP', [3] = 'Retro Open PvP', [4] = 'Retro Hardcore PvP' }
 
 local window
 local answerEvent

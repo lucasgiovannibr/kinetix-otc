@@ -494,13 +494,14 @@ function onSupplyTracker(itemId)
   SupplyAnalyser:addSuppliesItems(itemId)
 end
 
-function onImpactTracker(analyzerType, amount, effect, target)
+-- elemental (damage dealt only): the part of the hit that is not physical, with its element in "effect"
+function onImpactTracker(analyzerType, amount, effect, target, elemental)
   if analyzerType == ANALYZER_HEAL then
     HuntingAnalyser:addHealing(amount)
     ImpactAnalyser:addHealing(amount)
   elseif analyzerType == ANALYZER_DAMAGE_DEALT then
-    HuntingAnalyser:addDealDamage(amount)
-    ImpactAnalyser:addDealDamage(amount, effect)
+    HuntingAnalyser:addDealDamage(amount + (elemental or 0))
+    ImpactAnalyser:addDealDamage(amount, elemental or 0, effect)
   elseif analyzerType == ANALYZER_DAMAGE_RECEIVED then
     InputAnalyser:addInputDamage(amount, effect, target)
   end

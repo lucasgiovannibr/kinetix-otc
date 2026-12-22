@@ -16,9 +16,7 @@ XpBoostButton < UIWidget
     source: /images/ui/button-store-storexp
     !tooltip: tr('Increase your experience gain with a temporary XP Boost!')
     anchors.centerIn: parent
-    @onClick: |
-      modules.game_store.toggle()
-      g_game.sendRequestStorePremiumBoost()
+    @onClick: modules.game_store.openCategoryLink(StoreCategoryLink.XpBoost)
 
 MiniWindow
   caption-icon: /images/topbuttons/skills

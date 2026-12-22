@@ -434,7 +434,9 @@ optionsController:setUI('mainoptionspanel', modules.game_interface.getMainRightP
 function optionsController:onInit()
     createButton_large('Store shop', tr('Store shop'), '/images/options/store_large', toggleStore,
     false, 8)
-    optionsController:registerEvents(g_game, { onStoreButtonIndicators = onStoreButtonIndicators })
+    optionsController:registerEvents(g_game, {
+        onStoreButtonIndicators = onStoreButtonIndicators, onStoreDeepLink = onStoreButtonDeepLink
+    })
 
     local config = loadButtonConfig()
     buttonConfigs = config.buttons or {}
@@ -573,11 +575,30 @@ function onStoreButtonIndicators(isSale, isNew)
     if not button then
         return
     end
-    -- ASSUMED(15.40): the trigger of storeButtonController.highlighted is not in the QML nor in the 0x19 reader of
-    -- client.exe (which only has onHighlightStoreButtonEnds); the "new" flag of the 0x19 turns it on
-    setStoreButtonHighlighted(isNew)
+    -- 15.40 (client.exe 1404d7d30): "new" and "sale" both start it and it only stops when the Store opens
+    if isSale or isNew then
+        button.storeHighlightKept = true
+        setStoreButtonHighlighted(true)
+    end
     setStoreButtonFlag(button, 'flagNew', '/game_store/images/button-store-new', isNew, true)
     setStoreButtonFlag(button, 'flagSale', '/game_store/images/button-store-sale', isSale, false)
+end
+
+-- 0xA8 (client.exe 1404d7c00): a target also starts the highlight; the Home takes it away unless the 0x19 started it
+function onStoreButtonDeepLink(actionType)
+    local button = getStoreButton()
+    if button and (actionType ~= 0 or not button.storeHighlightKept) then
+        setStoreButtonHighlighted(actionType ~= 0)
+    end
+end
+
+-- the Store opened (client.exe 1404d7e20)
+function endStoreButtonHighlight()
+    local button = getStoreButton()
+    if button then
+        button.storeHighlightKept = false
+        setStoreButtonHighlighted(false)
+    end
 end
 
 function toggleStore()
@@ -616,6 +637,7 @@ end
 
 function optionsController:onGameEnd()
     onStoreButtonIndicators(false, false)
+    endStoreButtonHighlight()
 end
 
 function changeOptionsSize()

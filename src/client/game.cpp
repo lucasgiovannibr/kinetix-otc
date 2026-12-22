@@ -63,6 +63,7 @@ void Game::resetGameStates()
     m_dead = false;
     m_serverBeat = 50;
     m_seq = 0;
+    m_ownChannelId = 0;
     m_ping = -1;
     m_mapUpdatedAt = 0;
     m_mapUpdateTimer = { true, Timer{} };
@@ -265,7 +266,7 @@ void Game::processTalk(const std::string_view name, const uint16_t level, const 
 }
 
 void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& containerItem, const std::string_view name, const uint8_t capacity, const bool hasParent, const std::vector<ItemPtr>& items, const bool isUnlocked, const bool hasPages, const uint16_t containerSize, const uint16_t firstIndex, const bool hasDepotSearch,
-                                const uint8_t storeInboxCategory, const std::vector<std::tuple<int, std::string>>& storeInboxCategories, const bool movable, const bool heldByPlayer)
+                                const uint8_t storeInboxCategory, const std::vector<std::tuple<int, std::string>>& storeInboxCategories, const bool canSort, const bool canMoveToObtain)
 {
     const auto& container(ContainerPtr(new Container(containerId, capacity, name, containerItem, hasParent, isUnlocked, hasPages, containerSize, firstIndex)));
     const auto previousContainer = getContainer(containerId);
@@ -274,8 +275,8 @@ void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& contai
     container->m_hasDepotSearch = hasDepotSearch;
     container->m_storeInboxCategory = storeInboxCategory;
     container->m_storeInboxCategories = storeInboxCategories;
-    container->m_movable = movable;
-    container->m_heldByPlayer = heldByPlayer;
+    container->m_canSort = canSort;
+    container->m_canMoveToObtain = canMoveToObtain;
     container->onAddItems(items);
 
     // we might want to close a container here
@@ -336,11 +337,14 @@ void Game::processOpenPrivateChannel(const std::string_view name)
 
 void Game::processOpenOwnPrivateChannel(const uint16_t channelId, const std::string_view name, const std::vector<std::string>& participants)
 {
+    m_ownChannelId = channelId;
     g_lua.callGlobalField("g_game", "onOpenOwnPrivateChannel", channelId, name, participants);
 }
 
 void Game::processCloseChannel(const uint16_t channelId)
 {
+    if (channelId == m_ownChannelId)
+        m_ownChannelId = 0;
     g_lua.callGlobalField("g_game", "onCloseChannel", channelId);
 }
 
@@ -473,7 +477,7 @@ void Game::processItemDetail(const ItemInspectionData& data)
     g_lua.callGlobalField("g_game", "onParseItemDetail", data);
 }
 
-// closingValues: the three u16 that end the 0xDA type 1 of 15.40 (ASSUMED(15.40): meaning unknown)
+// closingValues: Daily Reward boost, its seconds left and Calendar bonus
 void Game::processCyclopediaCharacterGeneralStats(const CyclopediaCharacterGeneralStats& stats, const std::vector<std::vector<uint16_t>>& skills,
                                                 const std::vector<std::tuple<uint8_t, int16_t>>& combats,
                                                 const std::vector<uint16_t>& closingValues)
@@ -555,10 +559,23 @@ void Game::processUpdateBestiaryCharmsData(const BestiaryCharmsData& charmData)
     g_lua.callGlobalField("g_game", "onUpdateBestiaryCharmsData", charmData);
 }
 
-void Game::processAttackCancel(const uint32_t seq)
+// 0xA3 UPDATETARGET, 15.40 (client.exe 1406e3cd0): the attack target with the old id becomes the creature with the new
+// one (0 = none) and the follow target is cleared; otherwise the same with the follow target. Nothing goes back to the
+// server. A target id of 0 means "no target", so (0, 0) ends the current one.
+void Game::processUpdateTarget(const uint32_t oldTargetId, const uint32_t newTargetId)
 {
-    if (isAttacking() && (seq == 0 || m_seq == seq))
-        cancelAttack();
+    const auto matches = [oldTargetId](const CreaturePtr& target) {
+        return target && (oldTargetId == 0 || target->getId() == oldTargetId);
+    };
+    const CreaturePtr newTarget = newTargetId != 0 ? g_map.getCreatureById(newTargetId) : nullptr;
+
+    if (matches(m_attackingCreature)) {
+        setFollowingCreature(nullptr);
+        setAttackingCreature(newTarget);
+    } else if (matches(m_followingCreature)) {
+        setAttackingCreature(nullptr);
+        setFollowingCreature(newTarget);
+    }
 }
 
 void Game::processWalkCancel(const Otc::Direction direction)
@@ -788,7 +805,9 @@ void Game::move(const ThingPtr& thing, const Position& toPos, int count)
         return;
 
     const auto thingId = thing->isCreature() ? static_cast<int>(Proto::Creature) : thing->getId();
-    m_protocolGame->sendMove(thing->getPosition(), thingId, thing->getStackPos(), toPos, count);
+    const auto& target = toPos.x == 0xffff && (toPos.y & 0x40) ? getContainer(toPos.y & 0x0f) : nullptr;
+    const bool manualSort = m_manualSortMode && target && target->canSort();
+    m_protocolGame->sendMove(thing->getPosition(), thingId, thing->getStackPos(), toPos, count, manualSort);
 }
 
 void Game::moveToParentContainer(const ThingPtr& thing, const int count)
@@ -1070,6 +1089,8 @@ void Game::leaveChannel(const uint16_t channelId)
     if (!canPerformGameAction())
         return;
 
+    if (channelId == m_ownChannelId)
+        m_ownChannelId = 0;
     m_protocolGame->sendLeaveChannel(channelId);
 }
 
@@ -1094,7 +1115,7 @@ void Game::inviteToOwnChannel(const std::string_view name)
     if (!canPerformGameAction() || name.empty())
         return;
 
-    m_protocolGame->sendInviteToOwnChannel(name);
+    m_protocolGame->sendInviteToOwnChannel(name, m_ownChannelId);
 }
 
 void Game::excludeFromOwnChannel(const std::string_view name)
@@ -1102,7 +1123,7 @@ void Game::excludeFromOwnChannel(const std::string_view name)
     if (!canPerformGameAction() || name.empty())
         return;
 
-    m_protocolGame->sendExcludeFromOwnChannel(name);
+    m_protocolGame->sendExcludeFromOwnChannel(name, m_ownChannelId);
 }
 
 void Game::joinAggression(const uint32_t creatureId)
@@ -1562,12 +1583,12 @@ void Game::moveContainerContentToManaged(const ContainerPtr& container, const bo
     m_protocolGame->sendMoveContainerContentToManaged(container->getId(), nested);
 }
 
-void Game::buyStoreOffer(const uint32_t offerId, const uint8_t action, const std::string_view& name, const uint8_t type, const std::string_view& location)
+void Game::buyStoreOffer(const uint32_t offerId, const bool cosmeticTokens, const uint8_t type, const std::string_view& name, const uint8_t sex)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendBuyStoreOffer(offerId, action, name, type, location);
+    m_protocolGame->sendBuyStoreOffer(offerId, cosmeticTokens, type, name, sex);
 }
 
 void Game::requestTransactionHistory(const uint32_t page, const uint32_t entriesPerPage)
@@ -1578,52 +1599,52 @@ void Game::requestTransactionHistory(const uint32_t page, const uint32_t entries
     m_protocolGame->sendRequestTransactionHistory(page, entriesPerPage);
 }
 
-void Game::requestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, const uint8_t sortOrder, const uint8_t serviceType)
+void Game::requestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, const uint8_t sortOrder, const uint8_t source)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendRequestStoreOffers(categoryName, subCategory, sortOrder, serviceType);
+    m_protocolGame->sendRequestStoreOffers(categoryName, subCategory, sortOrder, source);
 }
 
-void Game::sendRequestStoreHome()
+void Game::sendRequestStoreHome(const uint8_t sortOrder, const uint8_t source)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendRequestStoreHome();
+    m_protocolGame->sendRequestStoreHome(sortOrder, source);
 }
 
-void Game::sendRequestStorePremiumBoost()
+void Game::requestStoreCategoryLink(const uint8_t category, const uint8_t sortOrder, const uint8_t source)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendRequestStorePremiumBoost();
+    m_protocolGame->requestStoreCategoryLink(category, sortOrder, source);
 }
 
-void Game::sendRequestUsefulThings(const uint8_t serviceType)
+void Game::requestStoreOfferLink(const uint8_t offer, const uint8_t sortOrder, const uint8_t source)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendRequestUsefulThings(serviceType);
+    m_protocolGame->requestStoreOfferLink(offer, sortOrder, source);
 }
 
-void Game::sendRequestStoreOfferById(const uint32_t offerId, const uint8_t sortOrder, const uint8_t serviceType)
+void Game::sendRequestStoreOfferById(const uint32_t offerId, const uint8_t sortOrder, const uint8_t source)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendRequestStoreOfferById(offerId, sortOrder, serviceType);
+    m_protocolGame->sendRequestStoreOfferById(offerId, sortOrder, source);
 }
 
-void Game::sendRequestStoreSearch(const std::string_view searchText, const uint8_t sortOrder, const uint8_t serviceType)
+void Game::sendRequestStoreSearch(const std::string_view searchText, const uint8_t sortOrder, const uint8_t source)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendRequestStoreSearch(searchText, sortOrder, serviceType);
+    m_protocolGame->sendRequestStoreSearch(searchText, sortOrder, source);
 }
 
 void Game::openStore(const uint8_t serviceType, const std::string_view category)
@@ -1803,9 +1824,8 @@ Otc::OperatingSystem_t Game::getOs()
     // Canary it is the OTClient after the login (ProtocolGame::sendOtcrHello).
     if (g_app.getOs() == "mac")
         return Otc::CLIENTOS_NEW_MAC;
-
-    // Windows and Linux: the official Linux value (4) changes the RSA block layout of the 0x0A, which this client
-    // does not write, so Linux sends the Windows value too.
+    if (g_app.getOs() == "linux")
+        return Otc::CLIENTOS_NEW_LINUX;
     return Otc::CLIENTOS_NEW_WINDOWS;
 }
 
@@ -2202,17 +2222,18 @@ void Game::stashStowItem(const Position& position, const uint16_t itemId, const 
     m_protocolGame->sendStashStow(position, itemId, count, stackpos, action);
 }
 
-void Game::requestHighscore(const uint8_t action, const uint8_t category, const uint32_t vocation, const std::string_view world, const uint8_t worldType, const uint8_t battlEye, const uint16_t page, const uint8_t totalPages)
+void Game::requestHighscore(const uint8_t action, const uint8_t category, const uint32_t vocation, const std::string_view world, const std::vector<uint8_t>& worldTypes, const int8_t battlEye, const uint16_t page, const uint8_t linesPerPage)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendHighscoreInfo(action, category, vocation, world, worldType, battlEye, page, totalPages);
+    m_protocolGame->sendHighscoreInfo(action, category, vocation, world, worldTypes, battlEye, page, linesPerPage);
 }
 
-// ASSUMED(15.40): the s8 after the world types is the selected BattlEye type (indexOfSelectedBattlEyeType of the QML)
+// selectedBattlEye: -1 any, 0 not protected, 1 protected, 2 initially protected; selectedIndex: the row to select, -1 none;
+// valueType: 0 Skill Level, 1 Points, 2 Score (client.exe 140515680)
 // g_game.onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye, vocations, categories, page, totalPages,
-//                             entries, lastUpdate, selectedVocation, selectedCategory, showTitleColumn, unknownS8, unknownU8)
+//                             entries, lastUpdate, selectedVocation, selectedCategory, showTitleColumn, selectedIndex, valueType)
 void Game::processHighscore(const std::vector<std::string>& worlds, const std::string_view selectedWorld,
                             const std::vector<uint8_t>& worldTypes, const int8_t selectedBattlEye,
                             const std::vector<std::tuple<int32_t, std::string>>& vocations,
@@ -2220,10 +2241,10 @@ void Game::processHighscore(const std::vector<std::string>& worlds, const std::s
                             const uint16_t page, const uint16_t totalPages,
                             const std::vector<std::tuple<uint32_t, std::string, std::string, uint8_t, std::string, uint16_t, bool, uint64_t>>& highscores,
                             const uint32_t entriesTs, const int32_t selectedVocation, const uint8_t selectedCategory, const bool showTitleColumn,
-                            const int8_t unknownS8, const uint8_t unknownU8)
+                            const int8_t selectedIndex, const uint8_t valueType)
 {
     g_lua.callGlobalField("g_game", "onProcessHighscores", worlds, selectedWorld, worldTypes, selectedBattlEye, vocations, categories,
-                          page, totalPages, highscores, entriesTs, selectedVocation, selectedCategory, showTitleColumn, unknownS8, unknownU8);
+                          page, totalPages, highscores, entriesTs, selectedVocation, selectedCategory, showTitleColumn, selectedIndex, valueType);
 }
 
 // 0xB1 with status != 0: nothing else comes (no highscores available)
@@ -2295,9 +2316,10 @@ void Game::inspectCharacter(const uint32_t creatureId, const uint8_t tab)
     if (!canPerformGameAction())
         return;
 
-    if (creatureId == 0)
+    // 6 allow all and 7 revoke all carry no creature
+    if (creatureId == 0 && tab != 6 && tab != 7)
         return;
-    
+
     m_protocolGame->sendInspectCharacter(creatureId, tab);
 }
 

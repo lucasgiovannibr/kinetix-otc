@@ -305,7 +305,7 @@ local function hoverText(data, currentType)
             return tr("You do not have enough dust to raise the limit.")
         end
         return tr("Click here to spend %d dust to increase your limit from %d to %d.",
-            conversion.dustMaxIncreaseCost, dustMax, dustMax + 20)
+            conversion.dustMaxIncreaseCost, dustMax, dustMax + FORGE_DUST_LIMIT_STEP)
     end
 
     if currentType == "transfer-convergence" then

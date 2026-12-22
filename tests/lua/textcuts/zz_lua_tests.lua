@@ -206,7 +206,8 @@ end)
 local storePage
 local function watchStore()
     storePage = nil
-    modules.game_store.openCategory = function(category, product) storePage = category .. '/' .. tostring(product) end
+    modules.game_store.openCategoryLink = function(category) storePage = 'category ' .. category end
+    modules.game_store.openOfferLink = function(offer) storePage = 'offer ' .. offer end
 end
 
 case('blessings', function()
@@ -222,7 +223,7 @@ case('blessings', function()
 end, function()
     local window = modules.game_blessing.getWindow()
     window.record.entries:getChildren()[2].store.onClick()
-    assert(storePage == 'Blessings/Wisdom of Solitude', 'store page: ' .. tostring(storePage))
+    assert(storePage == 'offer ' .. StoreOfferLink.WisdomOfSolitude, 'store page: ' .. tostring(storePage))
     modules.game_blessing.hide()
 end)
 
@@ -241,7 +242,7 @@ for _, premium in ipairs({ false, true }) do
         fits(tier:getChildById('label'), 'tier')
         assert(tier:isChecked() == not premium, 'blue look')
         tier.onClick()
-        assert((storePage == 'Premium Time/nil') == not premium, 'store page: ' .. tostring(storePage))
+        assert((storePage == 'category ' .. StoreCategoryLink.PremiumTime) == not premium, 'store page: ' .. tostring(storePage))
         g_game.getLocalPlayer().isPremium = function() return true end
         modules.game_imbuing.hide()
     end)

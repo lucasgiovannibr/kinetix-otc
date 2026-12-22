@@ -347,7 +347,7 @@ UIWidget
       margin-left: 311
       size: 26 20
       image-source: /images/game/prey/prey_smallstore
-      @onClick: modules.game_mainpanel.toggleStore()
+      @onClick: modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
 
     TibiaTextField
       id: OwnValueEdit

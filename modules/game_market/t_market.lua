@@ -191,10 +191,11 @@ function updateMarketClassFilter(enabled)
     updateMarketTierFilter(enabled)
 end
 
--- categories with the "Buy %1" button that opens the Store on the same category (showStoreDeeplink)
--- ASSUMED(15.40): the controller decides it in C++; the project had the button only for Potions
+-- categories with the "Buy %1" button that opens the Store on the same category (showStoreDeeplink): only Potions and
+-- Runes (client.exe 140526ec0)
 local storeDeeplinkCategories = {
-    [MarketCategory.Potions] = 'Potions'
+    [MarketCategory.Potions] = { name = 'Potions', link = StoreCategoryLink.Potions },
+    [MarketCategory.Runes] = { name = 'Runes', link = StoreCategoryLink.Runes }
 }
 
 local function isTibiaCoin(itemId)
@@ -486,27 +487,23 @@ end
 
 -- ------------------------------------------------------------------ Store deeplink ("Buy %1")
 function updateStoreButton(categoryId)
-    local name = categoryId and storeDeeplinkCategories[categoryId]
+    local category = categoryId and storeDeeplinkCategories[categoryId]
     for _, button in ipairs({ mainMarket.storeButton, marketWindow.contentPanel.detailsMarket.storeButton }) do
-        button:setVisible(name ~= nil)
-        if name then
-            button:setText(tr('Buy %s', tr(name)))
+        button:setVisible(category ~= nil)
+        if category then
+            button:setText(tr('Buy %s', tr(category.name)))
         end
     end
-    mainMarket.storeButton.categoryName = name
+    mainMarket.storeButton.categoryLink = category and category.link
 end
 
 function openStoreDeeplink()
-    local name = mainMarket.storeButton.categoryName
-    if not name or not modules.game_store then
+    local link = mainMarket.storeButton.categoryLink
+    if not link or not modules.game_store then
         return
     end
     closeMarket()
-    if modules.game_store.openStoreCategory then
-        modules.game_store.openStoreCategory(name)
-    elseif modules.game_store.show then
-        modules.game_store.show()
-    end
+    modules.game_store.openCategoryLink(link)
 end
 
 local function depotKey(itemId, tier)

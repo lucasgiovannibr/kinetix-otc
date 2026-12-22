@@ -378,7 +378,7 @@ local function showPreview(house)
     local center = { x = house.pos.x, y = house.pos.y, z = house.pos.z }
     preview.floor = house.pos.z
     previewMap():setCameraPosition(center)
-    -- ASSUMED(15.40): the official minimumHouseLayer and maximumHouseLayer are the floors of the plan
+    -- minimumHouseLayer and maximumHouseLayer are the floors of the plan (client.exe 1403f5410)
     local plan = preview.plan
     if plan and plan.pos and plan.size then
         UI.LateralBase.layersSlider:setLayerRange(plan.pos.z, plan.pos.z + plan.size.z - 1)

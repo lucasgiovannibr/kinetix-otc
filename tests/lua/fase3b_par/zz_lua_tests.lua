@@ -73,12 +73,12 @@ end
 --------------------------------------------------------------------------- 01-7: OS and the OTClient hello
 
 local function testHello()
-    test('01-7: the 0x0A OS is the official value (5 Windows/Linux, 6 Mac), no more 10/11/12', function()
+    test('01-7: the 0x0A OS is the official value (5 Windows, 6 Mac, 7 Linux), no more 10/11/12', function()
         g_game.setCustomOs(OsTypes.None)
         local os = g_game.getOs()
         assert(os == 5 or os == 6, 'os ' .. tostring(os))
         eq(OsTypes.Windows, 5, 'OsTypes.Windows')
-        eq(OsTypes.Linux, 4, 'OsTypes.Linux')
+        eq(OsTypes.Linux, 7, 'OsTypes.Linux')
         eq(OsTypes.Mac, 6, 'OsTypes.Mac')
         eq(OsTypes.OtclientWindows, nil, 'OtclientWindows removed')
     end)
@@ -147,15 +147,15 @@ local function testRequestPurchaseData()
         sentinelArrived(calls, 1, 2)
         local c = calls.onRequestPurchaseData[1]
         assert(c, 'no onRequestPurchaseData')
-        eq(c[1], 77, 'offer id'); eq(c[2], true, 'flag'); eq(c[3], 2, 'type')
+        eq(c[1], 77, 'offer id'); eq(c[2], true, 'cosmetic tokens'); eq(c[3], 2, 'type')
         local d = c[4]
         eq(d.express, true, 'express')
         eq(#d.worlds, 2, 'worlds')
         eq(d.worlds[1].name, 'Antica', 'world 1'); eq(d.worlds[1].premiumOnly, true, 'premium 1')
         eq(d.worlds[1].locked, false, 'locked 1'); eq(d.worlds[1].pvpType, 2, 'pvp 1')
         eq(d.worlds[2].name, 'Secura', 'world 2'); eq(d.worlds[2].locked, true, 'locked 2')
-        eq(#d.conditions, 5, 'conditions')
-        eq(d.conditions[1], true, 'c1'); eq(d.conditions[2], false, 'c2'); eq(d.conditions[5], false, 'c5')
+        eq(#d.hindrances, 5, 'hindrances')
+        eq(d.hindrances[1], true, 'red skull'); eq(d.hindrances[2], false, 'black skull'); eq(d.hindrances[5], false, 'coins')
     end)
 
     test('07-6: 0xE1 type 4 (main character change) read to the end', function()

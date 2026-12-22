@@ -405,9 +405,9 @@ void SoundManager::playProtocolSoundSecondary(const uint8_t soundEnum, const uin
     if (!isAudioEnabled())
         return;
 
-    // ASSUMED(15.40): the byte says when to play and 1 is the impact of a distance attack, after
-    // distanceAttackImpactDelay (250 ms, value read from the client.exe); the official enum was not found
-    if (soundEnum == 1) {
+    // client.exe 15.40 (enum 141e8ff70, 1402dd370, 1406318f0): 0 NONE plays now; 1 MISSILE_HIT and 2
+    // ADDITIONAL_MISSILE_EFFECT wait for distanceAttackImpactDelay
+    if (soundEnum != 0) {
         m_delayedMapSounds.push_back({ g_clock.millis() + DISTANCE_ATTACK_IMPACT_DELAY_MS, soundEffectId, soundSource, pos });
         return;
     }

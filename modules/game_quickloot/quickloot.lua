@@ -27,8 +27,7 @@ function quickLootController:onInit()
     })
     -- hotkey QuickLootAreaAtPlayer of the official ("Loot: Quick Loot Nearby Corpses", client.en.qm). It sends 0x8F
     -- with only the variant byte (pacotes 1540 cliente_para_servidor/containers_inventario/0x8F_QUICKLOOT: variants
-    -- other than 0 and 1 end after it); ASSUMED(15.40): the variant is 2, the one the Canary reads as "loot around
-    -- the player" (parseQuickLoot); the value the official hotkey writes is not in the packet dump
+    -- other than 0 and 1 end after it); 2 = QUICK_LOOT_MODE_AREA_AT_PLAYER
     Keybind.new("Loot", "Quick Loot Nearby Corpses", "Alt+Q", "")
     Keybind.bind("Loot", "Quick Loot Nearby Corpses", {
       {

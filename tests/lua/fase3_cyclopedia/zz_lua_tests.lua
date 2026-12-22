@@ -170,9 +170,14 @@ local function testHighscores()
     }
 
     test('08-4 two worlds: both in the box, the selected one comes from the packet', function()
-        highscore.onProcessHighscores({ 'First', 'Second' }, 'Second', { 0, 2 }, 0, vocations, categories, 1, 3,
-            entries, os.time(), 1, 1, false)
-        eq(#filters.gameWorldBox.options, 2, 'worlds')
+        highscore.onProcessHighscores({ 'First', 'Second' }, 'Second', { 0, 2 }, 2, vocations, categories, 1, 3,
+            entries, os.time(), 1, 1, false, 1, 0)
+        eq(#filters.gameWorldBox.options, 3, 'All Game Worlds and the two worlds')
+        eq(filters.gameWorldBox.options[1].text, tr('All Game Worlds'), 'first entry')
+        eq(#filters.BattlEyeBox.options, 4, 'BattlEye options')
+        eq(filters.BattlEyeBox:getCurrentOption().text, tr('Initially Protected'), 'BattlEye of the packet')
+        local rows = ui.data:getChildren()
+        eq(ui.data.selectedRow, rows[2], 'row of the selected index')
         eq(filters.gameWorldBox:getCurrentOption().text, 'Second', 'selected world')
         eq(filters.PanelWorld:getChildCount(), 5, 'the five world types')
         eq(filters.PanelWorld:getChildByIndex(1).enabled:isChecked(), true, 'Open PvP marked by the packet')
@@ -186,14 +191,14 @@ local function testHighscores()
         eq(filters.vocationBox.options[1].text, tr('(all)'), 'the all entry of the packet')
         eq(#filters.vocationBox.options, 3, 'no duplicated all entry')
         eq(filters.categoryBox:getCurrentOption().text, tr('Fist Fighting'), 'category')
-        eq(ui:recursiveGetChildById('scoreHeader'):getText(), tr('Skill Level'), 'score title by category id')
+        eq(ui:recursiveGetChildById('scoreHeader'):getText(), tr('Skill Level'), 'score title by the value type')
     end)
 
     test('08-22 Loyalty Title column follows the bool, not the titles', function()
         eq(ui:recursiveGetChildById('headerLoyalty'):isExplicitlyVisible(), false, 'bool false with a title')
         highscore.onProcessHighscores({ 'First', 'Second' }, 'Second', { 0, 2 }, 0, vocations, categories, 1, 3, {
             { 1, 'Fenrir Vox', '', 1, 'Second', 400, false, 5000 }
-        }, os.time(), 1, 1, true)
+        }, os.time(), 1, 1, true, -1, 0)
         eq(ui:recursiveGetChildById('headerLoyalty'):isExplicitlyVisible(), true, 'bool true without titles')
         eq(ui.data:getChildren()[1].loyalty:isExplicitlyVisible(), true, 'row column')
     end)
@@ -209,15 +214,21 @@ local function testHighscores()
         eq(sent[2], 1, 'category id')
         eq(sent[3], 1, 'vocation id')
         eq(sent[4], 'Second', 'world')
-        eq(sent[5], 5, 'world type mask: Open PvP (1) + Hardcore PvP (4), ASSUMED(15.40)')
+        eq(table.concat(sent[5], ','), '0,2', 'world types: Open PvP and Hardcore PvP')
+        eq(sent[6], 0, 'BattlEye'); eq(sent[7], 1, 'page'); eq(sent[8], 20, 'lines per page')
         -- a checkbox changes the request
         filters.PanelWorld:getChildByIndex(2).onClick()
         g_game.requestHighscore = function(...) sent = { ... } end
         ok, err = pcall(highscore.submit)
         g_game.requestHighscore = real
         assert(ok, err)
-        eq(sent[5], 7, 'Optional PvP checked too')
+        eq(table.concat(sent[5], ','), '0,1,2', 'Optional PvP checked too')
         filters.PanelWorld:getChildByIndex(2).onClick()
+        g_game.requestHighscore = function(...) sent = { ... } end
+        ok, err = pcall(highscore.showOwnRank)
+        g_game.requestHighscore = real
+        assert(ok, err)
+        eq(sent[1], 1, 'own rank'); eq(#sent[5], 0, 'no types'); eq(sent[6], -1, 'any BattlEye')
     end)
 
     test('08-4 data available with an empty list: the empty table, not "No highscores available."', function()
@@ -227,14 +238,15 @@ local function testHighscores()
             os.time(), 1, 1, false)
         eq(#ui.data:getChildren(), 0, 'no rows')
         eq(ui.noData:isExplicitlyVisible(), false, 'noData hidden with status 0')
-        eq(filters.PanelWorld:getChildCount(), 5, 'the five types with the empty list of the Canary')
-        eq(filters.PanelWorld:getChildByIndex(1).enabled:isChecked(), true, 'empty list keeps the choice')
+        eq(filters.PanelWorld:getChildCount(), 5, 'the five types with an empty list')
+        eq(filters.PanelWorld:getChildByIndex(1).enabled:isChecked(), false, 'an empty list marks none')
     end)
 
-    test('08-4 an older reader (server name, count of world types, no selections) still works', function()
-        highscore.onProcessHighscores('Canary', 'Canary', 0, 0, { { 1, 'Knight' } }, categories, 1, 1, entries,
+    test('08-4 one world and no selection', function()
+        highscore.onProcessHighscores({ 'Canary' }, '', {}, -1, { { 1, 'Knight' } }, categories, 1, 1, entries,
             os.time())
-        eq(#filters.gameWorldBox.options, 1, 'one world')
+        eq(#filters.gameWorldBox.options, 2, 'all and one world')
+        eq(filters.gameWorldBox:getCurrentOption().text, tr('All Game Worlds'), 'all worlds chosen')
         eq(filters.PanelWorld:getChildCount(), 5, 'the five world types')
         eq(filters.vocationBox.options[1].text, tr('All Vocations'), 'all entry added')
         eq(ui:recursiveGetChildById('headerLoyalty'):isExplicitlyVisible(), true, 'titles decide without the bool')

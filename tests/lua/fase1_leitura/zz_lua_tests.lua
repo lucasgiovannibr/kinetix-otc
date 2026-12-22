@@ -226,7 +226,7 @@ local function run()
         eq(data.banners[1].value, 9, 'type 1 value')
         eq(data.banners[2].text1, 'top'); eq(data.banners[2].text2, 'bottom')
         eq(data.banners[3].value, 4, 'type 3 value')
-        eq(data.banners[4].offerId, 77, 'type 4 offer'); eq(data.banners[4].unknownByte2, 2, 'last byte')
+        eq(data.banners[4].offerId, 77, 'type 4 offer'); eq(data.banners[4].sortOrder, 1, 'sort'); eq(data.banners[4].source, 2, 'source')
         eq(data.banners[5].text1, 'only', 'type 5 text')
         eq(data.bannerDelay, 6, 'delay')
         sentinelArrived(calls, 21, 22)
@@ -342,13 +342,27 @@ local function run()
         local item = classifiedItem()
         local bytes = b8(0x87) .. b16(1) ..
             b8(2) .. b16(item) .. b8(2) .. b16(5) .. b16(GOLD) .. b16(7) ..
-            b16(0) .. b8(0) .. b8(0) .. b16(100) -- convergence fusion, transfers, convergence transfers, dust
+            b16(0) .. b8(0) .. b8(0) .. b8(225) -- convergence fusion, transfers, convergence transfers, dust limit level
         local calls = parse(bytes .. sentinel(35, 36), { 'onOpenForge' })
         eq(#calls.onOpenForge, 1, 'forge event')
         local data = calls.onOpenForge[1][1]
         eq(#data.fusionItems, 1, 'fusion items')
         eq(data.fusionItems[1].id, item, 'id'); eq(data.fusionItems[1].tier, 2, 'tier'); eq(data.fusionItems[1].count, 5)
+        eq(data.dustLimitLevel, 225, 'level'); eq(getForgeDustLimit(data.dustLimitLevel), 4600, 'limit')
         sentinelArrived(calls, 35, 36)
+    end)
+
+    test('09-1: 0x86 is four tables and the level of the dust limit', function()
+        local bytes = b8(0x86) .. b8(1) .. b8(4) .. b8(1) .. b8(0) .. b64(5000) .. -- class 4, tier 0
+            b8(1) .. b8(1) .. b8(2) .. -- tier 1: 2 cores
+            b8(1) .. b8(0) .. b64(55) .. b8(1) .. b8(1) .. b64(65) .. b8(13)
+        local calls = parse(bytes .. sentinel(35, 37), { 'forgeData' })
+        eq(#calls.forgeData, 1, 'forge data event')
+        local data = calls.forgeData[1][1]
+        eq(data.classPrices[1].tiers[1].price, 5000, 'price'); eq(data.fusionGrades[1].exaltedCores, 2, 'cores')
+        eq(data.convergenceFusionPrices[1].price, 55); eq(data.convergenceTransferPrices[1].price, 65)
+        eq(data.dustLimitLevel, 13, 'level'); eq(getForgeDustLimit(13), 360, 'limit'); eq(getForgeDustLimit(0), 100, 'first')
+        sentinelArrived(calls, 35, 37)
     end)
 
     -- N2 (09) ------------------------------------------------------------------------------------------------------
@@ -520,12 +534,12 @@ local function run()
     test('12-1: 0x5E gives the ability id; type 1 reaches the Lua with its two bytes', function()
         local bytes = b8(0x5E) .. b8(7) .. b8(0) .. b32(10) .. b32(20) .. b8(1) ..
             b8(0x5E) .. b8(7) .. b8(1) .. b8(3) .. b8(4)
-        local calls = parse(bytes .. sentinel(6, 3), { 'onPassiveData', 'onPassiveDataExtra' })
+        local calls = parse(bytes .. sentinel(6, 3), { 'onPassiveData', 'onPassiveCounter' })
         eq(#calls.onPassiveData, 1, 'data event')
         eq(calls.onPassiveData[1][1], 10, 'current'); eq(calls.onPassiveData[1][2], 20, 'max')
         eq(calls.onPassiveData[1][3], true, 'can decay'); eq(calls.onPassiveData[1][4], 7, 'ability id')
-        eq(#calls.onPassiveDataExtra, 1, 'extra event')
-        eq(calls.onPassiveDataExtra[1][1], 7, 'ability id'); eq(calls.onPassiveDataExtra[1][3], 4, 'second byte')
+        eq(#calls.onPassiveCounter, 1, 'counter event')
+        eq(calls.onPassiveCounter[1][1], 7, 'ability id'); eq(calls.onPassiveCounter[1][2], 3, 'current'); eq(calls.onPassiveCounter[1][3], 4, 'maximum')
         sentinelArrived(calls, 6, 3)
     end)
 end

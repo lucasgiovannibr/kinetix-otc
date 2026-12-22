@@ -371,6 +371,26 @@ local function resultTests()
         boxes[1].buttons[1].callback()
     end)
 
+    test('14-2: code 0x5A opens "Warning", which only closes after the seconds of the packet', function()
+        boxes = {}
+        local module = modules.game_resultdialog
+        local real = module.displayGeneralBox
+        module.displayGeneralBox = _G.UIMessageBox.display
+        signalcall(g_game.onServerError, 0x5A, 'Read this.', 1)
+        module.displayGeneralBox = real
+        local box = module.getWarningBox()
+        assert(box, 'no warning')
+        eq(box.title:getText(), tr('Warning'), 'caption')
+        local button = box:getChildById('holder'):getChildByIndex(1)
+        eq(button:getText(), '1', 'seconds left'); eq(button:isEnabled(), false, 'off while it counts')
+        signalcall(box.onEscape, box)
+        eq(box:isDestroyed(), false, 'Escape does not close it')
+        signalcall(g_game.onServerError, 0x5A, 'Another.', 0)
+        eq(module.getWarningBox(), box, 'one at a time')
+        module.clearAll()
+        eq(box:isDestroyed(), true, 'closed at the end of the game')
+    end, function() end)
+
     test('14-2: an empty message opens nothing', function()
         boxes = {}
         signalcall(g_game.onServerError, 0x14, '')

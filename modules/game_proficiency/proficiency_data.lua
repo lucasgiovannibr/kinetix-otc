@@ -675,7 +675,7 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
     end
 
     if perkType == PERK_BESTIARY_DAMAGE then
-        local description = tr(data.desc, value, perkData.BestiaryName or tr("Unknown"))
+        local description = tr(data.desc, value, tr(perkData.BestiaryName or "Unknown"))
         return bonusName, description
     end
 

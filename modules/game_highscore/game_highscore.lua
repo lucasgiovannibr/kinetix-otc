@@ -5,10 +5,9 @@ local countPages = 0
 local vocationArray = {}
 local Category = {}
 
--- names of the world types (client.en.qm 15.40). ASSUMED(15.40): the ids follow this order.
--- HighscorePage.qml worldTypeModel (name, checked, worldType): the five checkboxes are always shown.
--- ASSUMED(15.40): the u8 list of the 0xB1 (after the selected world) brings the checked types; the Canary sends it
--- empty, and then the choice stays the one made on the client.
+-- names of the world types (client.en.qm 15.40) by the id used in both 0xB1 (client.exe 140515680).
+-- HighscorePage.qml worldTypeModel (name, checked, worldType): the five checkboxes are always shown, marked by the
+-- list of the packet (after the selected world).
 local WORLD_TYPE_NAMES = {
     [0] = "Open PvP",
     [1] = "Optional PvP",
@@ -18,16 +17,21 @@ local WORLD_TYPE_NAMES = {
 }
 local selectedWorldTypes = {}
 
-local serverSide = {
-    action = 0,
-    category = 0,
-    vocation = 0xFFFFFFFF,
-    world = "",
-    worldType = 0, -- ASSUMED(15.40): u8 +0x1c of the request 0xB1 is a bit mask of the checked world types (1 << id)
-    battlEye = 1,
-    page = 1,
-    totalInPages = 20
+-- the options of the BattlEye box (always these four) by the s8 of the 0xB1
+local ANY_BATTLEYE = -1
+local BATTLEYE_OPTIONS = {
+    { ANY_BATTLEYE, "All Game Worlds" },
+    { 0, "Not Protected" },
+    { 1, "Protected" },
+    { 2, "Initially Protected" }
 }
+
+-- request 0xB1: 0 asks a page of the list, 1 the page of the own rank
+local REQUEST_LIST, REQUEST_OWN_RANK = 0, 1
+local LINES_PER_PAGE = 20
+local ALL_WORLDS = "" -- "All Game Worlds", first entry of the world box
+local OWN_WORLD = "OWN" -- asked each time the window opens
+local ALL_CATEGORY = 0 -- category asked when the window opens
 
 -- a value of a design system style (data/styles), so that no hex lives here
 local function styleValue(style, key)
@@ -79,23 +83,11 @@ local function getVocation(arg)
     return "All Vocations"
 end
 
--- Task Board totals (Canary categories 15 and 16): the official client calls the column "Score"
--- by id, so a renamed category keeps its column title
--- 12: Drome Score (id do Canary; no tibia.com é a categoria 14, coluna "Score", conferido em 2026-12-08)
-local SCORE_CATEGORIES = { [12] = true, [15] = true, [16] = true, [18] = true } -- 18: Phosphorus Record (15.30, Boss Difficulty System)
--- skills (fist to magic level): the score column is "Skill Level" (highscores_score_column_title_level).
--- ASSUMED(15.40): by category id. The C++ reader hands two unnamed values after showLoyaltyColumn (s8 and u8, 14th and
--- 15th arguments of onProcessHighscores); the u8 may be the valueType of the QML (Points, Skill or Score, the Canary
--- sends 1), but its ids are not confirmed, so the title comes from this table
-local SKILL_CATEGORIES = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true }
+-- title of the score column by the valueType of the 0xB1 (highscores_score_column_title_*)
+local SCORE_TITLES = { [0] = 'Skill Level', [1] = 'Points', [2] = 'Score' }
 
-function getScoreTitle(categoryId)
-    if SCORE_CATEGORIES[categoryId] then
-        return tr('Score')
-    elseif SKILL_CATEGORIES[categoryId] then
-        return tr('Skill Level')
-    end
-    return tr('Points')
+function getScoreTitle(valueType)
+    return tr(SCORE_TITLES[valueType] or 'Points')
 end
 
 -- HighscorePage.qml: with the Loyalty Title column the character column narrows and the score column takes
@@ -163,28 +155,23 @@ local function applyRowColumns(row)
 end
 
 -- world type checkboxes from the list of the packet (each one toggles by itself, as in the QML GridView)
--- the bit mask of the checked types for the request (ASSUMED(15.40), see serverSide.worldType)
-function getWorldTypeMask()
-    local mask = 0
+-- the ids of the checked types, for the request
+function getSelectedWorldTypes()
+    local list = {}
     for id = 0, #WORLD_TYPE_NAMES do
         if selectedWorldTypes[id] then
-            mask = mask + 2 ^ id
+            list[#list + 1] = id
         end
     end
-    return mask
+    return list
 end
 
 local function fillWorldTypes(panel, worldTypes)
     panel:destroyChildren()
-    -- the types of the packet mark the checkboxes; an empty list keeps the choice made on the client
-    if type(worldTypes) == "table" and #worldTypes > 0 then
-        selectedWorldTypes = {}
-        for _, worldType in ipairs(worldTypes) do
-            local id = type(worldType) == "table" and worldType[1] or worldType
-            selectedWorldTypes[tonumber(id) or -1] = true
-        end
+    selectedWorldTypes = {}
+    for _, id in ipairs(type(worldTypes) == "table" and worldTypes or {}) do
+        selectedWorldTypes[id] = true
     end
-    serverSide.worldType = getWorldTypeMask()
     for id = 0, #WORLD_TYPE_NAMES do
         local label = g_ui.createWidget("WorldType", panel)
         label.worldType = id
@@ -192,7 +179,6 @@ local function fillWorldTypes(panel, worldTypes)
         label.enabled:setChecked(selectedWorldTypes[id] == true)
         label.enabled.onCheckChange = function(_, checked)
             selectedWorldTypes[id] = checked or nil
-            serverSide.worldType = getWorldTypeMask()
         end
         label.onClick = function()
             label.enabled:setChecked(not label.enabled:isChecked())
@@ -250,11 +236,10 @@ end
 -- the 0xB1 of 15.40 (client.exe), in the order the reader hands it to Lua:
 --   worlds (list of names), selectedWorld, worldTypes (list of u8 ids), selectedBattlEye (s8),
 --   vocations ({s32 id, name}), categories ({u8 id, name}), page, totalPages, entries, lastUpdate (u32),
---   selectedVocation (s32), selectedCategory (u8), showLoyaltyColumn (bool).
--- An older reader gave the server name in place of the world list, the count of world types and nothing after
--- lastUpdate: those values are still accepted.
+--   selectedVocation (s32), selectedCategory (u8), showLoyaltyColumn (bool), selectedIndex (s8, -1 none),
+--   valueType (u8, the title of the score column).
 function onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye, vocations, categories, page,
-    totalInPages, highscores, entriesTs, selectedVocation, selectedCategory, showLoyaltyColumn)
+    totalInPages, highscores, entriesTs, selectedVocation, selectedCategory, showLoyaltyColumn, selectedIndex, valueType)
     vocations = type(vocations) == "table" and vocations or {}
     categories = type(categories) == "table" and categories or {}
     highscores = type(highscores) == "table" and highscores or {}
@@ -292,11 +277,8 @@ function onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye
     for _, name in ipairs(worldList) do
         table.insert(worldEntries, { name, name })
     end
-    fillCombo(uiFilters.gameWorldBox, worldEntries, type(selectedWorld) == "string" and selectedWorld ~= "" and
-        selectedWorld or nil)
-    if type(selectedWorld) == "string" then
-        serverSide.world = selectedWorld
-    end
+    fillCombo(uiFilters.gameWorldBox, worldEntries, type(selectedWorld) == "string" and selectedWorld or ALL_WORLDS,
+        tr("All Game Worlds"), ALL_WORLDS)
 
     -- world types: the five checkboxes, marked by the list of the packet (HighscorePage.qml toggleSelectedWorldType)
     fillWorldTypes(uiFilters.PanelWorld, worldTypes)
@@ -311,12 +293,11 @@ function onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye
     end
     fillCombo(uiFilters.categoryBox, categoryEntries, tonumber(selectedCategory))
 
-    -- ASSUMED(15.40): the s8 after the world types is the selected BattlEye type (indexOfSelectedBattlEyeType);
-    -- the 0xB1 carries no BattlEye list and the id of each name is unknown, so only the default option is shown
-    if not uiFilters.BattlEyeBox.isFilled then
-        uiFilters.BattlEyeBox:addOption(tr("All Game Worlds"))
-        uiFilters.BattlEyeBox.isFilled = true
+    local battlEyeEntries = {}
+    for _, entry in ipairs(BATTLEYE_OPTIONS) do
+        table.insert(battlEyeEntries, { entry[1], tr(entry[2]) })
     end
+    fillCombo(uiFilters.BattlEyeBox, battlEyeEntries, tonumber(selectedBattlEye) or ANY_BATTLEYE)
 
     local isFirstPage = currentPage <= 1
     local isLastPage = currentPage >= countPages
@@ -329,9 +310,8 @@ function onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye
     ui.page:setText(currentPage .. " / " .. countPages)
 
     local header = ui:recursiveGetChildById('scoreHeader')
-    local option = uiFilters.categoryBox:getCurrentOption()
-    if header and option then
-        header:setText(getScoreTitle(option.data or getCategory(option.text)))
+    if header then
+        header:setText(getScoreTitle(valueType))
     end
 
     -- the bool near the end of the 0xB1 shows the Loyalty Title column; an older reader did not hand it over
@@ -348,7 +328,7 @@ function onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye
 
     -- data available (status 0): the table, even when empty (HighscorePage.qml: noDataComponent only without data)
     ui.noData:setVisible(false)
-    createHighscores(highscores)
+    createHighscores(highscores, selectedIndex)
 end
 
 -- 0xB1 of 15.40 (client.exe) with status != 0: nothing else comes; HighscorePage.qml shows noDataComponent
@@ -402,7 +382,8 @@ function show()
     if highscoreButton then
         highscoreButton:setOn(true)
     end
-    requestInfo()
+    -- the whole world of the character, every time the window opens
+    g_game.requestHighscore(REQUEST_LIST, ALL_CATEGORY, ALL_VOCATIONS, OWN_WORLD, {}, ANY_BATTLEYE, 1, LINES_PER_PAGE)
 end
 
 function toggle()
@@ -430,17 +411,36 @@ local function setCell(label, text)
     end
 end
 
-function createHighscores(list)
+-- the chosen row has the background of a selected line of TibiaTableView
+local function selectRow(row)
+    local data = highscoreController.ui.data
+    if data.selectedRow and not data.selectedRow:isDestroyed() then
+        data.selectedRow:setBackgroundColor(data.selectedRow.normalColor)
+    end
+    data.selectedRow = row
+    if row then
+        row:setBackgroundColor(styleValue('HighScoreData', 'selected-background-color'))
+    end
+end
+
+-- selectedIndex: the row the server points at (own rank), from 0; -1 none
+function createHighscores(list, selectedIndex)
     local data = highscoreController.ui.data
     data:getLayout():disableUpdates()
     data:destroyChildren()
+    data.selectedRow = nil
 
     -- entry: rank, name, loyalty title, vocation, world, level, isPlayer, points (0xB1 of 15.40, client.exe)
     for index, entry in ipairs(list) do
         local row = g_ui.createWidget("HighScoreData", data)
         -- alternating rows of TibiaTableView (tableViewItemColor / tableViewAlternateColor)
-        row:setBackgroundColor(styleValue('TibiaTableRow', index % 2 == 1 and 'odd-background-color' or
-            'even-background-color'))
+        row.normalColor = styleValue('TibiaTableRow', index % 2 == 1 and 'odd-background-color' or
+            'even-background-color')
+        row:setBackgroundColor(row.normalColor)
+        row.onClick = selectRow
+        if index - 1 == selectedIndex then
+            selectRow(row)
+        end
         applyRowColumns(row)
         setCell(row.rank, entry[1])
         setCell(row.name, entry[2])
@@ -466,7 +466,7 @@ end
 
 local function changePage(newPage)
     disableButtons()
-    highscoreRequest(newPage, 0)
+    highscoreRequest(newPage, REQUEST_LIST)
 end
 
 function nextPage() changePage(currentPage + 1) end
@@ -482,12 +482,12 @@ end
 
 function submit()
     disableButtons()
-    highscoreRequest(1, 0)
+    highscoreRequest(1, REQUEST_LIST)
 end
 
 function showOwnRank()
     disableButtons()
-    highscoreRequest(1, 1)
+    highscoreRequest(1, REQUEST_OWN_RANK)
 end
 
 function highscoreRequest(currentPage, typex)
@@ -504,13 +504,13 @@ function highscoreRequest(currentPage, typex)
     local categoryId = category and (category.data or getCategory(category.text)) or 0
 
     local world = filters.gameWorldBox:getCurrentOption()
-    local worldName = world and world.text or serverSide.world
+    local worldName = world and world.data or ALL_WORLDS
+    if typex == REQUEST_OWN_RANK then
+        -- the own rank is looked for without the types and the BattlEye of the worlds
+        return g_game.requestHighscore(typex, categoryId, id, worldName, {}, ANY_BATTLEYE, currentPage, LINES_PER_PAGE)
+    end
 
-    g_game.requestHighscore(typex, categoryId, id, worldName, serverSide.worldType, serverSide.battlEye,
-        currentPage, serverSide.totalInPages)
-end
-
-function requestInfo()
-    g_game.requestHighscore(serverSide.action, serverSide.category, serverSide.vocation, serverSide.world,
-        serverSide.worldType, serverSide.battlEye, serverSide.page, serverSide.totalInPages)
+    local battlEye = filters.BattlEyeBox:getCurrentOption()
+    g_game.requestHighscore(typex, categoryId, id, worldName, getSelectedWorldTypes(),
+        battlEye and battlEye.data or ANY_BATTLEYE, currentPage, LINES_PER_PAGE)
 end

@@ -143,7 +143,7 @@ local function run()
             getTotalMoney = function() return 1000000 end }, { __index = function() return function() return 0 end end })
         g_game.getLocalPlayer = function() return player end
         modules.game_forge.onOpenForge({
-            dustLevel = 100,
+            dustLimitLevel = 0,
             fusionItems = { { id = SWORD, tier = 1, count = 2 }, { id = AXE, tier = 0, count = 3 } },
             convergenceFusion = { [1] = { { id = SWORD, tier = 1, count = 1 }, { id = MACE, tier = 1, count = 1 }, { id = AXE, tier = 0, count = 2 } } },
             transfers = { [1] = { donors = { { id = SWORD, tier = 2, count = 1 } }, receivers = { { id = AXE, tier = 0, count = 1 }, { id = SWORD, tier = 0, count = 1 } } } },

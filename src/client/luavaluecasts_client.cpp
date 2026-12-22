@@ -610,8 +610,6 @@ int push_luavalue(const StoreOffer& offer) {
 
     g_lua.pushInteger(offer.tryOnType);
     g_lua.setField("tryOnType");
-    g_lua.pushInteger(offer.collection);
-    g_lua.setField("collection");
     g_lua.pushString(offer.collectionName);
     g_lua.setField("collectionName");
     g_lua.pushInteger(offer.popularityScore);
@@ -621,77 +619,6 @@ int push_luavalue(const StoreOffer& offer) {
     g_lua.pushInteger(offer.productsCapacity);
     g_lua.setField("productsCapacity");
     pushStoreBundle(offer.bundle);
-    g_lua.setField("bundle");
-
-    return 1;
-}
-
-int push_luavalue(const HomeOffer& homeOffer) {
-    g_lua.createTable(0, 16);
-    g_lua.pushString(homeOffer.name);
-    g_lua.setField("name");
-    g_lua.pushInteger(homeOffer.unknownByte);
-    g_lua.setField("unknownByte");
-    g_lua.pushInteger(homeOffer.id);
-    g_lua.setField("id");
-    g_lua.pushInteger(homeOffer.unknownU16);
-    g_lua.setField("unknownU16");
-    g_lua.pushInteger(homeOffer.price);
-    g_lua.setField("price");
-    g_lua.pushInteger(homeOffer.coinType);
-    g_lua.setField("coinType");
-    g_lua.pushBoolean(homeOffer.disabled);
-    g_lua.setField("disabled");
-    g_lua.pushInteger(homeOffer.disabledReasonIndex);
-    g_lua.setField("disabledReasonIndex");
-    g_lua.pushInteger(homeOffer.unknownByte2);
-    g_lua.setField("unknownByte2");
-    g_lua.pushInteger(homeOffer.validUntil);
-    g_lua.setField("validUntil");
-    g_lua.pushInteger(homeOffer.basePrice);
-    g_lua.setField("basePrice");
-    g_lua.pushBoolean(homeOffer.acceptsTokens);
-    g_lua.setField("acceptsTokens");
-    g_lua.pushInteger(homeOffer.type);
-    g_lua.setField("type");
-
-    if (homeOffer.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
-        g_lua.pushString(homeOffer.icon);
-        g_lua.setField("icon");
-    } else if (homeOffer.type == Otc::GameStoreInfoType_t::SHOW_MOUNT) {
-        g_lua.pushInteger(homeOffer.mountClientId);
-        g_lua.setField("mountClientId");
-    } else if (homeOffer.type == Otc::GameStoreInfoType_t::SHOW_ITEM) {
-        g_lua.pushInteger(homeOffer.itemType);
-        g_lua.setField("itemType");
-    } else if (homeOffer.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT) {
-        g_lua.pushInteger(homeOffer.sexId);
-        g_lua.setField("sexId");
-        g_lua.createTable(0, 4);
-        g_lua.pushInteger(homeOffer.outfit.lookHead);
-        g_lua.setField("lookHead");
-        g_lua.pushInteger(homeOffer.outfit.lookBody);
-        g_lua.setField("lookBody");
-        g_lua.pushInteger(homeOffer.outfit.lookLegs);
-        g_lua.setField("lookLegs");
-        g_lua.pushInteger(homeOffer.outfit.lookFeet);
-        g_lua.setField("lookFeet");
-        g_lua.setField("outfit");
-    }
-
-    g_lua.pushInteger(homeOffer.tryOnType);
-    g_lua.setField("tryOnType");
-    g_lua.pushInteger(homeOffer.collection);
-    g_lua.setField("collection");
-    g_lua.pushInteger(homeOffer.popularityScore);
-    g_lua.setField("popularityScore");
-    g_lua.pushInteger(homeOffer.stateNewUntil);
-    g_lua.setField("stateNewUntil");
-    g_lua.pushInteger(homeOffer.userConfiguration);
-    g_lua.setField("userConfiguration");
-    g_lua.pushInteger(homeOffer.productsCapacity);
-    g_lua.setField("productsCapacity");
-    pushStoreBundle(homeOffer.bundle);
     g_lua.setField("bundle");
 
     return 1;
@@ -711,10 +638,10 @@ int push_luavalue(const Banner& banner) {
     g_lua.setField("text1");
     g_lua.pushString(banner.text2);
     g_lua.setField("text2");
-    g_lua.pushInteger(banner.unknownByte1);
-    g_lua.setField("unknownByte1");
-    g_lua.pushInteger(banner.unknownByte2);
-    g_lua.setField("unknownByte2");
+    g_lua.pushInteger(banner.sortOrder);
+    g_lua.setField("sortOrder");
+    g_lua.pushInteger(banner.source);
+    g_lua.setField("source");
     return 1;
 }
 
@@ -724,6 +651,10 @@ int push_luavalue(const StoreData& storeData) {
     g_lua.setField("categoryName");
     g_lua.pushInteger(storeData.redirectId);
     g_lua.setField("redirectId");
+    g_lua.pushInteger(storeData.sortOrder);
+    g_lua.setField("sortOrder");
+    g_lua.pushString(storeData.filter);
+    g_lua.setField("filter");
 
     g_lua.createTable(0, storeData.menuFilter.size());
     for (size_t i = 0; i < storeData.menuFilter.size(); ++i) {
@@ -739,18 +670,10 @@ int push_luavalue(const StoreData& storeData) {
     }
     g_lua.setField("disableReasons");
 
-    if (storeData.categoryName == "Home") {
-        g_lua.createTable(0, storeData.homeOffers.size());
-        for (size_t i = 0; i < storeData.homeOffers.size(); ++i) {
-            push_luavalue(storeData.homeOffers[i]);
-            g_lua.rawSeti(i + 1);
-        }
-    } else {
-        g_lua.createTable(0, storeData.storeOffers.size());
-        for (size_t i = 0; i < storeData.storeOffers.size(); ++i) {
-            push_luavalue(storeData.storeOffers[i]);
-            g_lua.rawSeti(i + 1);
-        }
+    g_lua.createTable(0, storeData.storeOffers.size());
+    for (size_t i = 0; i < storeData.storeOffers.size(); ++i) {
+        push_luavalue(storeData.storeOffers[i]);
+        g_lua.rawSeti(i + 1);
     }
     g_lua.setField("offers");
 
@@ -925,19 +848,19 @@ int push_luavalue(const BestiaryCharmsData& charmData) {
     }
     g_lua.setField("finishedMonsters");
 
-    // 15.40 entries of the final list: { raceId, flag, hasValue, value } (flag, hasValue and value ASSUMED(15.40))
+    // 15.40 entries of the final list: { raceId, onlyMinor, hasCharm, charmCategory }
     g_lua.createTable(charmData.finishedMonsterEntries.size(), 0);
     for (size_t i = 0; i < charmData.finishedMonsterEntries.size(); ++i) {
         const auto& entry = charmData.finishedMonsterEntries[i];
         g_lua.createTable(0, 4);
         g_lua.pushInteger(entry.raceId);
         g_lua.setField("raceId");
-        g_lua.pushBoolean(entry.flag);
-        g_lua.setField("flag");
-        g_lua.pushBoolean(entry.hasValue);
-        g_lua.setField("hasValue");
-        g_lua.pushInteger(entry.value);
-        g_lua.setField("value");
+        g_lua.pushBoolean(entry.onlyMinor);
+        g_lua.setField("onlyMinor");
+        g_lua.pushBoolean(entry.hasCharm);
+        g_lua.setField("hasCharm");
+        g_lua.pushInteger(entry.charmCategory);
+        g_lua.setField("charmCategory");
         g_lua.rawSeti(i + 1);
     }
     g_lua.setField("finishedMonsterEntries");
@@ -2112,8 +2035,8 @@ int push_luavalue(const ForgeOpenData& data) {
     }
     g_lua.setField("convergenceTransfers");
 
-    g_lua.pushInteger(data.dustLevel);
-    g_lua.setField("dustLevel");
+    g_lua.pushInteger(data.dustLimitLevel);
+    g_lua.setField("dustLimitLevel");
     return 1;
 }
 
@@ -2141,7 +2064,7 @@ int push_luavalue(const ForgeResultData& data) {
 }
 
 int push_luavalue(const ForgeConfigData& data) {
-    g_lua.createTable(0, 14);
+    g_lua.createTable(0, 6);
 
     g_lua.createTable(data.classPrices.size(), 0);
     for (size_t i = 0; i < data.classPrices.size(); ++i) {
@@ -2171,48 +2094,8 @@ int push_luavalue(const ForgeConfigData& data) {
     }
     g_lua.setField("convergenceTransferPrices");
 
-    g_lua.pushInteger(data.dustPercent);
-    g_lua.setField("dustPercent");
-
-    g_lua.pushInteger(data.dustToSliver);
-    g_lua.setField("dustToSliver");
-
-    g_lua.pushInteger(data.sliverToCore);
-    g_lua.setField("sliverToCore");
-
-    g_lua.pushInteger(data.dustPercentUpgrade);
-    g_lua.setField("dustPercentUpgrade");
-
-    g_lua.pushInteger(data.maxDustLevel);
-    g_lua.setField("maxDustLevel");
-
-    g_lua.pushInteger(data.maxDustCap);
-    g_lua.setField("maxDustCap");
-
-    g_lua.pushInteger(data.normalDustFusion);
-    g_lua.setField("normalDustFusion");
-
-    if (data.hasConvergence) {
-        g_lua.pushInteger(data.convergenceDustFusion);
-        g_lua.setField("convergenceDustFusion");
-    }
-
-    g_lua.pushInteger(data.normalDustTransfer);
-    g_lua.setField("normalDustTransfer");
-
-    if (data.hasConvergence) {
-        g_lua.pushInteger(data.convergenceDustTransfer);
-        g_lua.setField("convergenceDustTransfer");
-    }
-
-    g_lua.pushInteger(data.fusionChanceBase);
-    g_lua.setField("fusionChanceBase");
-
-    g_lua.pushInteger(data.fusionChanceImproved);
-    g_lua.setField("fusionChanceImproved");
-
-    g_lua.pushInteger(data.fusionReduceTierLoss);
-    g_lua.setField("fusionReduceTierLoss");
+    g_lua.pushInteger(data.dustLimitLevel);
+    g_lua.setField("dustLimitLevel");
 
     g_lua.pushBoolean(data.hasConvergence);
     g_lua.setField("hasConvergence");

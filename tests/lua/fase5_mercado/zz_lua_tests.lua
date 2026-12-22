@@ -168,7 +168,7 @@ local function runMarket()
     test('06-20: the ASSUMED(15.40) markers without proof stay', function()
         local text = g_resources.readFileContents('/modules/game_market/t_market.lua')
         local _, count = text:gsub('ASSUMED%(15%.40%)', '')
-        eq(count, 4, 'markers in t_market.lua')
+        eq(count, 3, 'markers in t_market.lua')
         assert(not text:find('22118', 1, true), 'no fixed Tibia Coin id')
     end)
 

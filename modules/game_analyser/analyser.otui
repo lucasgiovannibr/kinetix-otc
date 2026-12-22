@@ -41,6 +41,7 @@ MiniWindow
       icon: /modules/game_analyser/images/cyclopedia-hunting-session-premium
       !tooltip: tr('The Hunting Session Analyser is available for players with a Premium account. Premium time can be obtained from the Store.')
       visible: false
+      @onClick: modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
 
     // spacing marginNarrow (2) between the buttons: an anchor on prev.bottom starts at the last pixel of prev
     // (y + h - 1), so the gap of 2 px is margin-top 3

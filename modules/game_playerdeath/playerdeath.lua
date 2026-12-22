@@ -22,10 +22,14 @@ local deathTexts = {
     -- death_dialog_store_button
     store = 'Click on [w]Store[/w] to resume your journeys and to shop\nblessings to ease the pain if you are unfortunate\nenough to lose another fight!',
     -- death_dialog_store_button_subsequent_blessing (0x28 says Death Redemption is available)
-    redemption = 'You were not protected by all blessings at the time\nof your death. Save some of your lost skill and\nexperience points by purchasing the blessing\n[w]Death Redemption[/w] in the [w]Store[/w].'
+    redemption = 'You were not protected by all blessings at the time\nof your death. Save some of your lost skill and\nexperience points by purchasing the blessing\n[w]Death Redemption[/w] in the [w]Store[/w].',
+    -- death_dialog_no_penalty and death_dialog_store_button_no_loss: death in a zone without penalty
+    noPenalty = 'Alas! Brave adventurer, you have met a sad fate.\nBut in this dark hour fortune smiled on you and the\ngods will bring you back into the world for free.\n\nYou lost the battle, but you did not lose any items,\nexperience or skill points. You also kept any possible\nblessings or an Amulet of Loss you may have worn.\n\n' ..
+        OK_CANCEL .. '\n\n%s',
+    storeNoLoss = 'If you are not protected by any blessings but like to\nget some in case you are unfortunate enough to lose\nanother fight, click on [w]Store[/w] to shop for them and\nto resume your journeys!'
 }
--- Not used yet: death_dialog_no_penalty and death_dialog_store_button_no_loss. The death type that selects them is not
--- known (ASSUMED(15.40)): Canary only sends the types 0 (regular) and 1 (Adventurer's Blessing).
+-- u8 of the 0x28: REGULAR, PVP_WITH_BLESSING and NO_PENALTY_ZONE of client.exe
+local NO_PENALTY_ZONE = 2
 
 local function toColoredText(text)
     -- <font color="white"> of the official text = TibiaStyle textColors "White" (TibiaTextWhite)
@@ -50,10 +54,8 @@ function deathController:onGameStart()
     end
     openStoreAfterLogin = false
     deathController:scheduleEvent(function()
-        if modules.game_store and modules.game_store.openShortcut then
-            modules.game_store.openShortcut(function()
-                g_game.requestStoreOffers("Blessings", "", 0, 1)
-            end)
+        if modules.game_store and modules.game_store.openCategoryLink then
+            modules.game_store.openCategoryLink(StoreCategoryLink.Blessings)
         end
     end, 500, 'deathRedemptionStore')
 end
@@ -91,9 +93,13 @@ function displayDeadMessage()
 end
 
 function getDeathText(deathType, penalty, canUseDeathRedemption)
-    -- ASSUMED(15.40): which store paragraph fills %1 is not in the strings; Death Redemption when the server offers it,
-    -- the general Store paragraph otherwise
-    local storeText = tr(canUseDeathRedemption and deathTexts.redemption or deathTexts.store)
+    -- client.exe 1403bf5f0: Death Redemption when the server offers it, whatever the type
+    local noPenalty = deathType == NO_PENALTY_ZONE
+    local storeText = tr(canUseDeathRedemption and deathTexts.redemption or
+        noPenalty and deathTexts.storeNoLoss or deathTexts.store)
+    if noPenalty then
+        return tr(deathTexts.noPenalty, storeText)
+    end
     if deathType == DeathType.Blessed then
         return tr(deathTexts.blessed, storeText)
     end

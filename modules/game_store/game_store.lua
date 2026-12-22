@@ -8,8 +8,8 @@ local messageBox = nil
 
 local coinPacketSize = 25 -- coins are gifted in multiples of it; the server sends it at login
 local openingShortcut = false -- the Store is being opened on the page of a shortcut
--- where the Store button opens the Store (official 0xA8); nil opens the Home. ASSUMED(15.40): it stays until another
--- 0xA8 replaces it or the game ends (the official client keeps it in the C++ storeButtonController, not in the QML).
+-- where the Store button opens the Store (official 0xA8); nil opens the Home. Opening the Store uses it up, as
+-- in client.exe 1404d7e20
 local storeDeepLink = nil
 
 local offerDescriptions = {}
@@ -42,10 +42,9 @@ GameStore.ClientOfferTypes = {
 	CLIENT_STORE_OFFER_OTHER = 0,
 	CLIENT_STORE_OFFER_NAMECHANGE = 1,
 	CLIENT_STORE_OFFER_WORLD_TRANSFER = 2,
-	CLIENT_STORE_OFFER_HIRELING = 3, --idk
-	CLIENT_STORE_OFFER_CHARACTER = 4,--idk
-	CLIENT_STORE_OFFER_TOURNAMENT = 5,--idk
-	CLIENT_STORE_OFFER_CONFIRM = 6,--idk
+	CLIENT_STORE_OFFER_HIRELING = 3,
+	CLIENT_STORE_OFFER_MAIN_CHARACTER = 4,
+	CLIENT_STORE_OFFER_CONFIRMED = 6, -- after the text of 0xE1 type 6
 }
 
 GameStore.States = {
@@ -244,15 +243,20 @@ local function restartBannerRotation()
     end, bannerSeconds * 1000)
 end
 
--- banner kinds of 0xFC Home (15.40 client.exe, structure 140657960): 1 u8, 2 two strings, 3 u8, 4 u32 offer id,
--- 5 string. Only kind 4 names an offer; the others keep their fields in bannersHome and do nothing on a click
--- (ASSUMED(15.40): what the official client does with kinds 1, 2, 3 and 5 was not found)
-local BANNER_KIND_OFFER = 4
-
+-- a banner of 0xFC Home names the page it opens as 0xA8 does (client.exe reads both with the structure 140657960)
 local function openBanner()
     local banner = bannersHome[currentIndex]
-    if banner and banner.bannerType == BANNER_KIND_OFFER and banner.offerId and banner.offerId > 0 then
-        g_game.sendRequestStoreOfferById(banner.offerId)
+    if not banner then
+        return
+    end
+    local kind = banner.bannerType
+    local request = getLinkRequest({
+        actionType = kind, value = kind == 4 and banner.offerId or banner.value or 0, text = banner.text1 or '',
+        subText = banner.text2 or '', sortOrder = banner.sortOrder or 0,
+        source = banner.source or StoreSource.FeaturedOffer
+    })
+    if request then
+        request()
     end
 end
 
@@ -588,15 +592,9 @@ getProductData = function(product)
         end
     end
 
-    local outfit = product.outfit or {}
-    local colors = {
-        head = product.outfitHead or outfit.lookHead,
-        body = product.outfitBody or outfit.lookBody,
-        legs = product.outfitLegs or outfit.lookLegs,
-        feet = product.outfitFeet or outfit.lookFeet,
-    }
-    if product.itemId or product.itemType then
-        return { VALOR = "item", ID = product.itemId or product.itemType }
+    local colors = { head = product.outfitHead, body = product.outfitBody, legs = product.outfitLegs, feet = product.outfitFeet }
+    if product.itemId then
+        return { VALOR = "item", ID = product.itemId }
     elseif product.icon then
         local bed = STORE_BEDS[product.icon]
         if bed then
@@ -609,9 +607,8 @@ getProductData = function(product)
                      colors = getPlayerColors() }
         end
         return { VALOR = "icon", ID = product.icon }
-    elseif product.outfitId or product.mountId or product.mountClientId or product.sexId then
-        return { VALOR = "outfit", ID = product.outfitId or product.mountId or product.mountClientId or product.sexId,
-                 colors = colors }
+    elseif product.outfitId or product.mountId then
+        return { VALOR = "outfit", ID = product.outfitId or product.mountId, colors = colors }
     elseif product.maleOutfitId then
         local female = (product.chosenSex or product.sex) == SEX_FEMALE
         return { VALOR = "outfit", ID = female and product.femaleOutfitId or product.maleOutfitId, colors = colors }
@@ -778,7 +775,6 @@ end
 -- Cosmetic Tokens (Canary fork): the server sends the ids of the offers of a page that accept them
 -- (extended opcode, before the page itself) and a buy of this product type pays with them
 local COSMETIC_TOKEN_OPCODE = 226
-local COSMETIC_TOKEN_PRODUCT = 100
 -- coin type of these purchases in the History: STORE_CURRENCY_COSMETIC_TOKENS = 3 in the official client.exe enum
 -- (TIBIA_COINS 0, TRUSTED_TIBIA_COINS 1, TOURNAMENT_COINS 2); that the official History lists token rows is still unconfirmed
 local COSMETIC_TOKEN_COIN_TYPE = 3
@@ -1015,9 +1011,9 @@ local function createSubWidget(parent, subId, subButton)
         selectCategory(parent)
         selectSubCategory(parent, subWidget)
         if subWidget.open == "Home" then
-            g_game.sendRequestStoreHome()
+            g_game.sendRequestStoreHome(0, StoreSource.Store)
         else
-            g_game.requestStoreOffers(subButton.text, "", 0, 1)
+            g_game.requestStoreOffers(subButton.text, "", 0, StoreSource.Store)
         end
     end
 
@@ -1043,7 +1039,7 @@ end
 local customiseHirelingWindow = nil
 
 -- "Customise Hireling": a new hireling needs a name and a sex before it is bought
-local function displayCustomiseHireling(offer, product)
+local function displayCustomiseHireling(offerId, product, cosmeticTokens)
     destroyWindow(customiseHirelingWindow)
     local window = g_ui.displayUI('style/customisehireling')
     customiseHirelingWindow = window
@@ -1054,7 +1050,7 @@ local function displayCustomiseHireling(offer, product)
     sex:addOption('Male', SEX_MALE)
     sex:addOption('Female', SEX_FEMALE)
     -- starts with the sex chosen over the picture of the product
-    sex:setCurrentOptionByData(product.chosenSex or product.sex or SEX_MALE)
+    sex:setCurrentOptionByData(product and (product.chosenSex or product.sex) or SEX_MALE)
 
     local function ready()
         return name:getText():trim():len() >= 3
@@ -1070,9 +1066,13 @@ local function displayCustomiseHireling(offer, product)
         if not ready() then
             return
         end
-        g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_HIRELING, name:getText():trim(),
-            sex:getCurrentOption().data)
+        local hirelingName, chosenSex = name:getText():trim(), sex:getCurrentOption().data
         close()
+        if product then
+            product.chosenSex = chosenSex -- the picture of the confirmation
+        end
+        GameStore.confirmConfigured(offerId, cosmeticTokens, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_HIRELING,
+            hirelingName, chosenSex)
     end
     buy.onClick = confirm
     window.onEnter = confirm
@@ -1081,6 +1081,13 @@ local function displayCustomiseHireling(offer, product)
 
     openOverStore(window)
     name:focus()
+    return window
+end
+
+-- 0xE1 type 3
+GameStore.openHirelingConfiguration = function(offerId, _, cosmeticTokens)
+    local product = GameStore.findOffer(offerId)
+    return displayCustomiseHireling(offerId, product, cosmeticTokens)
 end
 
 -- /*=============================================
@@ -1088,6 +1095,18 @@ end
 -- =============================================*/
 controllerShop = Controller:new()
 g_ui.importStyle("style/ui.otui")
+
+-- 0xE9 event 2 (client.exe 1404d8270, 14006d788)
+local SORT_ORDER_IDS = { ['Most Popular First'] = 1, ['Alphabetically'] = 2, ['Newest First'] = 3 }
+
+-- how long the Store was open (0xE9 event 3). A dialog over the Store hides nothing, a purchase that succeeded does
+local function onStoreVisibilityChange(_, visible)
+    if visible then
+        PurchaseData.onStoreOpened()
+    else
+        PurchaseData.onStoreClosed()
+    end
+end
 controllerShop:setUI('game_store')
 function controllerShop:onInit()
     controllerShop.ui:hide()
@@ -1097,9 +1116,14 @@ function controllerShop:onInit()
     for _, name in ipairs({ 'Most Popular First', 'Alphabetically', 'Newest First' }) do
         combos.MostPopularFirst:addOption(tr(name), name)
     end
-    combos.MostPopularFirst.onOptionChange = function()
+    combos.MostPopularFirst.onOptionChange = function(combo)
+        local option = combo:getCurrentOption()
+        if controllerShop.ui:isVisible() then
+            PurchaseData.sendStoreEvent(PurchaseData.Events.SORT_ORDER, SORT_ORDER_IDS[option and option.data] or 1)
+        end
         renderProductList()
     end
+    connect(controllerShop.ui, { onVisibilityChange = onStoreVisibilityChange })
     -- "Show All" menu: the groups of the page (15.40); picking one lists only the products of that group
     combos.showAll.onOptionChange = function()
         renderProductList()
@@ -1294,11 +1318,11 @@ end
 -- asking the page again also refreshes its buttons (an XP Boost cannot be bought twice in a row)
 local function reloadCurrentPage()
     if currentPage.kind == "category" then
-        g_game.requestStoreOffers(currentPage.name, "", 0, 1)
+        g_game.requestStoreOffers(currentPage.name, "", 0, StoreSource.Store)
     elseif currentPage.kind == "search" then
-        g_game.sendRequestStoreSearch(currentPage.text, 0, 1)
+        g_game.sendRequestStoreSearch(currentPage.text, 0, StoreSource.Store)
     else
-        g_game.sendRequestStoreHome()
+        g_game.sendRequestStoreHome(0, StoreSource.Store)
     end
 end
 
@@ -1353,6 +1377,17 @@ function onParseStoreGetPurchaseStatus(purchaseStatus)
 end
 
 local currentProducts = {}
+
+-- the product and the offer (quantity) of an id among the products on screen
+GameStore.findOffer = function(offerId)
+    for _, product in ipairs(currentProducts) do
+        for _, offer in ipairs(not table.empty(product.subOffers or {}) and product.subOffers or { product }) do
+            if offer.id == offerId then
+                return product, offer
+            end
+        end
+    end
+end
 
 local function sortedProducts()
     local products = {}
@@ -1433,6 +1468,15 @@ function onParseStoreCreateProducts(storeProducts)
         comboBox:addOption(filter)
     end
     comboBox:setEnabled(#filters > 0)
+    -- the page says the group and the order it was asked with (0xFB, 0xA8 and banners); 0 keeps the order chosen here
+    if storeProducts.filter and table.contains(filters, storeProducts.filter) then
+        comboBox:setCurrentOption(storeProducts.filter, true)
+    end
+    for name, id in pairs(SORT_ORDER_IDS) do
+        if id == storeProducts.sortOrder then
+            controllerShop.ui.panelItem.comboBoxContainer.MostPopularFirst:setCurrentOptionByData(name, true)
+        end
+    end
 
     if storeProducts.categoryName == "Search" then
         currentPage = { kind = "search", text = lastSearchText }
@@ -1490,10 +1534,7 @@ function onParseStoreCreateHome(offer)
     homeProductos:destroyChildren()
     fixServerNoSend0xF2()
     for _, product in ipairs(offer.offers) do
-        createProductRow(homeProductos, product, { { id = product.id, price = product.price, coinType = product.coinType,
-                                                    disabled = product.disabled, count = product.unknownU16,
-                                                    state = product.unknownByte2, basePrice = product.basePrice,
-                                                    validUntil = product.validUntil } })
+        createProductRow(homeProductos, product, product.subOffers)
     end
 
     bannersHome = table.copy(offer.banners or {})
@@ -1665,9 +1706,9 @@ function onParseStoreGetCategories(buttons)
             disableAllButtons()
             selectCategory(widget)
             if category.name == "Home" then
-                g_game.sendRequestStoreHome()
+                g_game.sendRequestStoreHome(0, StoreSource.Store)
             else
-                g_game.requestStoreOffers(category.name, "", 0, 1)
+                g_game.requestStoreOffers(category.name, "", 0, StoreSource.Store)
             end
         end
     end
@@ -1724,34 +1765,35 @@ function toggle()
     show()
 end
 
--- official 0xA8: the same targets as the 0xFB request (Store_Type_Actions_t), then sort order and service type
-local DEEPLINK_HOME, DEEPLINK_PREMIUM_BOOST, DEEPLINK_CATEGORY, DEEPLINK_USEFUL_THINGS, DEEPLINK_OFFER, DEEPLINK_SEARCH =
+-- official 0xA8: the same targets as the 0xFB request (Store_Type_Actions_t), then sort order and source (StoreSource)
+local DEEPLINK_HOME, DEEPLINK_CATEGORY_LINK, DEEPLINK_CATEGORY, DEEPLINK_OFFER_LINK, DEEPLINK_OFFER, DEEPLINK_SEARCH =
     0, 1, 2, 3, 4, 5
 
-function onStoreDeepLink(actionType, value, text, subText, sortOrder, serviceType)
+function onStoreDeepLink(actionType, value, text, subText, sortOrder, source)
     storeDeepLink = {
         actionType = actionType, value = value, text = text, subText = subText,
-        sortOrder = sortOrder, serviceType = serviceType
+        sortOrder = sortOrder, source = source
     }
 end
 
 -- the request that opens the page of the last 0xA8, or nil when the Store button opens the Home
 function getDeepLinkRequest()
-    local link = storeDeepLink
-    if not link then
-        return nil
-    end
+    return storeDeepLink and getLinkRequest(storeDeepLink) or nil
+end
+
+-- the 0xFB request of a target (0xA8 or a banner), or nil for the Home
+function getLinkRequest(link)
     local kind = link.actionType
-    if kind == DEEPLINK_PREMIUM_BOOST then
-        return function() g_game.sendRequestStorePremiumBoost() end
+    if kind == DEEPLINK_CATEGORY_LINK then
+        return function() g_game.requestStoreCategoryLink(link.value, link.sortOrder, link.source) end
     elseif kind == DEEPLINK_CATEGORY and link.text ~= '' then
-        return function() g_game.requestStoreOffers(link.text, link.subText, link.sortOrder, link.serviceType) end
-    elseif kind == DEEPLINK_USEFUL_THINGS then
-        return function() g_game.sendRequestUsefulThings(link.value) end
+        return function() g_game.requestStoreOffers(link.text, link.subText, link.sortOrder, link.source) end
+    elseif kind == DEEPLINK_OFFER_LINK then
+        return function() g_game.requestStoreOfferLink(link.value, link.sortOrder, link.source) end
     elseif kind == DEEPLINK_OFFER and link.value > 0 then
-        return function() g_game.sendRequestStoreOfferById(link.value, link.sortOrder, link.serviceType) end
+        return function() g_game.sendRequestStoreOfferById(link.value, link.sortOrder, link.source) end
     elseif kind == DEEPLINK_SEARCH and link.text ~= '' then
-        return function() g_game.sendRequestStoreSearch(link.text, link.sortOrder, link.serviceType) end
+        return function() g_game.sendRequestStoreSearch(link.text, link.sortOrder, link.source) end
     end
     return nil -- DEEPLINK_HOME and unknown types: the Home, as without a deeplink
 end
@@ -1768,17 +1810,32 @@ function openShortcut(request)
     request()
 end
 
+-- the fixed targets of the other windows (StoreCategoryLink and StoreOfferLink), as the official TGameActionOpenStore
+function openCategoryLink(category)
+    openShortcut(function() g_game.requestStoreCategoryLink(category, 0, StoreSource.OtherWindow) end)
+end
+
+function openOfferLink(offer)
+    openShortcut(function() g_game.requestStoreOfferLink(offer, 0, StoreSource.OtherWindow) end)
+end
+
 -- opens a category; with a product name, that product comes chosen when the page arrives
 function openCategory(category, productName)
     openShortcut(function()
         reselectProduct = productName
-        g_game.requestStoreOffers(category, "", 0, 1)
+        g_game.requestStoreOffers(category, "", 0, StoreSource.OtherWindow)
     end)
 end
 
 function show()
     if not controllerShop.ui then
         return
+    end
+
+    -- 15.40 (client.exe 1404d7e20): opening the Store ends the highlight of its button and uses up the target of the 0xA8
+    storeDeepLink = nil
+    if modules.game_mainpanel then
+        modules.game_mainpanel.endStoreButtonHighlight()
     end
 
     controllerShop.ui:show()
@@ -1788,7 +1845,7 @@ function show()
     g_game.openStore()
     controllerShop:scheduleEvent(function()
         if controllerShop.ui.menuPanel.listCategory:getChildCount() == 0 then
-            g_game.sendRequestStoreHome() -- fix 13.10
+            g_game.sendRequestStoreHome(0, StoreSource.Store) -- fix 13.10
             local packet1 = GameStore.RecivedPackets.C_OpenStore
             g_logger.warning(string.format("[game_store BUG] Check 0x%X (%d) L827", packet1, packet1))
         end
@@ -1809,9 +1866,9 @@ function openOffer(offerId, name)
     end
     show()
     if offerId and offerId > 0 then
-        g_game.sendRequestStoreOfferById(offerId)
+        g_game.sendRequestStoreOfferById(offerId, 0, StoreSource.OtherWindow)
     elseif name and name ~= '' then
-        g_game.sendRequestStoreSearch(name, 0, 1)
+        g_game.sendRequestStoreSearch(name, 0, StoreSource.OtherWindow)
     end
 end
 
@@ -1866,8 +1923,9 @@ local function confirmPurchases()
     return options.getOption(CONFIRM_OPTION) ~= false
 end
 
--- StorePurchaseConfirmationDialog.qml; "Buy" (or Enter) calls accept. amounts: how many quantities the product has
-local function showPurchaseConfirmation(product, offer, data, accept, useTokens, amounts)
+-- StorePurchaseConfirmationDialog.qml; "Buy" (or Enter) calls accept. amounts: how many quantities the product has;
+-- alwaysAsk: without the "Do not show this dialog again!" (after a dialog of 0xE1)
+local function showPurchaseConfirmation(product, offer, data, accept, useTokens, amounts, alwaysAsk)
     local window = g_ui.displayUI('style/confirmpurchase')
     local count = offer.count and offer.count > 0 and offer.count or 1
     local name = trServer(product.name)
@@ -1930,9 +1988,10 @@ local function showPurchaseConfirmation(product, offer, data, accept, useTokens,
     end
 
     local checkbox = window:getChildById('dontShowAgain')
+    checkbox:setVisible(not alwaysAsk)
     local function confirm()
         -- only remembered with "Buy", so that a refused purchase never buys by itself later
-        if checkbox:isChecked() and modules.client_options then
+        if not alwaysAsk and checkbox:isChecked() and modules.client_options then
             modules.client_options.setOption(CONFIRM_OPTION, false)
         end
         accept()
@@ -1946,6 +2005,38 @@ local function showPurchaseConfirmation(product, offer, data, accept, useTokens,
     window.onEnter = confirm
     window.onEscape = cancel
     return openOverStore(window)
+end
+
+-- 0xFC and the "Processing purchase" box, closed by the answer of the server
+GameStore.buyOffer = function(offerId, cosmeticTokens, buyType, name, sex)
+    PurchaseData.reportViewedOffers()
+    fixServerNoSend0xF2()
+    g_game.buyStoreOffer(offerId, cosmeticTokens == true, buyType, name or '', sex or 0)
+    destroyWindow(processingWindow)
+    local function closeWindow()
+        destroyWindow(processingWindow)
+    end
+    processingWindow = displayGeneralBox(tr('Processing purchase'), tr('Your purchase is being processed.'), {
+        { text = tr('Ok'), callback = closeWindow },
+        anchor = 50
+    }, closeWindow, closeWindow)
+    openOverStore(processingWindow)
+end
+
+-- the choice of a dialog of 0xE1 is confirmed like any purchase, but this confirmation is never skipped
+GameStore.confirmConfigured = function(offerId, cosmeticTokens, buyType, name, sex)
+    local function accept()
+        destroyWindow(acceptWindow)
+        GameStore.buyOffer(offerId, cosmeticTokens, buyType, name, sex)
+    end
+    local product, offer = GameStore.findOffer(offerId)
+    if not product then
+        return accept()
+    end
+    destroyWindow(acceptWindow)
+    acceptWindow = showPurchaseConfirmation(product, offer, getProductData(product), accept, cosmeticTokens,
+        #(product.subOffers or {}), true)
+    return acceptWindow
 end
 
 -- /*=============================================
@@ -2050,6 +2141,12 @@ function chooseOffert(self, focusedChild)
         description = descriptionInfo.description
     end
 
+    local offerIds = {}
+    for _, offer in ipairs(not table.empty(subOffers) and subOffers or { product }) do
+        offerIds[#offerIds + 1] = offer.id
+    end
+    PurchaseData.watchOffers(offerIds)
+
     -- no description yet: ask the server for it (0xE8), as the 15.40 client does for an offer without one
     if (description == nil or description == "") and subOffers[1] then
         PurchaseData.requestOfferDescription(subOffers[1].id)
@@ -2110,6 +2207,8 @@ function chooseOffert(self, focusedChild)
 
         -- changing the sex of a hireling has nothing to configure here: the server asks which one after the purchase
         local configure = product.configurable and product.name ~= "Hireling Sex Change"
+        -- these are asked first (type 0) and the server answers with the dialog to fill in (0xE1)
+        local asksServer = configure or product.name == "Character Name Change"
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
         if configure then
             btnBuy:setText(tr("Configure"))
@@ -2143,39 +2242,17 @@ function chooseOffert(self, focusedChild)
                 destroyWindow(acceptWindow)
             end
 
-            if configure and product.maleOutfitId then
-                return displayCustomiseHireling(offer, product)
-            end
-
-            if configure or product.name == "Character Name Change" then
-                return displayChangeName(offer, product)
-            end
-
             local function acceptFunc()
-                fixServerNoSend0xF2()
+                destroyWindow(acceptWindow)
                 if affordable() then
-                    g_game.buyStoreOffer(offer.id, useTokens and COSMETIC_TOKEN_PRODUCT or
-                        GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
-                    local closeWindow = function() destroyWindow(processingWindow) end
-                    processingWindow = displayGeneralBox(
-                        tr('Processing purchase.'),
-                        tr('Your purchase is being processed'),
-                        {
-                          { text = tr('ok'),  callback = closeWindow },
-                          anchor = 50
-                        },
-                        closeWindow,
-                        closeWindow
-                    )
-                    openOverStore(processingWindow)
+                    GameStore.buyOffer(offer.id, useTokens, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
                 else
                     showStoreMessage(controllerShop.ui:getText(), useTokens and
                         tr("You do not have enough Cosmetic Tokens.") or tr("You don't have enough coins"))
                 end
-                destroyWindow(acceptWindow)
             end
 
-            if not confirmPurchases() then
+            if asksServer or not confirmPurchases() then
                 return acceptFunc()
             end
             acceptWindow = showPurchaseConfirmation(product, offer, data, acceptFunc, useTokens, #offers)
@@ -2188,8 +2265,7 @@ function chooseOffert(self, focusedChild)
 
     local separated = false
     for _, offer in ipairs(offers) do
-        -- a product that asks for a name or a sex is configured first and paid with coins
-        if tokenOffers[offer.id] and not product.configurable then
+        if tokenOffers[offer.id] then
             if not separated then
                 g_ui.createWidget('StoreOrSeparator', offerStackPanel)
                 separated = true
@@ -2216,9 +2292,10 @@ function chooseHome(self, focusedChild)
     if not focusedChild then
         return
     end
-    local product = focusedChild.product
-    local panel = controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos
-    g_game.sendRequestStoreOfferById(product.id)
+    local offer = focusedChild.offers and focusedChild.offers[1]
+    if offer then
+        g_game.sendRequestStoreOfferById(offer.id, 0, StoreSource.Store)
+    end
 end
 
 function changeImagenHome(direction)
@@ -2237,34 +2314,30 @@ end
 -- =            Behavior  Change Name            =
 -- =============================================*/
 
-function displayChangeName(offer, product)
+-- 0xE1 type 1
+GameStore.openCharacterName = function(offerId, _, cosmeticTokens)
     destroyWindow(changeNameWindow)
     changeNameWindow = g_ui.displayUI('style/changename')
-    changeNameWindow:show()
-    openOverStore(changeNameWindow)
-    local newName = changeNameWindow:getChildById('newName')
-    -- the same window names a hireling: say so instead of talking about the character
-    local productName = product and product.name or ""
-    if productName:lower():find("hireling") then
-        changeNameWindow:setText(tr('Enter Hireling Name'))
-        changeNameWindow:getChildById('description'):setText(tr('Please enter the new name for your hireling:'))
-    end
+    local window = changeNameWindow
+    openOverStore(window)
+    local newName = window:getChildById('newName')
     local function closeWindow()
-        destroyWindow(changeNameWindow)
+        destroyWindow(window)
     end
-    changeNameWindow.cancelButton.onClick = closeWindow
     local function confirm()
-        if newName:getText():trim() == "" then
+        local name = newName:getText():trim()
+        if name == "" then
             return
         end
-        local offerType = GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE
-        g_game.buyStoreOffer(offer.id, offerType, newName:getText())
         closeWindow()
+        GameStore.confirmConfigured(offerId, cosmeticTokens, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE, name)
     end
-    changeNameWindow.okButton.onClick = confirm
-    changeNameWindow.onEnter = confirm
-    changeNameWindow.onEscape = closeWindow
+    window.cancelButton.onClick = closeWindow
+    window.okButton.onClick = confirm
+    window.onEnter = confirm
+    window.onEscape = closeWindow
     newName:focus()
+    return window
 end
 
 -- /*=============================================
@@ -2368,7 +2441,7 @@ function search()
         return
     end
     lastSearchText = text
-    g_game.sendRequestStoreSearch(text, 0, 1)
+    g_game.sendRequestStoreSearch(text, 0, StoreSource.Store)
     field:setText("")
 end
 

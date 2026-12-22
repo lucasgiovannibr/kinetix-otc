@@ -49,9 +49,9 @@ public:
     // store inbox filter of 0x6E: the chosen category and the ones that can be chosen (id, name)
     int getStoreInboxCategory() { return m_storeInboxCategory; }
     std::vector<std::tuple<int, std::string>> getStoreInboxCategories() { return m_storeInboxCategories; }
-    // last two flags of 0x6E (Canary: "isMovable" and "held by the player")
-    bool isMovable() { return m_movable; }
-    bool isHeldByPlayer() { return m_heldByPlayer; }
+    // last two flags of 0x6E: what the menu of the window offers (client.exe 14038c0e0)
+    bool canSort() { return m_canSort; }
+    bool canMoveToObtain() { return m_canMoveToObtain; }
     ItemPtr findItemById(uint32_t itemId, int subType, uint8_t tier) const;
 
 protected:
@@ -81,8 +81,8 @@ private:
     bool m_unlocked;
     bool m_hasPages;
     bool m_hasDepotSearch{ false };
-    bool m_movable{ false };
-    bool m_heldByPlayer{ false };
+    bool m_canSort{ false };
+    bool m_canMoveToObtain{ false };
     uint8_t m_storeInboxCategory{ 0 };
     std::vector<std::tuple<int, std::string>> m_storeInboxCategories;
     uint16_t m_size;

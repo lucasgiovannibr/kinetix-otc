@@ -281,9 +281,8 @@ local function addXpBoost(bar, cross)
         return false
     end
     button.onClick = function()
-        if modules.game_store and modules.game_store.toggle then
-            modules.game_store.toggle()
-            g_game.sendRequestStorePremiumBoost()
+        if modules.game_store and modules.game_store.openCategoryLink then
+            modules.game_store.openCategoryLink(StoreCategoryLink.XpBoost)
         end
     end
     placeAt(button, screenX(bar, cross, XP_BOOST_THICKNESS), screenY(bar, u, XP_BOOST_LENGTH), XP_BOOST_THICKNESS,

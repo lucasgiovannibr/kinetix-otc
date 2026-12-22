@@ -1,5 +1,5 @@
--- Server result dialog (0xED SHOWRESULTDIALOG): u8 code, string message and, for codes 0x5A and 0x50, an extra
--- value (15.40 (client.exe)). The official client shows it in a TibiaMessageDialog (plain text, one Ok button,
+-- Server message dialog (0xED): u8 code (the window it belongs to), string message; code 0x5A is a warning that can
+-- only be closed after some seconds (u8) and 0x50 the text of a spell book (u32 item id). The official client shows it in a TibiaMessageDialog (plain text, one Ok button,
 -- width from 300). A window that shows the message itself (Prey, Reward Wall) calls markHandled() and the generic
 -- box is skipped; the check runs on the next event, after every module had the message.
 
@@ -9,6 +9,64 @@ local handled = {} -- message text -> times another module showed it in this rou
 local handledAll = 0 -- markHandled() without text: the next messages of the round are taken
 local flushEvent = nil
 local box = nil
+
+-- codes of 0xED, 15.40 (client.exe 140542360, 140517210, 140302af0, 140263a00)
+Codes = {
+    PREY = 0x14,
+    STASH = 0x1E,
+    FORGE = 0x32,
+    BOSS = 0x3C,
+    CAPACITY = 0x46, -- no box: the warning under the capacity of the inventory (client.exe 140291ac0)
+    SPELL_BOOK = 0x50,
+    WARNING = 0x5A
+}
+
+-- NaggingMessageDialog.qml
+local warnings = {} -- { message, seconds } waiting for the window, in arrival order
+local warningBox = nil
+local countdownEvent = nil
+
+local function closeWarning()
+    removeEvent(countdownEvent)
+    countdownEvent = nil
+    if warningBox and not warningBox:isDestroyed() then
+        warningBox:destroy()
+    end
+    warningBox = nil
+end
+
+-- the button shows the seconds left and only then turns into "Ok"
+local function showNextWarning()
+    if warningBox or #warnings == 0 then
+        return
+    end
+    local message, seconds = unpack(table.remove(warnings, 1))
+    local function close()
+        if seconds <= 0 then
+            closeWarning()
+            showNextWarning()
+        end
+    end
+    warningBox = displayGeneralBox(tr('Warning'), trServerMessage(message), { { text = tr('Ok'), callback = close } }, close, close)
+    local button = warningBox:getChildById('holder'):getChildByIndex(1)
+    local function update()
+        button:setText(seconds > 0 and tostring(seconds) or tr('Ok'))
+        button:setEnabled(seconds <= 0)
+    end
+    countdownEvent = cycleEvent(function()
+        seconds = seconds - 1
+        update()
+        if seconds <= 0 then
+            removeEvent(countdownEvent)
+            countdownEvent = nil
+        end
+    end, 1000)
+    if seconds <= 0 then
+        removeEvent(countdownEvent)
+        countdownEvent = nil
+    end
+    update()
+end
 
 local function closeBox()
     if box and not box:isDestroyed() then
@@ -52,10 +110,17 @@ local function flush()
     showNext()
 end
 
--- code: 0x14 server message, 0x01 imbuement result... (any code shows the same box)
 local function onServerError(code, message, extra)
+    if code == Codes.CAPACITY then
+        modules.game_inventory.showCapacityWarning()
+        return
+    end
     if type(message) ~= 'string' or message == '' then
         return
+    end
+    if code == Codes.WARNING then
+        warnings[#warnings + 1] = { message, tonumber(extra) or 0 }
+        return showNextWarning()
     end
     table.insert(round, message)
     if not flushEvent then
@@ -81,13 +146,22 @@ local function clear()
         removeEvent(flushEvent)
         flushEvent = nil
     end
-    queue, round, handled, handledAll = {}, {}, {}, 0
+    queue, round, handled, handledAll, warnings = {}, {}, {}, 0, {}
     closeBox()
+    closeWarning()
 end
 
 -- for the offline tests
+function clearAll()
+    clear()
+end
+
 function getBox()
     return box
+end
+
+function getWarningBox()
+    return warningBox
 end
 
 function getQueueSize()

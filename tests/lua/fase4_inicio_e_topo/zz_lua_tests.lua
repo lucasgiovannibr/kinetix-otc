@@ -135,8 +135,8 @@ local function run()
         local cases = {
             { -1, 'measuring', 'Measuring lag... (0 ms)', '/images/latency/latency-high' },
             { 0, 'low', 'Low lag (0 ms)', '/images/latency/latency-low' },
-            { 249, 'low', 'Low lag (249 ms)', '/images/latency/latency-low' },
-            { 250, 'medium', 'Medium lag (250 ms)', '/images/latency/latency-medium' },
+            { 199, 'low', 'Low lag (199 ms)', '/images/latency/latency-low' },
+            { 200, 'medium', 'Medium lag (200 ms)', '/images/latency/latency-medium' },
             { 499, 'medium', 'Medium lag (499 ms)', '/images/latency/latency-medium' },
             { 500, 'high', 'High lag (500 ms)', '/images/latency/latency-high' },
             { 1234, 'high', 'High lag (1,234 ms)', '/images/latency/latency-high' },

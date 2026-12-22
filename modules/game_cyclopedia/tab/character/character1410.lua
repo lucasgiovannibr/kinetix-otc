@@ -364,7 +364,7 @@ local function buildStats()
     local boost = g_ui.createWidget("CharBoostButton", rows)
     boost:setVisible(state.target == nil)
     boost.onClick = function()
-        modules.game_mainpanel.toggleStore()
+        modules.game_store.openCategoryLink(StoreCategoryLink.XpBoost)
     end
 
     local skills = UI.Stats.Right.Skills

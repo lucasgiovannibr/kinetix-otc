@@ -186,6 +186,9 @@ ContainersSubMenu < PopupMenu
   id: containersSubMenu
   width: 292
 
+  TibiaContextMenuSeparator
+    id: filterSeparator
+
   ContainersListOption
     id: sortAscByName
     !text: tr('Sort Ascending by Name')
@@ -213,6 +216,7 @@ ContainersSubMenu < PopupMenu
 
   // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
   TibiaContextMenuSeparator
+    id: sortSeparator
 
   ContainersSubMenuOption
     id: sortContainersFirst
@@ -228,6 +232,7 @@ ContainersSubMenu < PopupMenu
 
   // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
   TibiaContextMenuSeparator
+    id: moveSeparator
 
   ContainersListOption
     id: moveToObtainContainers

@@ -31,8 +31,7 @@ end
 function openPremiumStore()
     hide()
     if modules.game_store then
-        modules.game_store.show()
-        g_game.requestStoreOffers('Premium Time', '', 0, 1)
+        modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
     end
 end
 

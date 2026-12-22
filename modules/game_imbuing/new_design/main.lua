@@ -54,7 +54,7 @@ local function isPremium()
 end
 
 local function openPremiumStore()
-    modules.game_store.openCategory('Premium Time')
+    modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
 end
 
 local function getItemName(itemId)

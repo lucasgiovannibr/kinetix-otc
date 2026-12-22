@@ -360,13 +360,20 @@ local function testSmallReaders()
         sentinelArrived(parse(b8(0xA3) .. b32(0) .. b32(0) .. sentinel(15, 16)), 15, 16)
     end)
 
-    -- ProtocolGame::sendUpdateImpactTracker (protocolgame.cpp:10847): type 1 = u32 amount, u32 0, u8 element
+    -- ProtocolGame::sendUpdateImpactTracker (protocolgame.cpp:10847): type 1 = u32 physical, u32 elemental, u8 element
     test('13-1: 0xCC type 1 reads the u32 before the element and passes it as the 5th argument', function()
         local calls = parse(b8(0xCC) .. b8(1) .. b32(500) .. b32(77) .. b8(3) .. sentinel(17, 18), { 'onImpactTracker' })
         sentinelArrived(calls, 17, 18)
         local args = calls.onImpactTracker[1]
-        eq(args[1], 1, 'type'); eq(args[2], 500, 'amount'); eq(args[3], 3, 'element'); eq(args[4], '', 'target')
-        eq(args[5], 77, 'extra u32')
+        eq(args[1], 1, 'type'); eq(args[2], 500, 'physical'); eq(args[3], 3, 'element'); eq(args[4], '', 'target')
+        eq(args[5], 77, 'elemental')
+    end)
+
+    -- client.exe 14065d3b0: DELTA (1) u8, DELAY (2) u16, EFFECT (3) u16 and u8, missile (4) u16, s8, s8, u8
+    test('0x83: DELTA, DELAY, effect and missile entries keep the message in step', function()
+        sentinelArrived(parse(b8(0x83) .. pos(1000, 1000, 7) .. b8(1) .. b8(20) .. b8(2) .. b16(30) ..
+            b8(3) .. b16(3) .. b8(0) .. b8(1) .. b8(200) .. b8(1) .. b8(100) .. b8(4) .. b16(1) .. b8(2) .. b8(255) .. b8(0) ..
+            b8(0) .. sentinel(23, 24)), 23, 24)
     end)
 
     test('13-1: 0xCC type 0 (healing) and type 2 keep their layout', function()
@@ -471,9 +478,9 @@ local function testBestiary()
         sentinelArrived(calls, 35, 36)
         local data = calls.onUpdateBestiaryCharmsData[1][1]
         eq(#data.finishedMonsters, 2, 'races'); eq(data.finishedMonsters[1], 21, 'race 1'); eq(data.finishedMonsters[2], 22, 'race 2')
-        eq(data.finishedMonsterEntries[1].flag, true, 'entry 1 bool')
-        eq(data.finishedMonsterEntries[2].hasValue, true, 'entry 2 second bool')
-        eq(data.finishedMonsterEntries[2].value, 6, 'entry 2 u8')
+        eq(data.finishedMonsterEntries[1].onlyMinor, true, 'only for minor charms')
+        eq(data.finishedMonsterEntries[2].hasCharm, true, 'has a charm')
+        eq(data.finishedMonsterEntries[2].charmCategory, 6, 'category of its charm')
     end)
 end
 
@@ -490,17 +497,18 @@ local function testCyclopedia()
             b8(2) .. b8(0) .. bstr('Experience Points') .. b8(1) .. bstr('Fist Fighting') .. b8(1) ..
             b16(1) .. b16(3) ..
             b8(1) .. b32(1) .. bstr('Fenrir') .. bstr('Hero') .. b8(1) .. bstr('Second') .. b16(400) .. b8(1) .. b64(5000) ..
-            b8(255) .. b8(1) .. b8(1) .. b32(1700000000)
+            b8(0) .. b8(1) .. b8(2) .. b32(1700000000)
         local calls = parse(bytes .. sentinel(37, 38), { 'onProcessHighscores' })
         sentinelArrived(calls, 37, 38)
         local args = calls.onProcessHighscores[1]
         eq(#args[1], 2, 'worlds'); eq(args[1][2], 'Second', 'world 2'); eq(args[2], 'Second', 'selected world')
-        eq(#args[3], 2, 'world types'); eq(args[3][2], 2, 'type 2'); eq(args[4], -1, 'selected type (s8)')
+        eq(#args[3], 2, 'world types'); eq(args[3][2], 2, 'type 2'); eq(args[4], -1, 'selected BattlEye (s8)')
         eq(#args[5], 2, 'vocations (the all entry included)'); eq(args[5][1][1], -1, 'all as s32')
         eq(#args[6], 2, 'categories'); eq(args[7], 1, 'page'); eq(args[8], 3, 'total pages')
         eq(#args[9], 1, 'entries'); eq(args[9][1][7], true, 'own character bool'); eq(args[9][1][8], 5000, 'points')
         eq(args[10], 1700000000, 'last update')
         eq(args[11], 1, 'selected vocation'); eq(args[12], 1, 'selected category'); eq(args[13], true, 'title column')
+        eq(args[14], 0, 'selected row'); eq(args[15], 2, 'value type')
     end)
 
     -- ProtocolGame::sendHighscores as the Canary writes it: one world, no world types, BattlEye s8 0
@@ -512,7 +520,7 @@ local function testCyclopedia()
         local calls = parse(bytes .. sentinel(39, 40), { 'onProcessHighscores' })
         sentinelArrived(calls, 39, 40)
         local args = calls.onProcessHighscores[1]
-        eq(#args[3], 0, 'no world types'); eq(args[11], -1, 'all vocations selected'); eq(args[13], false, 'title column')
+        eq(#args[3], 0, 'no world types'); eq(args[11], -1, 'all vocations selected'); eq(args[13], false, 'title column'); eq(args[14], -1, 'no selected row')
     end)
 
     -- ProtocolGame::sendHighscoresNoData (protocolgame.cpp:3576)
@@ -648,13 +656,13 @@ local function testWriters()
         eq(capture(function(p) p:sendBuyCharmRune(3, 0, 0) end), b8(0xE4) .. b8(3), 'remove all')
     end)
 
-    -- Canary parseHighscores (protocolgame.cpp:3132): u8, u8, u32, string, u8, u8 (new), u8, [u16], u8
-    test('08-5: 0xB1 writes three u8 after the world', function()
-        eq(capture(function(p) p:sendHighscoreInfo(0, 1, 0xFFFFFFFF, 'Canary', 0, 0, 2, 20) end),
-            b8(0xB1) .. b8(0) .. b8(1) .. b32(0xFFFFFFFF) .. bstr('Canary') .. b8(0) .. b8(0) .. b8(0) .. b16(2) .. b8(20),
+    -- client.exe 140687dc0: u8 type, u8 category, u32 vocation, string, u8 n x u8 world type, s8 BattlEye, [u16 page], u8 lines
+    test('08-5: 0xB1 writes the list of world types and the BattlEye', function()
+        eq(capture(function(p) p:sendHighscoreInfo(0, 1, 0xFFFFFFFF, 'Canary', { 0, 3 }, 2, 2, 20) end),
+            b8(0xB1) .. b8(0) .. b8(1) .. b32(0xFFFFFFFF) .. bstr('Canary') .. b8(2) .. b8(0) .. b8(3) .. b8(2) .. b16(2) .. b8(20),
             'entries')
-        eq(capture(function(p) p:sendHighscoreInfo(1, 1, 1, 'Canary', 0, 0, 2, 20) end),
-            b8(0xB1) .. b8(1) .. b8(1) .. b32(1) .. bstr('Canary') .. b8(0) .. b8(0) .. b8(0) .. b8(20), 'own rank')
+        eq(capture(function(p) p:sendHighscoreInfo(1, 1, 1, 'Canary', {}, -1, 1, 20) end),
+            b8(0xB1) .. b8(1) .. b8(1) .. b32(1) .. bstr('Canary') .. b8(0) .. b8(255) .. b8(20), 'own rank')
     end)
 
     -- Canary parseBugReport (protocolgame.cpp:4514): category 1 reads two strings

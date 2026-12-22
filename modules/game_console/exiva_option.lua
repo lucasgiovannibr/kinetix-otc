@@ -73,7 +73,7 @@ local function missingFrom(list, other)
 end
 
 -- (current U added) - removed: 0xCA brings the whole list at login and only the changes after each Apply.
--- ASSUMED(15.40): the official dialog keeps the list it last received and merges the added/removed blocks into it.
+-- The official client keeps both lists and applies the added/removed blocks to them (client.exe, TExivaOptionsStorage).
 local function mergeWhiteList(current, added, removed)
     local removedLookup = {}
     for _, v in ipairs(removed or {}) do
@@ -108,7 +108,7 @@ local function parseWhiteList(text, oldList)
     for line in text:gmatch("[^\r\n]+") do
         newList[#newList + 1] = line
     end
-    -- ASSUMED(15.40): Apply sends as "added" only the new names and as "removed" only the ones taken out
+    -- the two boxes are sets of lines and the packet carries what each one gained and lost (client.exe 1403d3c00, 1402e0830)
     return missingFrom(newList, oldList), missingFrom(oldList, newList), false
 end
 

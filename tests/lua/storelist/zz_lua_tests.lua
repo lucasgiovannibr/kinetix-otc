@@ -172,12 +172,12 @@ local function run(finish)
 
     step('Home cards use the same rules', function()
         store.onParseStoreCreateHome({ banners = {}, bannerDelay = 10, offers = {
-            { name = 'Broken Moon Bundle', id = 20, price = 1200, coinType = 0, unknownU16 = 1, unknownByte2 = 2,
-              basePrice = 1500, validUntil = now + 5 * 3600 + 60, itemId = 3288 },
-            { name = 'Djinntaur', id = 21, price = 870, coinType = 0, unknownU16 = 1, unknownByte2 = 1, itemId = 3567 },
-            { name = 'Full Moon', id = 22, price = 870, coinType = 0, unknownU16 = 1, unknownByte2 = 0, itemId = 3385 },
-            { name = 'Midnight Dancer', id = 23, price = 180, coinType = 0, unknownU16 = 1, unknownByte2 = 0,
-              disabled = true, itemId = 3360 },
+            { name = 'Broken Moon Bundle', itemId = 3288, subOffers = { { id = 20, price = 1200, coinType = 0, count = 1,
+                state = 2, basePrice = 1500, validUntil = now + 5 * 3600 + 60 } } },
+            { name = 'Djinntaur', itemId = 3567, subOffers = { { id = 21, price = 870, coinType = 0, count = 1, state = 1 } } },
+            { name = 'Full Moon', itemId = 3385, subOffers = { { id = 22, price = 870, coinType = 0, count = 1, state = 0 } } },
+            { name = 'Midnight Dancer', itemId = 3360,
+              subOffers = { { id = 23, price = 180, coinType = 0, count = 1, state = 0, disabled = true } } },
         } })
         local home = ui.HomePanel.HomeRecentlyAdded.HomeProductos
         local row = card('Broken Moon Bundle', home)

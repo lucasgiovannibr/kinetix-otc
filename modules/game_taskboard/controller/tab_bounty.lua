@@ -80,6 +80,8 @@ local function drawTaskCard(self, card, task)
     if shield then
         card.shield:setImageSource(shield)
     end
+    card.escalated:setVisible(shield ~= nil and task.isEscalated)
+    card.bestiaryCompleted:setVisible(task.isBestiaryCompleted)
 
     self:setPreviewOutfit(card.preview, task.outfit)
     card.kills:setText(tr('%d / %d kills', task.current, task.total))
@@ -105,10 +107,7 @@ local function drawTaskCard(self, card, task)
     card.dustIcon:setVisible(elite and info.dust > 0)
 
     local button = card.action
-    if task.isCompleted then
-        button:setText(tr('Completed'))
-        button:setEnabled(false)
-    elseif task.canClaim then
+    if task.canClaim then
         button:setText(tr('Claim Reward'))
         button.onClick = function()
             self:claimReward()
@@ -201,7 +200,7 @@ function TaskBoardController:renderRerollControls()
     local setup = panel.setup
     local hasFinishedTask = false
     for _, task in ipairs(self.bountyTasks) do
-        if task.isCompleted or task.canClaim then
+        if task.canClaim then
             hasFinishedTask = true
         end
     end
@@ -275,7 +274,6 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
         local currentKills = tonumber(m.currentKills) or 0
         local totalKills = tonumber(m.totalKills) or 0
         local isActive = tonumber(m.isActive) == 1
-        local isCompleted = tonumber(m.isCompleted) == 1
         local raceData = raceId > 0 and g_things.getRaceData(raceId) or nil
         local name = titleCase(raceData and raceData.name or 'Unknown')
         if #name > 28 then
@@ -294,8 +292,9 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
             points = tostring(tonumber(m.rewardPoints) or 0),
             reroll = tostring(tonumber(m.rewardReroll) or 0),
             isActive = isActive,
-            isCompleted = isCompleted,
-            canClaim = not isCompleted and isActive and totalKills > 0 and currentKills >= totalKills
+            canClaim = tonumber(m.canClaim) == 1,
+            isEscalated = tonumber(m.isEscalated) == 1,
+            isBestiaryCompleted = tonumber(m.isBestiaryCompleted) == 1
         })
     end
     self.bountyTasks = tasks
@@ -322,7 +321,7 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
 
     self.bountyRewardPending = false
     for _, task in ipairs(self.bountyTasks) do
-        if task.isCompleted or task.canClaim then
+        if task.canClaim then
             self.bountyRewardPending = true
         end
     end
@@ -341,7 +340,7 @@ function TaskBoardController:rerollMonsters()
     -- only an active task loses progress; a reroll otherwise just draws three new creatures
     local active = false
     for _, task in ipairs(self.bountyTasks) do
-        active = active or (task.isActive and not task.isCompleted)
+        active = active or task.isActive
     end
     local message = active and tr('Rerolling tasks will reset your current progress. Continue?') or
                         tr('Do you want to use 1 Reroll Token to get new tasks?')

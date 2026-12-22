@@ -761,8 +761,7 @@ local function updateButtonHighlight()
     end
 end
 
--- 0xDE is a bool in the official client; the Canary sends 1 while the reward of the current window was not
--- collected. ASSUMED(15.40): which of the two values means "waiting"
+-- 0xDE is a bool: true = the reward is ready to pick up (dailyRewardReadyToPickUp, client.exe 1406f5c60)
 local function onDailyRewardCollectionState(collectionState)
     rewardWaiting = collectionState == 1
     updateButtonHighlight()
@@ -823,16 +822,12 @@ function rewardWallController:onClickPremium()
         return
     end
     closeWindow()
-    modules.game_store.openShortcut(function()
-        g_game.requestStoreOffers('Premium Time', '', 0, 1)
-    end)
+    modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
 end
 
 function rewardWallController:onClickStore()
     closeWindow()
-    modules.game_store.openShortcut(function()
-        g_game.sendRequestUsefulThings(StoreConst.INSTANT_REWARD)
-    end)
+    modules.game_store.openOfferLink(StoreOfferLink.InstantRewardAccess)
 end
 
 function rewardWallController:onInit()

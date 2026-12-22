@@ -3,7 +3,8 @@
 --   * the same dialog with "Device Verification Code Required" (request_device_verification_code_*);
 --   * LoginConfirmationCodeEnterDialog.qml (Login Confirmation by Primary Email, Secondary Email or SMS);
 --   * ReturnerRewardNotificationDialog.qml (session.returnernotification);
---   * CharacterTradeDuePaymentDialog.qml (session.charactertradepayments).
+--   * CharacterTradeDuePaymentDialog.qml (session.charactertradepayments);
+--   * SurveyInvitatioDialog.qml (session.survey).
 -- The request keys these dialogs fill go through EnterGame.buildLoginFields (entergame.lua).
 LoginDialogs = {}
 
@@ -13,7 +14,8 @@ local returnerDialog
 local duePaymentDialog
 local codeContext       -- { kind = 'authenticator' | 'email' | 'device' }
 local confirmationState -- { token, methods = { primaryEmail, secondaryEmail, sms }, chosen, hasPendingCode }
-local afterDialogs = {} -- dialogs waiting for the one on screen (returner first, then the due payments)
+local surveyDialog
+local afterDialogs = {} -- dialogs waiting for the one on screen (returner, due payments, survey)
 
 local function destroyWidget(widget)
     if widget and not widget:isDestroyed() then
@@ -46,6 +48,7 @@ If you select a character that has already reached the main continent, it will s
 We will provide you with further tips and hints once you have logged in with your character, so let's continue your Tibian journey!
 </p>]],
     duePaymentInfo = "Congratulations! You won an auction for a Tibia character! Unfortunately, you <font color='#FFFFFF'>do not have enough transferable Tibia Coins</font> on your account to pay for the auction.<br/><br/>To complete the trade, you need to have at least the amount of transferable Tibia Coins shown below.",
+    surveyUntil = 'If you want to take the survey later, you can access it via your account page until %s.',
 }
 
 -- Which dialog an error answer of the login service asks for (nil: a plain error box).
@@ -83,7 +86,7 @@ function LoginDialogs.htmlToColoredText(text)
 end
 
 -- 15.40 (client.exe, FUN_140605810): session.charactertradepayments = [{name, dueamount, duetimestamp}]; gives the
--- lines of chartrade_duepayment_entry. ASSUMED(15.40): the official date and number formats.
+-- lines of chartrade_duepayment_entry (formats of 140375e20: English thousands and yyyy-MM-dd, HH:mm).
 function LoginDialogs.parseDuePayments(list)
     local entries = {}
     if type(list) ~= 'table' then
@@ -98,7 +101,7 @@ function LoginDialogs.parseDuePayments(list)
                 dueAmount = amount,
                 dueTimestamp = due,
                 dueAmountString = LoginDialogs.formatAmount(amount),
-                dueDateString = due > 0 and os.date('%b %d %Y, %H:%M', due) or '-',
+                dueDateString = due > 0 and os.date('%Y-%m-%d, %H:%M', due) or '-',
             }
         end
     end
@@ -114,22 +117,12 @@ function LoginDialogs.formatAmount(value)
     return sign .. digits:reverse():gsub('(%d%d%d)', '%1,'):reverse():gsub('^,', '')
 end
 
--- the payments the "Remind Me Later" box (key chartrade_duepayment_donotremindagain) silenced; a new auction or a new
--- due date shows the dialog again. ASSUMED(15.40): how long the official box silences the dialog.
-function LoginDialogs.duePaymentsKey(entries)
-    local parts = {}
-    for _, entry in ipairs(entries) do
-        parts[#parts + 1] = entry.characterName .. '@' .. entry.dueTimestamp
-    end
-    table.sort(parts)
-    return table.concat(parts, ';')
-end
+-- 15.40 (client.exe 140153330 and 14025a030): the "Remind Me Later" box silences the dialog for one day, whatever the
+-- payments are; closing it without the box shows it again at the next login
+local DUE_PAYMENTS_SILENCE = 24 * 60 * 60
 
 function LoginDialogs.shouldShowDuePayments(entries)
-    if #entries == 0 then
-        return false
-    end
-    return g_settings.getString('charactertradeDuePaymentsSilenced') ~= LoginDialogs.duePaymentsKey(entries)
+    return #entries > 0 and g_settings.getNumber('charactertradeDuePaymentsSilencedUntil', 0) < os.time()
 end
 
 -- Code dialog ----------------------------------------------------------------------------------------------------------
@@ -387,7 +380,6 @@ end
 function LoginDialogs.showDuePayments(entries)
     destroyWidget(duePaymentDialog)
     duePaymentDialog = g_ui.createWidget('CharacterTradeDuePaymentDialog', rootWidget)
-    duePaymentDialog.entries = entries
     duePaymentDialog:recursiveGetChildById('infoText'):setColoredText(
         LoginDialogs.htmlToColoredText(tr(LoginDialogs.TEXT.duePaymentInfo)))
     local list = duePaymentDialog:recursiveGetChildById('entries')
@@ -412,18 +404,86 @@ function LoginDialogs.closeDuePayments()
         return
     end
     local silence = duePaymentDialog:recursiveGetChildById('doNotRemindAgainBox'):isChecked()
-    local entries = duePaymentDialog.entries or {}
     duePaymentDialog:destroy()
     duePaymentDialog = nil
-    if silence then
-        g_settings.set('charactertradeDuePaymentsSilenced', LoginDialogs.duePaymentsKey(entries))
-    else
-        g_settings.remove('charactertradeDuePaymentsSilenced')
+    g_settings.set('charactertradeDuePaymentsSilencedUntil', silence and os.time() + DUE_PAYMENTS_SILENCE or 0)
+    showNextAfterDialog()
+end
+
+-- 15.40 (client.exe 140605200): session.survey = {id, invitationtext, invitationtoken, endtimestamp}. The client keeps the
+-- id and the answer of the last survey (14025a0e0): a new one offers "Ask later" once; after Yes or No it stays closed.
+local SURVEY_NEW, SURVEY_ASK_LATER, SURVEY_ANSWERED = 0, 1, 2
+local SURVEY_URL = 'https://limesurvey.cipsoft.com/index.php/survey/index/sid/'
+
+function LoginDialogs.parseSurvey(data)
+    if type(data) ~= 'table' then
+        return nil
+    end
+    return {
+        id = math.floor(tonumber(data.id) or 0),
+        text = tostring(data.invitationtext or ''),
+        token = tostring(data.invitationtoken or ''),
+        endTimestamp = math.floor(tonumber(data.endtimestamp) or 0),
+    }
+end
+
+local function getSurveyState(survey)
+    if g_settings.getNumber('surveyInvitationId', 0) ~= survey.id then
+        return SURVEY_NEW
+    end
+    return g_settings.getNumber('surveyInvitationState', SURVEY_NEW)
+end
+
+local function setSurveyState(survey, state)
+    g_settings.set('surveyInvitationId', survey.id)
+    g_settings.set('surveyInvitationState', state)
+end
+
+function LoginDialogs.shouldShowSurvey(survey)
+    return survey ~= nil and getSurveyState(survey) ~= SURVEY_ANSWERED
+end
+
+function LoginDialogs.showSurvey(survey)
+    destroyWidget(surveyDialog)
+    surveyDialog = g_ui.createWidget('SurveyInvitationDialog', rootWidget)
+    surveyDialog.survey = survey
+    surveyDialog:recursiveGetChildById('invitationText'):setText(survey.text)
+    -- "MMMM d, yyyy"
+    local date = os.date('%B %d, %Y', survey.endTimestamp):gsub(' 0', ' ', 1)
+    surveyDialog:recursiveGetChildById('untilText'):setText(tr(LoginDialogs.TEXT.surveyUntil, date))
+    local askLater = surveyDialog:recursiveGetChildById('askLaterButton')
+    if getSurveyState(survey) ~= SURVEY_NEW then
+        askLater:setVisible(false)
+        askLater:setWidth(0)
+        surveyDialog:recursiveGetChildById('noButton'):setMarginRight(0)
+    end
+    setSurveyState(survey, SURVEY_ASK_LATER)
+    surveyDialog:raise()
+    surveyDialog:focus()
+    return surveyDialog
+end
+
+function LoginDialogs.getSurveyDialog()
+    return surveyDialog
+end
+
+-- answer: 'yes' opens the survey page, 'no' refuses it, 'later' keeps it for the next login
+function LoginDialogs.closeSurvey(answer)
+    if not surveyDialog then
+        return
+    end
+    local survey = surveyDialog.survey
+    surveyDialog:destroy()
+    surveyDialog = nil
+    setSurveyState(survey, answer == 'later' and SURVEY_ASK_LATER or SURVEY_ANSWERED)
+    if answer == 'yes' then
+        local base = Services and Services.survey or SURVEY_URL
+        g_platform.openUrl(base .. survey.id .. '/lang-en?token=' .. survey.token)
     end
     showNextAfterDialog()
 end
 
--- after the character list: returner notification, then the due payments of the Character Auction
+-- after the character list (order of 140254640): returner notification, due payments of the Character Auction, survey
 function LoginDialogs.showAfterLogin(session)
     afterDialogs = {}
     if type(session) ~= 'table' then
@@ -436,17 +496,21 @@ function LoginDialogs.showAfterLogin(session)
     if LoginDialogs.shouldShowDuePayments(entries) then
         afterDialogs[#afterDialogs + 1] = function() LoginDialogs.showDuePayments(entries) end
     end
+    local survey = LoginDialogs.parseSurvey(session.survey)
+    if LoginDialogs.shouldShowSurvey(survey) then
+        afterDialogs[#afterDialogs + 1] = function() LoginDialogs.showSurvey(survey) end
+    end
     showNextAfterDialog()
 end
 
 function LoginDialogs.terminate()
     destroyCodeDialog()
     destroyConfirmationDialog()
-    for _, dialog in pairs({ returnerDialog, duePaymentDialog }) do
-        if not dialog:isDestroyed() then
+    for _, dialog in pairs({ returnerDialog or false, duePaymentDialog or false, surveyDialog or false }) do
+        if dialog and not dialog:isDestroyed() then
             dialog:destroy()
         end
     end
-    returnerDialog, duePaymentDialog, codeContext, confirmationState = nil, nil, nil, nil
+    returnerDialog, duePaymentDialog, surveyDialog, codeContext, confirmationState = nil, nil, nil, nil, nil
     afterDialogs = {}
 end

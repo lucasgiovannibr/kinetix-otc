@@ -126,6 +126,18 @@ TaskBoardPreview < DarkField
 
 // ---------------------------------------------------------------- Bounty tasks
 
+// "Bestiary completed." mark at the right of the creature
+TaskBoardBestiaryMark < TaskBoardIcon
+  id: bestiaryCompleted
+  anchors.top: preview.top
+  anchors.left: preview.right
+  margin-left: 2
+  size: 20 16
+  image-source: /game_taskboard/assets/images/icon-bestiary-finished
+  phantom: false
+  visible: false
+  !tooltip: tr('Bestiary completed.')
+
 TaskBoardBountyCard < RaisedBox
   size: 296 251
 
@@ -155,12 +167,23 @@ TaskBoardBountyCard < RaisedBox
     size: 33 43
     visible: false
 
+  // the marker went up with the chance that rerolls raise; same size as the marker, drawn over it
+  TaskBoardIcon
+    id: escalated
+    anchors.fill: shield
+    image-source: /game_taskboard/assets/images/icon-bounty-task-bonus-chance
+    phantom: false
+    visible: false
+    !tooltip: tr('Higher rarity! Rerolling a creature increases the chance of encountering it at a higher rarity.')
+
   TaskBoardPreview
     id: preview
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 41
     margin-left: 115
+
+  TaskBoardBestiaryMark
 
   TaskBoardCentered
     id: kills
@@ -549,6 +572,8 @@ TaskBoardKillCard < TitledBox
     anchors.left: parent.left
     margin-top: 26
     margin-left: 8
+
+  TaskBoardBestiaryMark
 
   TaskBoardCentered
     id: current

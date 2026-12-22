@@ -43,8 +43,11 @@ function ForgeController:onGameStart()
     -- Store event callbacks to prevent garbage collection
     self.callbacks.onBrowseForgeHistory = onBrowseForgeHistory
     self.callbacks.onOpenForge = function(data)
-        -- only using the Exaltation Forge makes the server send this
-        self.readOnly = false
+        -- only using the Exaltation Forge makes the server send this; a window that is already open keeps its state, as
+        -- in the client.exe (1403cf790)
+        if not self.ui or self.ui:isDestroyed() or not self.ui:isVisible() then
+            self.readOnly = false
+        end
         onOpenForge(data)
     end
     self.callbacks.forgeResultData = forgeResultData
@@ -269,8 +272,7 @@ function ForgeController:resetCharacterData()
     self.rawCurrentGold = 0
     self.currentGold = 0
     conversion.dustMax = 100
-    conversion.dustCap = 325
-    conversion.dustMaxIncreaseCost = dustLimitStageCost(100, 75)
+    conversion.dustMaxIncreaseCost = 25
     conversion.dustMaxFrom = nil
     self.showResult = false
     self.showBonus = false
@@ -1029,6 +1031,13 @@ local function handleParseConvergenceFusionItems(data)
     return data, parsedItemsBySlot
 end
 
+-- level of the dust limit, the last byte of the 0x86 and of the 0x87
+function setDustLimitLevel(level)
+    level = math.min(tonumber(level) or 0, FORGE_DUST_MAX_LEVEL)
+    ForgeController.conversion.dustMax = getForgeDustLimit(level)
+    ForgeController.conversion.dustMaxIncreaseCost = level + 25
+end
+
 function onOpenForge(data)
     if type(data) ~= 'table' then
         return
@@ -1041,9 +1050,7 @@ function onOpenForge(data)
     end
 
     resetCoreOptions()
-    ForgeController.conversion.dustMax = data.dustLevel or ForgeController.conversion.dustMax or 100
-    ForgeController.conversion.dustMaxIncreaseCost = dustLimitStageCost(ForgeController.conversion.dustMax,
-        ForgeController.conversion.dustPercentUpgrade or 75)
+    setDustLimitLevel(data.dustLimitLevel)
     ForgeController.conversion.handleButtons()
 
     -- FUSION ITEMS
@@ -1089,14 +1096,14 @@ function forgeData(data)
     end
 
     ForgeController.fusion.grades = data.fusionGrades or {}
-    ForgeController.fusion.convergenceDust = data.convergenceDustFusion or 130
-    ForgeController.fusion.dust = data.normalDustFusion or 100
-    ForgeController.fusion.reduceTierLoss = data.fusionReduceTierLoss or 50
-    ForgeController.fusion.chanceImproved = data.fusionChanceImproved or 15
-    ForgeController.fusion.chanceBase = data.fusionChanceBase or 50
+    -- fixed in the client.exe (1403cfb60 and 1403d02e0): no packet brings them
+    ForgeController.fusion.convergenceDust = 130
+    ForgeController.fusion.dust = 100
+    ForgeController.fusion.reduceTierLoss = 50
+    ForgeController.fusion.chanceImproved = 15
+    ForgeController.fusion.chanceBase = 50
     ForgeController.fusion.hasConvergence = data.hasConvergence or false
     ForgeController.fusion.dustLabel = requiredDust(ForgeController.fusion)
-    -- the button texts follow the rates of the server
     ForgeController.fusion.improveButtonLabel = tr("Improve to %d%%",
         ForgeController.fusion.chanceBase + ForgeController.fusion.chanceImproved)
     ForgeController.fusion.reduceButtonLabel = tr("Reduce to %d%%", ForgeController.fusion.reduceTierLoss)
@@ -1117,35 +1124,17 @@ function forgeData(data)
     if next(convergenceTransfer) then
         ForgeController.transfer.convergencePrices = convergenceTransfer
     end
-    ForgeController.transfer.convergenceDust = data.convergenceDustTransfer or 160
-    ForgeController.transfer.dust = data.normalDustTransfer or 100
+    ForgeController.transfer.convergenceDust = 160
+    ForgeController.transfer.dust = 100
     ForgeController.transfer.hasConvergence = data.hasConvergence or false
     ForgeController.transfer.dustLabel = requiredDust(ForgeController.transfer)
     ForgeController.transfer.grades = data.fusionGrades or {}
     -- TRANSFER
 
     -- CONVERSION
-    -- dustPercent: dust per sliver; dustToSliver: slivers per conversion; dustPercentUpgrade: subtracted from
-    -- the current limit to get the price of the next one
-    local dustPerSliver = tonumber(data.dustPercent) or 0
-    local sliversPerConversion = tonumber(data.dustToSliver) or 0
-    if sliversPerConversion <= 0 then
-        sliversPerConversion = 3
-    end
-    if dustPerSliver <= 0 then
-        dustPerSliver = 20
-    end
-    ForgeController.conversion.dustToSliver = sliversPerConversion
-    ForgeController.conversion.necessaryDustToSliver = dustPerSliver * sliversPerConversion
-    ForgeController.conversion.dustToSilverLabel = tr("Generate %d", sliversPerConversion)
-    ForgeController.conversion.sliverToCore = (tonumber(data.sliverToCore) or 0) > 0 and data.sliverToCore or 50
+    setDustLimitLevel(data.dustLimitLevel)
+    ForgeController.conversion.dustToSilverLabel = tr("Generate %d", ForgeController.conversion.dustToSliver)
     ForgeController.conversion.sliverToCoreLabel = tr("Generate %d", 1)
-    ForgeController.conversion.dustCap = (tonumber(data.maxDustCap) or 0) > 0 and data.maxDustCap or 325
-    ForgeController.conversion.dustPercentUpgrade = (tonumber(data.dustPercentUpgrade) or 0) > 0 and
-        data.dustPercentUpgrade or 75
-    local dustMax = (tonumber(data.maxDustLevel) or 0) > 0 and data.maxDustLevel or 100
-    ForgeController.conversion.dustMax = dustMax
-    ForgeController.conversion.dustMaxIncreaseCost = dustLimitStageCost(dustMax, ForgeController.conversion.dustPercentUpgrade)
     ForgeController.conversion.handleButtons()
     -- CONVERSION
 end
@@ -1260,16 +1249,15 @@ function ForgeController:getColor(currentType)
     return base
 end
 
--- CONVERSION MENU
+-- CONVERSION MENU: the costs are fixed in the client.exe (1403d0bd0): 60 dust for 3 slivers, 50 slivers for a core
 ForgeController.conversion = {
     fusionPrices = {},
-    dustCap = 325,
+    dustCap = getForgeDustLimit(FORGE_DUST_MAX_LEVEL),
     dustMax = 100,
     necessaryDustToSliver = 60,
     dustToSliver = 3,
     sliverToCore = 50,
     dustMaxIncreaseCost = 25,
-    dustPercentUpgrade = 75,
     dustToSilverLabel = tr("Generate %d", 3),
     sliverToCoreLabel = tr("Generate %d", 1),
     dustMaxLabel = "Raise limit from\n100 to 101",
@@ -1282,13 +1270,6 @@ ForgeController.conversion = {
         INCREASE_DUST_LIMIT = 4
     },
 }
-
--- cost of the next dust limit stage. Up to 15.33 each stage adds 1 and costs limit - 75. In 15.40 each stage adds 20
--- and "the unlocking cost remains unchanged" (official news 2026-06-22): 25 for the first stage, +1 per stage already
--- bought, i.e. 25 + (limit - 100) / 20 (total 30,825 dust for the 225 stages up to 4600).
-function dustLimitStageCost(limit, base)
-    return 25 + math.floor(((limit or 100) - 100) / 20)
-end
 
 function ForgeController.conversion.handleButtons()
     local dustMax = ForgeController.conversion.dustMax or 100
@@ -1308,7 +1289,7 @@ function ForgeController.conversion.handleButtons()
         -- the two values go on their own line, each followed by the dust icon
         ForgeController.conversion.dustMaxLabel = tr("Raise limit from")
         ForgeController.conversion.dustMaxFrom = tostring(dustMax)
-        ForgeController.conversion.dustMaxTo = tostring(dustMax + 20)
+        ForgeController.conversion.dustMaxTo = tostring(dustMax + FORGE_DUST_LIMIT_STEP)
     end
 end
 

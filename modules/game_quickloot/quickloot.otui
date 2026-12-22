@@ -88,9 +88,7 @@ QuicklootBagLabel < QuickLootRow
     text-auto-resize: true
     !text: tr('Unassigned Loot')
 
-  // Loot column. ASSUMED(15.40): action 2 = open loot, 6 = open obtain (Canary parseLootContainer; pacotes 1540
-  // cliente_para_servidor/containers_inventario/0x90_MANAGED_CONTAINER: the dump writes the action, a category
-  // byte for every action, u16+u8 for 0/4 (the position is not in the dump) and the bool for 3)
+  // Loot column. 0x90: action 2 = LOOT_CONTAINER_OPEN, 6 = OBTAIN_CONTAINER_OPEN
   Item
     id: item2
     anchors.top: parent.top
@@ -138,8 +136,7 @@ QuicklootBagLabel < QuickLootRow
     &borrar: 1
     @onClick: modules.game_quickloot.QuickLoot.chooseItem(self)
 
-  // Obtain column. ASSUMED(15.40): action 6 opens the obtain container (Canary parseLootContainer; the 0x90 dump
-  // writes u16+u8 for 4 (the position is not in the dump), the open value is not in the dump)
+  // Obtain column
   Item
     id: item
     anchors.top: parent.top
@@ -358,7 +355,7 @@ Window
       size: 128 37
       image-source: /images/ui/getpremium
       image-clip: 0 0 128 37
-      @onClick: modules.game_mainpanel.toggleStore()
+      @onClick: modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
 
       $pressed:
         image-clip: 0 37 128 37

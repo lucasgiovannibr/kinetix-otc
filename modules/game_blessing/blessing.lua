@@ -54,8 +54,7 @@ end
 local window = nil
 
 -- frame of rcc images/blessings/blessings-icons.png (576x64, 9 frames of 64) for each blessing bit of the 0x9B;
--- frame 0 is empty. ASSUMED(15.40): the official image provider takes an id we cannot read; this order is the one
--- of the per-blessing icons the module used before, each equal pixel by pixel to its frame
+-- frame 0 is empty (order of client.exe 140134860)
 local ICON_FRAME = {
     [Blessings.Adventurer] = 0,
     [Blessings.EmbraceOfTibia] = 1,
@@ -80,6 +79,8 @@ local TEXTS = {
     pvpSingle = "You will lose %s less XP and skill points upon you next PvP death.",
     pve = "You will lose %s less XP and skill points upon your next PvE death.",
     backpackLoss = "There is a %s chance that you will lose your equipped container on your next death.",
+    backpackLossPvpPve = "There is a %s chance that you will lose your equipped container on your next PvP death. The chance to lose an equipped container in your next PvE death amounts to %s.",
+    itemsLossPvpPve = "There is a %s chance that you will lose items upon your next PvP death. The chance to lose an item in your next PvE death amounts to %s.",
     itemsLoss = "There is a %s chance that you will lose items upon your next death.",
     hasSkull = "As long as you have a red or black skull, you will lose all items upon your next death.",
     amuletOfLoss = "You are protected by an Amulet of Loss. You will not lose any items upon your next death.",
@@ -208,63 +209,109 @@ local function blessingName(flag)
     return ""
 end
 
+-- requestOpenStoreWithBlessingOffer: each blessing has its fixed Store offer (STORE_OFFER_DEEPLINK)
+local BLESSING_OFFERS = {
+    [0x02] = StoreOfferLink.TwistOfFate,
+    [0x04] = StoreOfferLink.WisdomOfSolitude,
+    [0x08] = StoreOfferLink.SparkOfPhoenix,
+    [0x10] = StoreOfferLink.FireOfSuns,
+    [0x20] = StoreOfferLink.SpiritualShielding,
+    [0x40] = StoreOfferLink.EmbraceOfTibia,
+    [0x80] = StoreOfferLink.HeartOfMountain,
+    [0x100] = StoreOfferLink.BloodOfMountain,
+}
+
 local function openStoreBlessings(flag)
-    -- official requestOpenStoreWithBlessingOffer: the Blessings category with the offer of that blessing chosen
-    for _, blessing in ipairs(BLESSINGS_LIST) do
-        if blessing.flag == flag then
-            return modules.game_store.openCategory("Blessings", blessing.name)
-        end
+    local offer = BLESSING_OFFERS[flag]
+    if offer then
+        modules.game_store.openOfferLink(offer)
+    else
+        modules.game_store.openCategoryLink(StoreCategoryLink.Blessings)
     end
-    modules.game_store.openCategory("Blessings")
 end
 
 local function fillEntries(blesses)
     local entries = window.record.entries
     entries:destroyChildren()
     for _, entry in ipairs(blesses) do
-        local widget = g_ui.createWidget("BlessEntry", entries)
-        local frame = ICON_FRAME[entry.blessBitwise] or 0
-        widget.slot.icon:setImageClip({ x = frame * ICON_SIZE, y = 0, width = ICON_SIZE, height = ICON_SIZE })
-        widget.slot:setTooltip(blessingName(entry.blessBitwise))
-        -- blessingCharges = the u8 count, blessingChargesFromStore = the u8 store count
-        local charges = entry.playerBlessCount
-        local owned = charges > 0
-        widget.slot.dither:setVisible(not owned)
-        widget.count:setVisible(owned)
-        widget.store:setVisible(not owned)
-        if owned then
-            widget.count:setText(string.format(TEXTS.chargesValue, charges, entry.store))
-            widget.count:setTooltip(tr(TEXTS.chargesTooltip, charges, entry.store))
+        if entry.blessBitwise ~= Blessings.Adventurer then
+            local widget = g_ui.createWidget("BlessEntry", entries)
+            local frame = ICON_FRAME[entry.blessBitwise] or 0
+            widget.slot.icon:setImageClip({ x = frame * ICON_SIZE, y = 0, width = ICON_SIZE, height = ICON_SIZE })
+            widget.slot:setTooltip(blessingName(entry.blessBitwise))
+            -- blessingCharges = the u8 count, blessingChargesFromStore = the u8 store count
+            local charges = entry.playerBlessCount
+            local owned = charges > 0
+            widget.slot.dither:setVisible(not owned)
+            widget.count:setVisible(owned)
+            widget.store:setVisible(not owned)
+            if owned then
+                widget.count:setText(string.format(TEXTS.chargesValue, charges, entry.store))
+                widget.count:setTooltip(tr(TEXTS.chargesTooltip, charges, entry.store))
+            end
+            widget.store.onClick = function() openStoreBlessings(entry.blessBitwise) end
         end
-        widget.store.onClick = function() openStoreBlessings(entry.blessBitwise) end
     end
 end
 
--- the lines of deathPenaltyText. ASSUMED(15.40): the official list is built in the client from the 0x9B fields;
--- the order and the conditions below follow the .qm keys (single chance when min == max; skull before amulet)
-function BlessingController.penaltyLines(data, hasAdventurer)
+-- equipPvpLoss and equipPveLoss (client.exe 140660c70): 255 = everything is lost (skull); any other value is the chance
+-- of the container and a tenth of it, rounded down, the one of the items
+local function equipmentLoss(value)
+    if value == 255 then
+        return 100, 100
+    end
+    return value, math.floor(value / 10)
+end
+
+-- Adventurer's Blessing: its entry comes in the list of the 0x9B, but has no icon in the record
+local function hasAdventurer(blesses)
+    for _, entry in ipairs(blesses) do
+        if entry.blessBitwise == Blessings.Adventurer and entry.playerBlessCount > 0 then
+            return true
+        end
+    end
+    return false
+end
+
+-- the lines of deathPenaltyText (client.exe 1402e4d10): XP in PvP and in PvE, container, items, Adventurer's Blessing,
+-- Amulet of Loss and skull. The chances show in every case
+function BlessingController.penaltyLines(data)
     local lines = {}
-    if hasAdventurer then
-        lines[#lines + 1] = tr(TEXTS.adventurer)
+    local function add(...)
+        lines[#lines + 1] = tr(...)
+    end
+    local function percent(value)
+        return red(value .. "%")
     end
     if data.pvpMinXpLoss == data.pvpMaxXpLoss then
-        lines[#lines + 1] = tr(TEXTS.pvpSingle, red(data.pvpMinXpLoss .. "%"))
+        add(TEXTS.pvpSingle, percent(data.pvpMinXpLoss))
     else
-        lines[#lines + 1] = tr(TEXTS.pvpRange, red(data.pvpMinXpLoss), red(data.pvpMaxXpLoss .. "%"))
+        add(TEXTS.pvpRange, red(data.pvpMinXpLoss), percent(data.pvpMaxXpLoss))
     end
-    lines[#lines + 1] = tr(TEXTS.pve, red(data.pveExpLoss .. "%"))
-    if (data.skull or 0) ~= 0 then
-        lines[#lines + 1] = tr(TEXTS.hasSkull)
-        if (data.aol or 0) ~= 0 then
-            lines[#lines + 1] = tr(TEXTS.amuletDisabledBySkull)
-        end
-    elseif (data.aol or 0) ~= 0 then
-        lines[#lines + 1] = tr(TEXTS.amuletOfLoss)
+    add(TEXTS.pve, percent(data.pveExpLoss))
+
+    local containerPvp, itemsPvp = equipmentLoss(data.equipPvpLoss)
+    local containerPve, itemsPve = equipmentLoss(data.equipPveLoss)
+    if containerPvp == containerPve then
+        add(TEXTS.backpackLoss, percent(containerPvp))
     else
-        -- ASSUMED(15.40): the first u8 is the container chance and the second the items chance (one value each,
-        -- so the *_pvp_pve keys are not used)
-        lines[#lines + 1] = tr(TEXTS.backpackLoss, red(data.equipPvpLoss .. "%"))
-        lines[#lines + 1] = tr(TEXTS.itemsLoss, red(data.equipPveLoss .. "%"))
+        add(TEXTS.backpackLossPvpPve, percent(containerPvp), percent(containerPve))
+    end
+    if itemsPvp == itemsPve then
+        add(TEXTS.itemsLoss, percent(itemsPvp))
+    else
+        add(TEXTS.itemsLossPvpPve, percent(itemsPvp), percent(itemsPve))
+    end
+
+    if hasAdventurer(data.blesses) then
+        add(TEXTS.adventurer)
+    end
+    local skull = (data.skull or 0) ~= 0
+    if (data.aol or 0) ~= 0 then
+        add(skull and TEXTS.amuletDisabledBySkull or TEXTS.amuletOfLoss)
+    end
+    if skull then
+        add(TEXTS.hasSkull)
     end
     return lines
 end
@@ -295,10 +342,9 @@ function onUpdateBlessDialog(data)
     button:setOn(premium)
     button:setEnabled(not premium)
 
-    local hasAdventurer = player and player.getBlessings and Bit.hasBit(player:getBlessings(), Blessings.Adventurer)
     local lines = window.penalty.lines
     lines:destroyChildren()
-    for _, text in ipairs(BlessingController.penaltyLines(data, hasAdventurer == true)) do
+    for _, text in ipairs(BlessingController.penaltyLines(data)) do
         local line = g_ui.createWidget("BlessPenaltyLine", lines)
         line.bullet:setText(BULLET)
         line:setColoredText(text)
@@ -307,10 +353,11 @@ function onUpdateBlessDialog(data)
 
     local historyTable = window.history.table
     historyTable:clearData()
-    -- ASSUMED(15.40): colorMessage 0 = blessing gained; any other value is a loss, drawn in TibiaStyle.red1
+    -- the u8 says how the blessing changed: 0 lost by death and 5 used by the Death Redemption are losses, drawn in
+    -- TibiaStyle.red1; 1 NPC, 2 charm, 3 Store, 4 compensation and 6 refund are gains (blessingWasGained, 140134cc0)
     -- (BlessingsDialog.qml: red also on the chosen row, so the colour comes from the cell style)
     for _, entry in ipairs(data.logs) do
-        local lost = (entry.colorMessage or 0) ~= 0
+        local lost = entry.colorMessage == 0 or entry.colorMessage == 5
         local row = historyTable:addRow({ os.date("%Y-%m-%d, %H:%M:%S", entry.timestamp),
             { text = entry.historyMessage, style = lost and 'TibiaTableCellWarning' or nil } })
         -- the cells are phantom: the full message (cut with "...") is the tooltip of the row
@@ -321,7 +368,7 @@ function onUpdateBlessDialog(data)
 end
 
 function BlessingController:onClickSendStore()
-    modules.game_store.openCategory("Premium Time")
+    modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
 end
 
 function onBlessingsChange(player, blessings, oldBlessings, blessVisualState)

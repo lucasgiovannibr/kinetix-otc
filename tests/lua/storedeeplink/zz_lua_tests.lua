@@ -98,8 +98,8 @@ local function run(finish)
     -- the Store button (modules.game_store.toggle) opens the page of the last 0xA8; the requests are recorded, not sent
     local store = modules.game_store
     assert(store and store.controllerShop and store.controllerShop.ui, 'game_store not loaded')
-    local names = { 'openStore', 'sendRequestStoreHome', 'sendRequestStorePremiumBoost', 'requestStoreOffers',
-        'sendRequestUsefulThings', 'sendRequestStoreOfferById', 'sendRequestStoreSearch' }
+    local names = { 'openStore', 'sendRequestStoreHome', 'requestStoreCategoryLink', 'requestStoreOffers',
+        'requestStoreOfferLink', 'sendRequestStoreOfferById', 'sendRequestStoreSearch' }
     local function click(bytes)
         if bytes then
             ProtocolGame.create():parseTestBuffer(bytes)
@@ -135,15 +135,15 @@ local function run(finish)
         store.controllerShop:onGameEnd()
         requestIs(click(nil), nil)
     end)
-    test('Store button: type 1 asks the Premium Boost', function()
-        requestIs(click(link(b8(1) .. b8(1) .. b8(0) .. b8(1))), { 'sendRequestStorePremiumBoost' })
+    test('Store button: type 1 asks the fixed category (1 = XP Boost), sort and source', function()
+        requestIs(click(link(b8(1) .. b8(1) .. b8(0) .. b8(1))), { 'requestStoreCategoryLink', 1, 0, 1 })
     end)
-    test('Store button: type 2 asks the category, subcategory, sort and service', function()
+    test('Store button: type 2 asks the category, group, sort and source', function()
         requestIs(click(link(b8(2) .. bstr('Mounts') .. bstr('Rideable') .. b8(2) .. b8(0))),
             { 'requestStoreOffers', 'Mounts', 'Rideable', 2, 0 })
     end)
-    test('Store button: type 3 asks the Useful Things with its u8', function()
-        requestIs(click(link(b8(3) .. b8(4) .. b8(0) .. b8(1))), { 'sendRequestUsefulThings', 4 })
+    test('Store button: type 3 asks the fixed offer, sort and source', function()
+        requestIs(click(link(b8(3) .. b8(4) .. b8(0) .. b8(1))), { 'requestStoreOfferLink', 4, 0, 1 })
     end)
     test('Store button: type 4 asks the offer by id', function()
         requestIs(click(link(b8(4) .. b32(123456) .. b8(1) .. b8(1))), { 'sendRequestStoreOfferById', 123456, 1, 1 })
@@ -151,8 +151,8 @@ local function run(finish)
     test('Store button: type 5 asks the search', function()
         requestIs(click(link(b8(5) .. bstr('demon') .. b8(0) .. b8(1))), { 'sendRequestStoreSearch', 'demon', 0, 1 })
     end)
-    test('Store button: the target stays for the next click', function()
-        requestIs(click(nil), { 'sendRequestStoreSearch', 'demon', 0, 1 })
+    test('Store button: opening the Store uses up the target', function()
+        requestIs(click(nil), nil)
     end)
     test('Store button: type 0 goes back to the Home', function()
         requestIs(click(link(b8(0) .. b8(0) .. b8(1))), nil)

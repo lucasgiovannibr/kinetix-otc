@@ -302,3 +302,70 @@ CharacterTradeDuePaymentDialog < TibiaStaticMainDialog
         anchors.right: parent.right
         anchors.top: parent.top
         @onClick: LoginDialogs.closeDuePayments()
+
+// SurveyInvitatioDialog.qml: width 410, three texts (marginRelated between them), separator, Yes (green) No Ask later
+SurveyInvitationDialog < TibiaStaticMainDialog
+  // official survey_invitation_caption (15.40)
+  !text: tr('Survey Invitation')
+  width: 410
+  @onEnter: LoginDialogs.closeSurvey('yes')
+  @onEscape: LoginDialogs.closeSurvey('later')
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaColumnLayoutGroup
+      id: texts
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 5
+
+      TibiaTextWrap
+        id: invitationText
+        text-vertical-auto-resize: true
+
+      TibiaTextWrap
+        id: untilText
+        text-vertical-auto-resize: true
+
+      TibiaTextWrap
+        id: questionText
+        // official take_survey_now (15.40)
+        !text: tr('Do you want to take this survey right now?')
+        text-vertical-auto-resize: true
+
+    TibiaHorizontalSeparator
+
+    LoginDialogButtonRow
+
+      TibiaButton
+        id: askLaterButton
+        // official ask_later (15.40)
+        !text: tr('Ask later')
+        width: 50
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: LoginDialogs.closeSurvey('later')
+
+      TibiaButton
+        id: noButton
+        !text: tr('No')
+        width: 50
+        anchors.right: askLaterButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        @onClick: LoginDialogs.closeSurvey('no')
+
+      TibiaButtonGreen
+        id: yesButton
+        !text: tr('Yes')
+        width: 50
+        anchors.right: noButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        @onClick: LoginDialogs.closeSurvey('yes')

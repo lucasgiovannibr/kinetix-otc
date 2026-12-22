@@ -10,7 +10,7 @@ GemRevealPrice = {
 -- Reshape rerolls one mod of a gem. Cost per mod: gold and lesser or greater fragments.
 -- One click, no confirmation: 0xE7 action 2 with the gem id and the mod (0..2). The server rolls
 -- the new mod and sends the wheel window again.
-local ACTION_RESHAPE = 2
+local ACTION_RESHAPE = 5
 GemReshapeCost = {
     [0] = { gold = 125000, fragments = 1, greater = false },
     [1] = { gold = 1000000, fragments = 2, greater = false },
@@ -298,10 +298,10 @@ local function shortGold(value)
 end
 
 -- Reshape dialog (official 15.40: "Current Mod" / "New Mod", "Keep" / "Replace").
--- ASSUMED(15.40): action 2 asks for the new mod (the server charges and answers with 0xC5 type 1, the gem as it
--- would become); "Replace" sends action 5 (same gem and slot) and "Keep" sends nothing. Names in the client.exe:
--- attemptReshapeGem, temporaryReshapedGem, chooseNewMod, cancelReshape. No packet capture of this flow yet.
-local ACTION_CONFIRM_RESHAPE = 5
+-- Action 5 (attemptReshapeGem, client.exe 1406fb050) asks for the new mod: the server charges and answers with 0xC5
+-- type 1, the gem as it would become (temporaryReshapedGem). "Replace" sends action 2 (1406faf40, same gem and slot) and
+-- "Keep" (cancelReshape) sends nothing.
+local ACTION_CONFIRM_RESHAPE = 2
 local reshapeDialog = nil
 local pendingReshape = nil
 

@@ -3,8 +3,9 @@
 --     (MarketCoinTransactionDetails.qml, both forms);
 --   0xE1 REQUESTPURCHASEDATA (C++ reader, event g_game.onRequestPurchaseData): type 2 opens the Character World
 --     Transfer (CharacterWorldTransferDialog.qml), type 4 the Main Character Change (MainCharacterChangeDialog.qml),
---     type 6 a text with "Buy Now";
---   0xE9 STOREEVENT (sent): the answer of those dialogs;
+--     type 6 a text to confirm ("Attention"), types 1 and 3 the name of the character and the hireling;
+--     their answer is a second 0xFC (g_game.buyStoreOffer) with the type and the choice;
+--   0xE9 STOREEVENT (sent): the offers seen, the order chosen and how long the Store was open;
 --   0xDB HIRELING_NAMECHANGE (read) and 0xEC SETHIRELINGNAME (sent): the new name of a hireling;
 --   0xE8 GETOFFERDESCRIPTION (sent): the description of an offer that came without one.
 -- The server side is in the Canary: data/libs/gamestore/parsers.lua and senders.lua.
@@ -18,33 +19,37 @@ local OPCODE_GET_OFFER_DESCRIPTION = 0xE8 -- client -> server
 local OPCODE_STORE_EVENT = 0xE9 -- client -> server
 local OPCODE_SET_HIRELING_NAME = 0xEC -- client -> server
 
--- 0xE1 types with data (15.40 client.exe 14066f4e0)
+-- 0xE1 types (15.40 client.exe 14066f4e0, 14058ab60); 1 and 3 carry no data
 PurchaseData.Types = {
+    NAME_CHANGE = 1,
     WORLD_TRANSFER = 2,
+    HIRELING = 3,
     MAIN_CHARACTER_CHANGE = 4,
     TEXT = 6,
 }
 
--- 0xE9 events, 15.40 (client.exe 140686700): u8 event, then by the type of the open dialog (*(dialog+0x28)):
--- 0: u32 only in type 2; 1: string16; 2: u8 (field +0x20 in type 4); 3: u32 only in type 6; other: nothing.
--- ASSUMED(15.40): what each event means; the Canary reads them the same way (GameStore.StoreEvents).
+-- 0xE9: how the Store is used, for the statistics of the server; nothing comes back. 15.40 (client.exe 140686700,
+-- 140588fa0, 1405891e0, 1405892d0, 1404df120, 1404da4d0): u8 event, then the value
 PurchaseData.Events = {
-    CLOSE = 0, -- the dialog was closed without buying (u32 offer id only in type 2)
-    CHOICE = 1, -- string16: the world (type 2) or the character (type 4) chosen
-    BYTE = 2, -- u8: not used
-    CONFIRM = 3, -- the dialog of type 6 was confirmed (u32 offer id)
+    OFFER_VIEWED = 0, -- u32 offer: the product stayed chosen for 2 seconds, or was bought before that
+    TEXT = 1, -- string16: no use of it in the client.exe
+    SORT_ORDER = 2, -- u8: 1 most popular, 2 alphabetically, 3 newest
+    OPEN_TIME = 3, -- u32: seconds the Store was open, when it closes
 }
 
--- 0xCB currency of a part of the history. ASSUMED(15.40): 1 = Tibia Coins (QmlChildTransaction.TibiaCoins), else gold
-PurchaseData.CURRENCY_TIBIA_COINS = 1
+-- 0xFC types that answer the dialogs of 0xE1
+local BUY_WORLD_TRANSFER, BUY_MAIN_CHARACTER, BUY_CONFIRMED = 2, 4, 6
+
+-- 0xCB currency of a part of the history (client.exe 141e761b8): 0 TIBIA_COINS, 1 GOLD
+PurchaseData.CURRENCY_TIBIA_COINS = 0
 
 -- texts of the conditions of the Character World Transfer (client.en.qm), {met, not met}, in the order of the 5
--- bools of 0xE1 type 2. ASSUMED(15.40): the order (the Canary writes them in the same one, senders.lua).
+-- hindrances of 0xE1 type 2 (client.exe 1403771c0)
 PurchaseData.WORLD_TRANSFER_CONDITIONS = {
-    { 'Your character is no guild leader.', 'You need to resign from your post as a guild leader.' },
-    { 'Your character does not own a house.', 'You need to move out of your house.' },
     { 'Your character has no red skull.', "You need to wait until your character's red skull is gone." },
     { 'Your character has no black skull.', "You need to wait until your character's black skull is gone." },
+    { 'Your character is no guild leader.', 'You need to resign from your post as a guild leader.' },
+    { 'Your character does not own a house.', 'You need to move out of your house.' },
     { 'You do not have any Tibia Coin auctions in the Market.', 'You need to cancel all Tibia Coin auctions in the Market.' },
 }
 
@@ -60,7 +65,7 @@ local WORLD_TRANSFER_NOTES = {
 -- the last note is orange in the official text (<font color='#FF9854'>)
 local WORLD_TRANSFER_WARNING_NOTE = 6
 
--- names of the PvP types (world_pvp_*). ASSUMED(15.40): the u8 of a world uses the order of the web login
+-- names of the PvP types (world_pvp_*), enum of client.exe 141e74f70
 local PVP_TYPE_NAMES = { [0] = 'Open PvP', 'Optional PvP', 'Hardcore PvP', 'Retro Open PvP', 'Retro Hardcore PvP' }
 
 local transactionWindow = nil
@@ -99,23 +104,16 @@ function PurchaseData.sendGetOfferDescription(offerId)
     end)
 end
 
--- 0xE9, 15.40 (client.exe 140686700): u8 event, then u32 (0 only in the dialog of type 2, 3 only in type 6),
--- string16 (1), u8 (2) or nothing. dialogType is the 0xE1 type of the dialog that sends it.
-function PurchaseData.sendStoreEvent(event, value, dialogType)
+-- 0xE9, 15.40 (client.exe 140686700): u8 event, then u32 (0 and 3), string16 (1) or u8 (2)
+function PurchaseData.sendStoreEvent(event, value)
     return send(OPCODE_STORE_EVENT, function(msg)
         msg:addU8(event)
-        if event == 0 then
-            if dialogType == PurchaseData.Types.WORLD_TRANSFER then
-                msg:addU32(value or 0)
-            end
-        elseif event == 3 then
-            if dialogType == PurchaseData.Types.TEXT then
-                msg:addU32(value or 0)
-            end
-        elseif event == 1 then
+        if event == PurchaseData.Events.TEXT then
             msg:addString(value or '')
-        elseif event == 2 then
+        elseif event == PurchaseData.Events.SORT_ORDER then
             msg:addU8(value or 0)
+        else
+            msg:addU32(value or 0)
         end
     end)
 end
@@ -159,7 +157,7 @@ end
 --   form 0: u32 date, string16 description, string16 character, s32 coins, u64 piece price, s64 gold
 --   form 1: string16 character, u32 total, u32 sold, u32 still in the Market, u64 piece price, u64 received gold,
 --           u16 n x {u32 date, string16 description, u8 currency, s64 balance}
--- ASSUMED(15.40): the meaning of the fields follows the order of MarketCoinTransactionDetails.qml.
+-- The fields are the properties of the dialog (14058b8b0): a sale has negative coins and positive gold.
 function PurchaseData.parseTransactionDetails(msg)
     local details = { transactionId = msg:getU32(), form = msg:getU8() }
     if details.form == 0 then
@@ -189,8 +187,8 @@ function PurchaseData.parseTransactionDetails(msg)
     return details
 end
 
--- 0xDB, 15.40 (client.exe 1406630f0): u32, u32. ASSUMED(15.40): the offer and the hireling (kept as they came and
--- sent back in 0xEC).
+-- 0xDB, 15.40 (client.exe 1406630f0): u32, u32. The client only keeps them and sends them back in 0xEC; the meaning
+-- (here the offer and the hireling) is of the server.
 function PurchaseData.parseHirelingNameChange(msg)
     return msg:getU32(), msg:getU32()
 end
@@ -273,7 +271,7 @@ end
 local COIN_ICON = '/images/icons/icon-tibiacointransferable'
 local GOLD_ICON = '/images/icons/icon-goldcoin'
 
--- ASSUMED(15.40): TibiaBalanceTextWithIcon shows the amount; the label already says if it was sold or bought
+-- TibiaBalanceTextWithIcon.qml shows Math.abs(value); the label already says if it was sold or bought
 local function amount(value)
     return formatNumber(math.abs(value or 0))
 end
@@ -397,18 +395,18 @@ local function worldLabel(world)
     return string.format('%s (%s)', world.name, pvp) -- characterworldtransfer_world_name
 end
 
--- canTransfer: every condition met. ASSUMED(15.40): the controller of the official client works it out the same way
+-- no hindrance: the character may move to another world
 function PurchaseData.canTransfer(data)
-    local conditions = data.conditions or {}
+    local hindrances = data.hindrances or {}
     for i = 1, #PurchaseData.WORLD_TRANSFER_CONDITIONS do
-        if not conditions[i] then
+        if hindrances[i] then
             return false
         end
     end
     return true
 end
 
-function PurchaseData.openWorldTransfer(offerId, data)
+function PurchaseData.openWorldTransfer(offerId, data, cosmeticTokens)
     closeWindow(worldTransferWindow)
     local window = g_ui.displayUI('style/worldtransfer')
     worldTransferWindow = window
@@ -421,7 +419,7 @@ function PurchaseData.openWorldTransfer(offerId, data)
 
     local conditions = get('conditions')
     for i, texts in ipairs(PurchaseData.WORLD_TRANSFER_CONDITIONS) do
-        local met = (data.conditions or {})[i] == true
+        local met = not (data.hindrances or {})[i]
         local row = g_ui.createWidget('StoreWorldTransferCondition', conditions)
         row.icon:setImageSource(met and '/images/icons/icon-yes' or '/images/icons/icon-no')
         row.text:setText(tr(met and texts[1] or texts[2]))
@@ -481,7 +479,6 @@ function PurchaseData.openWorldTransfer(offerId, data)
     end
 
     local function close()
-        PurchaseData.sendStoreEvent(PurchaseData.Events.CLOSE, offerId, PurchaseData.Types.WORLD_TRANSFER)
         closeWindow(window)
     end
     local function buy()
@@ -489,8 +486,8 @@ function PurchaseData.openWorldTransfer(offerId, data)
         if not world or not finalCheck:isChecked() then
             return
         end
-        PurchaseData.sendStoreEvent(PurchaseData.Events.CHOICE, world.name, PurchaseData.Types.WORLD_TRANSFER)
         closeWindow(window)
+        GameStore.confirmConfigured(offerId, cosmeticTokens, BUY_WORLD_TRANSFER, world.name)
     end
     local function returnPressed()
         if page == 1 then
@@ -521,7 +518,7 @@ end
 
 -- -------------------------------------------------------------------------------------------- Main Character Change
 
-function PurchaseData.openMainCharacterChange(offerId, data)
+function PurchaseData.openMainCharacterChange(offerId, data, cosmeticTokens)
     closeWindow(mainCharacterWindow)
     local window = g_ui.displayUI('style/mainchar')
     mainCharacterWindow = window
@@ -554,17 +551,14 @@ function PurchaseData.openMainCharacterChange(offerId, data)
     buyButton:setEnabled(false)
 
     local function close()
-        PurchaseData.sendStoreEvent(PurchaseData.Events.CLOSE, offerId, PurchaseData.Types.MAIN_CHARACTER_CHANGE)
         closeWindow(window)
     end
     local function buy()
         if not selected then
             return
         end
-        -- ASSUMED(15.40): the character goes by name in event 1; the client.exe reads field +0x20 as a u8 in event
-        -- 2 for this type, so the official dialog may choose it by index (its controller was not found)
-        PurchaseData.sendStoreEvent(PurchaseData.Events.CHOICE, selected, PurchaseData.Types.MAIN_CHARACTER_CHANGE)
         closeWindow(window)
+        GameStore.confirmConfigured(offerId, cosmeticTokens, BUY_MAIN_CHARACTER, selected)
     end
     buyButton.onClick = buy
     get('cancelButton').onClick = close
@@ -577,22 +571,21 @@ end
 
 -- -------------------------------------------------------------------------------------------- type 6
 
--- ASSUMED(15.40): the official dialog of type 6 was not found in the QML; the text is shown with "Buy Now"
-function PurchaseData.openTextPurchase(offerId, data)
+-- a message box: store_extra_confirmation_caption, Ok and Cancel (client.exe 1404ddb40)
+function PurchaseData.openTextPurchase(offerId, data, cosmeticTokens)
     closeWindow(textPurchaseWindow)
     local window
     local function close()
-        PurchaseData.sendStoreEvent(PurchaseData.Events.CLOSE, offerId, PurchaseData.Types.TEXT)
         closeWindow(window)
     end
     local function buy()
-        PurchaseData.sendStoreEvent(PurchaseData.Events.CONFIRM, offerId, PurchaseData.Types.TEXT)
         closeWindow(window)
+        GameStore.buyOffer(offerId, cosmeticTokens, BUY_CONFIRMED)
     end
-    -- the first button sits on the right: Cancel, then Buy Now to its left
-    window = displayGeneralBox(tr('Store'), data.text or '', {
+    -- the first button sits on the right: Cancel, then Ok to its left
+    window = displayGeneralBox(tr('Attention'), data.text or '', {
         { text = tr('Cancel'), callback = close },
-        { text = tr('Buy Now'), callback = buy },
+        { text = tr('Ok'), callback = buy },
     }, buy, close)
     textPurchaseWindow = window
     GameStore.openOverStore(window)
@@ -601,19 +594,69 @@ end
 
 -- -------------------------------------------------------------------------------------------- 0xE1
 
--- g_game.onRequestPurchaseData(offerId, flag, type, data) from the C++ reader of 0xE1. Types 1 and 3 stay as before
--- (the name and the hireling are asked by the "Configure" button of the offer).
-function PurchaseData.onRequestPurchaseData(offerId, flag, purchaseType, data)
+-- g_game.onRequestPurchaseData(offerId, cosmeticTokens, type, data) from the C++ reader of 0xE1: the answer to a
+-- purchase of type 0 that still needs a name, a world, a character or a confirmation. What the dialog gives goes in a
+-- second 0xFC, with the same "buy with Cosmetic Tokens".
+function PurchaseData.onRequestPurchaseData(offerId, cosmeticTokens, purchaseType, data)
     data = data or {}
-    if purchaseType == PurchaseData.Types.WORLD_TRANSFER then
-        GameStore.closeProcessing()
-        return PurchaseData.openWorldTransfer(offerId, data)
+    local open
+    if purchaseType == PurchaseData.Types.NAME_CHANGE then
+        open = GameStore.openCharacterName
+    elseif purchaseType == PurchaseData.Types.WORLD_TRANSFER then
+        open = PurchaseData.openWorldTransfer
+    elseif purchaseType == PurchaseData.Types.HIRELING then
+        open = GameStore.openHirelingConfiguration
     elseif purchaseType == PurchaseData.Types.MAIN_CHARACTER_CHANGE then
-        GameStore.closeProcessing()
-        return PurchaseData.openMainCharacterChange(offerId, data)
+        open = PurchaseData.openMainCharacterChange
     elseif purchaseType == PurchaseData.Types.TEXT then
-        GameStore.closeProcessing()
-        return PurchaseData.openTextPurchase(offerId, data)
+        open = PurchaseData.openTextPurchase
+    else
+        return
+    end
+    GameStore.closeProcessing()
+    return open(offerId, data, cosmeticTokens)
+end
+
+-- -------------------------------------------------------------------------------------------- 0xE9
+
+local VIEW_TIME = 2000 -- milliseconds
+local viewEvent = nil
+local viewedOffers = nil -- the offers of the product on screen while they were not reported yet
+local openedAt = nil
+
+-- the product on screen is reported once, before it is bought or after 2 seconds
+function PurchaseData.reportViewedOffers()
+    removeEvent(viewEvent)
+    viewEvent = nil
+    local offers = viewedOffers
+    viewedOffers = nil
+    for _, offerId in ipairs(offers or {}) do
+        PurchaseData.sendStoreEvent(PurchaseData.Events.OFFER_VIEWED, offerId)
+    end
+end
+
+-- offerIds: every offer (quantity) of the product chosen in the list
+function PurchaseData.watchOffers(offerIds)
+    removeEvent(viewEvent)
+    viewedOffers = offerIds
+    viewEvent = scheduleEvent(PurchaseData.reportViewedOffers, VIEW_TIME)
+end
+
+local function forgetOffers()
+    removeEvent(viewEvent)
+    viewEvent, viewedOffers = nil, nil
+end
+
+function PurchaseData.onStoreOpened()
+    openedAt = openedAt or g_clock.millis()
+end
+
+function PurchaseData.onStoreClosed()
+    forgetOffers()
+    if openedAt then
+        local seconds = math.floor((g_clock.millis() - openedAt) / 1000)
+        openedAt = nil
+        PurchaseData.sendStoreEvent(PurchaseData.Events.OPEN_TIME, math.max(0, seconds))
     end
 end
 
