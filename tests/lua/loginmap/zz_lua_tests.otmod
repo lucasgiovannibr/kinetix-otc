@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Start screen until the map is ready, offline tests (tools/run_lua_tests.ps1 -Suite loginmap, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

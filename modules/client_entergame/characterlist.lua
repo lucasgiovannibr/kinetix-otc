@@ -627,13 +627,13 @@ function CharacterList.init()
         onConnectionError = onGameConnectionError
     })
     connect(g_game, {
-        onGameStart = CharacterList.destroyLoadBox
+        onMapReady = CharacterList.destroyLoadBox
     })
     connect(g_game, {
         onLoginWait = onLoginWait
     })
     connect(g_game, {
-        onGameEnd = CharacterList.showAgain
+        onGameEnd = CharacterList.onGameEnd
     })
     connect(g_game, {
         onLogout = onLogout
@@ -655,13 +655,13 @@ function CharacterList.terminate()
         onConnectionError = onGameConnectionError
     })
     disconnect(g_game, {
-        onGameStart = CharacterList.destroyLoadBox
+        onMapReady = CharacterList.destroyLoadBox
     })
     disconnect(g_game, {
         onLoginWait = onLoginWait
     })
     disconnect(g_game, {
-        onGameEnd = CharacterList.showAgain
+        onGameEnd = CharacterList.onGameEnd
     })
     disconnect(g_game, {
         onLogout = onLogout
@@ -1061,6 +1061,12 @@ function CharacterList.destroyLoadBox()
         loadBox = nil
     end
     destroyCreateAccount()
+end
+
+-- the connection may end while the map is still loading behind the "Connecting" box
+function CharacterList.onGameEnd()
+    CharacterList.destroyLoadBox()
+    CharacterList.showAgain()
 end
 
 function CharacterList.cancelWait()

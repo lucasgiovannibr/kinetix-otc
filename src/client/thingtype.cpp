@@ -814,6 +814,7 @@ void ThingType::draw(const Point& dest, const int layer, const int xPattern, con
         // Reset any pending onlyOnce state to prevent stale opacity/shader
         // from affecting subsequent draws when texture is still loading
         g_drawPool.resetOnlyOnceParameters();
+        s_textureMissing = true;
         return; // texture might not exists, neither its rects.
     }
 

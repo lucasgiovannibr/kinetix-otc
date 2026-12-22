@@ -106,8 +106,10 @@ function init()
             end)
         updateZoomButtons()
     end
+    -- module reloaded during a game
     if g_game.isOnline() then
         online()
+        addEvent(hide)
     end
 end
 
@@ -158,9 +160,7 @@ function online()
     topMenu:getChildById('logoutButton'):setTooltip(tr('Logout'))
 
     addEvent(function()
-        if modules.game_interface.currentViewMode ~= 2 and g_game.isOnline() then
-            hide()
-        end
+        -- the bar itself leaves with the start screen (EnterGame.hidePanels, onMapReady)
         local showPing = modules.client_options.getOption('showPing')
 
         if not PingWidget then

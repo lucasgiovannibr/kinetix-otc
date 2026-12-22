@@ -337,14 +337,45 @@ function onGameEnd()
     hide()
 end
 
+-- The sprites of the place are loaded in the background after the login: the start screen (background, its bars and the
+-- "Connecting" box) stays over the game until the map can be drawn whole, or until this time in case a sprite never comes.
+local MAP_READY_LIMIT = 1000
+local mapReadyEvent
+
+local function stopWaitingMap()
+    removeEvent(mapReadyEvent)
+    mapReadyEvent = nil
+end
+
+local function waitMapReady(limit)
+    mapReadyEvent = nil
+    -- nothing to wait for with an older executable (no isReady) or without a real session
+    if g_game.isOnline() and gameMapPanel.isReady and not gameMapPanel:isReady() and g_clock.realMillis() < limit then
+        mapReadyEvent = scheduleEvent(function() waitMapReady(limit) end, 5)
+        return
+    end
+    signalcall(g_game.onMapReady)
+end
+
 function show()
     connect(g_app, {
         onClose = tryExit
     })
-    modules.client_background.hide()
     gameRootPanel:show()
     gameRootPanel:focus()
     gameMapPanel:followCreature(g_game.getLocalPlayer())
+
+    local background = modules.client_background.getBackground()
+    if background:getParent() == gameRootPanel:getParent() then
+        local index = gameRootPanel:getChildIndex()
+        if background:getChildIndex() < index then
+            background:getParent():moveChildToIndex(background, index)
+        end
+    end
+    -- final size of the game already behind the start screen: its top bar only leaves with it
+    gameRootPanel:addAnchor(AnchorTop, 'parent', AnchorTop)
+    stopWaitingMap()
+    waitMapReady(g_clock.realMillis() + MAP_READY_LIMIT)
 
     updateStretchShrink()
 
@@ -373,6 +404,7 @@ function show()
 end
 
 function hide()
+    stopWaitingMap()
     setupViewMode(0)
 
     disconnect(g_app, {

@@ -31,6 +31,7 @@
 #include "lightview.h"
 #include "map.h"
 #include "missile.h"
+#include "thingtype.h"
 #include "tile.h"
 #include "item.h"
 #include <framework/input/mouse.h>
@@ -164,6 +165,8 @@ void MapView::drawFloor(const bool updateHover)
 
     const uint32_t flags = Otc::DrawThings | m_hudFlags;
 
+    ThingType::resetTextureMissing();
+
     for (int_fast8_t z = m_floorMax; z >= m_floorMin; --z) {
         const float fadeLevel = getFadeLevel(z);
         if (fadeLevel == 0.f) break;
@@ -239,6 +242,8 @@ void MapView::drawFloor(const bool updateHover)
 
         g_drawPool.flush();
     }
+
+    m_ready = !ThingType::isTextureMissing() && cameraPosition.isValid() && !m_floors[cameraPosition.z].cachedVisibleTiles.tiles.empty();
 
     if (mouseInsideMap) {
         if (m_crosshairTexture && m_mousePosition.isValid()) {
@@ -893,6 +898,7 @@ void MapView::followCreature(const CreaturePtr& creature)
     m_followingCreature->setCameraFollowing(true);
     m_lastCameraPosition = {};
     m_follow = true;
+    m_ready = false;
 
     requestUpdateVisibleTiles();
 }

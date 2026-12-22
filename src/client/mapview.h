@@ -49,6 +49,9 @@ public:
     void lockFirstVisibleFloor(uint8_t firstVisibleFloor);
     void unlockFirstVisibleFloor();
 
+    // the last drawn frame had tiles and none of their textures was still loading
+    bool isReady() const { return m_ready; }
+
     // map dimension related
     Size getVisibleDimension() { return m_visibleDimension; }
     void setVisibleDimension(const Size& visibleDimension);
@@ -294,6 +297,7 @@ private:
     bool m_drawCoveredThings{ false };
     bool m_cursorAnimations{ true };
     bool m_hdMode{ false };
+    bool m_ready{ false };
 
     FadeType m_fadeType{ FadeType::NONE };
 

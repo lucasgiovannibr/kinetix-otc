@@ -4138,6 +4138,10 @@ function UIMap:getNextShader() end
 ---@return boolean
 function UIMap:isSwitchingShader() end
 
+--- The last drawn frame had tiles and none of their textures was still loading.
+---@return boolean
+function UIMap:isReady() end
+
 ---@param intensity number
 function UIMap:setMinimumAmbientLight(intensity) end
 

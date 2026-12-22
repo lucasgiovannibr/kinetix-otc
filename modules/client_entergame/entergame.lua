@@ -327,7 +327,7 @@ function EnterGame.init()
     enterGame:hide()
 
     connect(g_game, {
-        onGameStart = EnterGame.hidePanels
+        onMapReady = EnterGame.hidePanels
     })
 
     connect(g_game, {
@@ -404,7 +404,7 @@ function EnterGame.terminate()
     Keybind.delete("Misc.", "Change Character")
 
     disconnect(g_game, {
-        onGameStart = EnterGame.hidePanels
+        onMapReady = EnterGame.hidePanels
     })
     disconnect(g_game, {
         onGameEnd = EnterGame.showPanels

@@ -52,6 +52,7 @@ public:
     bool isDrawingViewportEdge();
     uint32_t getHudFlags(bool own);
     bool isDrawingLights();
+    bool isReady() const;
     bool isLimitedVisibleDimension();
     bool isSwitchingShader();
     void setShadowFloorIntensity(float intensity);

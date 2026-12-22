@@ -133,6 +133,8 @@ uint32_t UIMap::getHudFlags(const bool own) { return m_mapView->getHudFlags(own)
 
 bool UIMap::isDrawingLights() { return m_mapView->isDrawingLights(); }
 
+bool UIMap::isReady() const { return m_mapView->isReady(); }
+
 bool UIMap::isLimitedVisibleDimension() { return m_mapView->isLimitedVisibleDimension(); }
 
 bool UIMap::isSwitchingShader() { return m_mapView->isSwitchingShader(); }

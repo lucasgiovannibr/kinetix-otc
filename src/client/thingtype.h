@@ -82,6 +82,10 @@ public:
     int getNumPatternX() { return m_numPatternX; }
     int getNumPatternY() { return m_numPatternY; }
     int getNumPatternZ() { return m_numPatternZ; }
+    // set by draw() when something was skipped because its texture is still loading; one flag per drawing thread
+    static bool isTextureMissing() { return s_textureMissing; }
+    static void resetTextureMissing() { s_textureMissing = false; }
+
     int getAnimationPhases() const;
     int getIdleAnimationPhases() const;
     Animator* getAnimator() const { return m_animator; }
@@ -285,6 +289,7 @@ private:
     std::vector<TextureData> m_textureData;
 
     std::atomic_bool m_loading{ false };
+    static inline thread_local bool s_textureMissing{ false };
 
     Timer m_lastTimeUsage;
 

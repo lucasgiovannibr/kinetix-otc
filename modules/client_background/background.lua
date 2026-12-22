@@ -7,7 +7,7 @@ function init()
     background:lower()
 
     connect(g_game, {
-        onGameStart = hide
+        onMapReady = hide
     })
     connect(g_game, {
         onGameEnd = show
@@ -16,7 +16,7 @@ end
 
 function terminate()
     disconnect(g_game, {
-        onGameStart = hide
+        onMapReady = hide
     })
     disconnect(g_game, {
         onGameEnd = show
