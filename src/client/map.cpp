@@ -851,16 +851,19 @@ bool Map::isAwareOfPosition(const Position& pos, const AwareRange& awareRange) c
     if ((pos.z < getFirstAwareFloor() || pos.z > getLastAwareFloor()) && awareRange == m_awareRange)
         return false;
 
+    // coveredUp/coveredDown fail at the edges of the map; without a central position (floor 255) that floor is never reached
     Position groundedPos = pos;
     while (groundedPos.z != m_centralPosition.z) {
         if (groundedPos.z > m_centralPosition.z) {
             if (groundedPos.x == UINT16_MAX || groundedPos.y == UINT16_MAX) // When pos == 65535,65535,15 we cant go up to 65536,65536,14
                 break;
-            groundedPos.coveredUp();
+            if (!groundedPos.coveredUp())
+                break;
         } else {
             if (groundedPos.x == 0 || groundedPos.y == 0) // When pos == 0,0,0 we cant go down to -1,-1,1
                 break;
-            groundedPos.coveredDown();
+            if (!groundedPos.coveredDown())
+                break;
         }
     }
 
