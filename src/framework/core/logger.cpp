@@ -197,7 +197,10 @@ void Logger::log(Fw::LogLevel level, const std::string_view message)
 #endif
         s_ignoreLogs = true;
 
-        exit(-1);
+        // ends at once, without the destructors of the globals: the threads of the network may be running, and destroying
+        // one of them (std::thread) would abort the client. The log is already written.
+        std::cout.flush();
+        std::_Exit(-1);
     }
 }
 

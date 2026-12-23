@@ -582,7 +582,22 @@ int LuaInterface::luaScriptLoader(lua_State* L)
     }
 }
 
-int LuaInterface::lua_dofile(lua_State* L)
+// lua_error leaves the C function without returning. Raised where C++ objects (or the exception of a catch block) are
+// alive, the unwinding destroys strings that were already destroyed and corrupts the heap. So the body, with all its
+// objects, ends first: it returns LUA_CALL_FAILED with the message on the top of the stack, and only then it is raised.
+static constexpr int LUA_CALL_FAILED = -1;
+
+static int raiseIfFailed(lua_State* L, const int numRets)
+{
+    return numRets == LUA_CALL_FAILED ? lua_error(L) : numRets;
+}
+
+int LuaInterface::lua_dofile(lua_State* L) { return raiseIfFailed(L, doFile(L)); }
+int LuaInterface::lua_dofiles(lua_State* L) { return raiseIfFailed(L, doFiles(L)); }
+int LuaInterface::lua_loadfile(lua_State* L) { return raiseIfFailed(L, loadFile(L)); }
+int LuaInterface::luaCppFunctionCallback(lua_State* L) { return raiseIfFailed(L, callCppFunction(L)); }
+
+int LuaInterface::doFile(lua_State* L)
 {
     ScopedState scopedState(g_lua, L);
     const auto& file = g_lua.popString();
@@ -593,12 +608,11 @@ int LuaInterface::lua_dofile(lua_State* L)
         return g_lua.stackSize();
     } catch (stdext::exception& e) {
         g_lua.pushString(e.what());
-        scopedState.restore();
-        return lua_error(L);
+        return LUA_CALL_FAILED;
     }
 }
 
-int LuaInterface::lua_dofiles(lua_State* L)
+int LuaInterface::doFiles(lua_State* L)
 {
     ScopedState scopedState(g_lua, L);
 
@@ -613,12 +627,16 @@ int LuaInterface::lua_dofiles(lua_State* L)
     }
 
     const auto& directory = g_lua.popString();
-    g_lua.loadFiles(directory, recursive, contains);
-
-    return 0;
+    try {
+        g_lua.loadFiles(directory, recursive, contains);
+        return 0;
+    } catch (stdext::exception& e) {
+        g_lua.pushString(e.what());
+        return LUA_CALL_FAILED;
+    }
 }
 
-int LuaInterface::lua_loadfile(lua_State* L)
+int LuaInterface::loadFile(lua_State* L)
 {
     ScopedState scopedState(g_lua, L);
     const auto& fileName = g_lua.popString();
@@ -629,8 +647,7 @@ int LuaInterface::lua_loadfile(lua_State* L)
     } catch (stdext::exception& e) {
         g_lua.pushNil();
         g_lua.pushString(e.what());
-        scopedState.restore();
-        return lua_error(L);
+        return LUA_CALL_FAILED;
     }
 }
 
@@ -650,7 +667,7 @@ int LuaInterface::luaErrorHandler(lua_State* L)
     return 1;
 }
 
-int LuaInterface::luaCppFunctionCallback(lua_State* L)
+int LuaInterface::callCppFunction(lua_State* L)
 {
     ScopedState scopedState(g_lua, L);
 
@@ -673,24 +690,21 @@ int LuaInterface::luaCppFunctionCallback(lua_State* L)
             g_lua.pop();
         numRets = 0;
         g_lua.pushString(fmt::format("C++ call failed: {}", g_lua.traceback(e.what())));
-        scopedState.restore();
-        return lua_error(L);
+        return LUA_CALL_FAILED;
     } catch (const std::exception& e) {
         --g_lua.m_cppCallbackDepth;
         while (g_lua.stackSize() > 0)
             g_lua.pop();
         numRets = 0;
         g_lua.pushString(fmt::format("C++ std::exception: {}", g_lua.traceback(e.what())));
-        scopedState.restore();
-        return lua_error(L);
+        return LUA_CALL_FAILED;
     } catch (...) {
         --g_lua.m_cppCallbackDepth;
         while (g_lua.stackSize() > 0)
             g_lua.pop();
         numRets = 0;
         g_lua.pushString(g_lua.traceback("Unknown C++ exception"));
-        scopedState.restore();
-        return lua_error(L);
+        return LUA_CALL_FAILED;
     }
 
     return numRets;
@@ -1415,12 +1429,7 @@ void LuaInterface::loadFiles(const std::string& directory, const bool recursive,
         if (!contains.empty() && fileName.find(contains) == std::string::npos)
             continue;
 
-        try {
-            g_lua.loadScript(fullPath);
-            g_lua.call(0, 0);
-        } catch (stdext::exception& e) {
-            g_lua.pushString(e.what());
-            g_lua.error();
-        }
+        g_lua.loadScript(fullPath);
+        g_lua.call(0, 0);
     }
 }

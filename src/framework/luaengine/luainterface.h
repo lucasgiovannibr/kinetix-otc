@@ -249,6 +249,11 @@ private:
     static int luaErrorHandler(lua_State* L);
     /// Handle bound cpp functions callbacks
     static int luaCppFunctionCallback(lua_State* L);
+    /// Bodies of the functions above: LUA_CALL_FAILED (message on the top) instead of raising the error themselves
+    static int doFile(lua_State* L);
+    static int doFiles(lua_State* L);
+    static int loadFile(lua_State* L);
+    static int callCppFunction(lua_State* L);
     /// Collect bound cpp function pointers
     static int luaCollectCppFunction(lua_State* L);
 

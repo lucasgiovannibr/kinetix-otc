@@ -154,6 +154,19 @@ local function run()
         eq(#missing, 0, 'missing files (' .. table.concat(missing, ', ') .. ')')
     end)
 
+    -- the error was raised inside the catch block and freed the message twice: the client closed on the first one
+    test('a C++ call that fails raises a Lua error and the client goes on', function()
+        for _ = 1, 500 do
+            local ok, message = pcall(g_game.setClientVersion, {})
+            eq(ok, false, 'call with a wrong argument')
+            truthy(tostring(message):find('C++ call failed', 1, true), 'message: ' .. tostring(message))
+        end
+        local ok, message = pcall(dofile, '/no_such_file.lua')
+        eq(ok, false, 'dofile of a missing file')
+        truthy(tostring(message):find('no_such_file', 1, true), 'message: ' .. tostring(message))
+        pcall(dofiles, '/no_such_folder')
+    end)
+
     test('16-21: the shader manager still works at runtime', function()
         truthy(g_shaders ~= nil, 'g_shaders binding')
     end)
