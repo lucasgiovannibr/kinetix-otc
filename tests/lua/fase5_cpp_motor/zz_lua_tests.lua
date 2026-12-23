@@ -167,6 +167,23 @@ local function run()
         pcall(dofiles, '/no_such_folder')
     end)
 
+    -- getStyleName read the style without checking it: a widget created without one closed the client
+    test('getStyleName of every widget, the ones without a style included', function()
+        local total, noStyle = 0, 0
+        local function visit(widget)
+            total = total + 1
+            local name = widget:getStyleName()
+            if not widget:getStyle() then
+                noStyle = noStyle + 1
+                eq(name, '', 'name of a widget without style')
+            end
+        end
+        visit(rootWidget)
+        for _, widget in ipairs(rootWidget:recursiveGetChildren()) do visit(widget) end
+        truthy(total > 1000, 'widgets visited (' .. total .. ')')
+        truthy(noStyle > 0, 'at least one widget without style')
+    end)
+
     test('16-21: the shader manager still works at runtime', function()
         truthy(g_shaders ~= nil, 'g_shaders binding')
     end)
