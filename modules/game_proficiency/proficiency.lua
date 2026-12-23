@@ -2429,20 +2429,10 @@ local function showShapingError(text)
     displayInfoBox(tr('Weapon Proficiency'), text)
 end
 
-local function countBits(value)
-    local count = 0
-    while value and value > 0 do
-        count = count + (value % 2)
-        value = math.floor(value / 2)
-    end
-    return count
-end
-
 -- Perk shaping only works inside a protection zone (the server checks it too); offline tests have no state to read
 function inProtectionZone()
     local player = g_game.isOnline() and g_game.getLocalPlayer()
     return not player or not player.getStates or bit.band(player:getStates(), PlayerStates.Pz) ~= 0
-        or countBits(player:getStates()) >= 9
 end
 
 local function checkProtectionZone()
