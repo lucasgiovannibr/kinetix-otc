@@ -176,8 +176,8 @@ local function run(finish)
         show('Sun Sword')
         local lines = ui.panelItem.descriptionPanel.descriptionScrollArea:getChildren()
         eq(lines[1].text:getFont(), 'store-description-italic'); eq(colorOf(lines[2].text), '#f4f4f4')
-        show('Too Dear', { subOffers = { { id = 1, price = 90000, basePrice = 90000, count = 1, state = 0, validUntil = 0,
-            coinType = 1, disabled = false } } })
+        show('Blocked', { subOffers = { { id = 1, price = 100, basePrice = 100, count = 1, state = 0, validUntil = 0,
+            coinType = 1, disabled = true } } })
         eq(colorOf(ui.panelItem.descriptionPanel.descriptionScrollArea:getChildByIndex(1).text), '#d33c3c')
     end, 'su_2_unavailable')
 

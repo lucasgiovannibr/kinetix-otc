@@ -409,6 +409,28 @@ local function run(finish)
         eq(button:getChildById('highlight'):isExplicitlyVisible(), false, 'collected')
     end)
 
+    test('not on the main continent: the official box instead of the wall', function()
+        local premium, wall = modules.game_premium, modules.game_rewardwall
+        local reached, request = premium.hasReachedMain, g_game.sendOpenRewardWall
+        local onMain, asked = false, 0
+        premium.hasReachedMain = function() return onMain end
+        g_game.sendOpenRewardWall = function() asked = asked + 1 end
+        local ok, err = pcall(function()
+            wall.hide()
+            wall.toggle()
+            eq(asked, 0, 'nothing asked')
+            local shown = boxes[#boxes]
+            eq(shown and shown.title, 'No Daily Rewards Available')
+            eq(shown.text, 'Characters who have not reached the main continent cannot claim daily rewards.')
+            wall.hide()
+            onMain = true
+            wall.toggle()
+            eq(asked, 1, 'asked on the main continent')
+        end)
+        premium.hasReachedMain, g_game.sendOpenRewardWall = reached, request
+        assert(ok, err)
+    end)
+
     controller:onGameEnd()
     finish()
     end, 300)

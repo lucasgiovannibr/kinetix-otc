@@ -674,6 +674,7 @@ local function testWriters()
         g_game.getProtocolGame = function() return { send = function(_, out) sent[#sent + 1] = out:getBuffer() end } end
         g_game.isOnline = function() return true end
         local ok, err = pcall(function()
+            ProtocolGame.create():parseTestBuffer(b8(0x1A) .. b8(0)) -- bug reports allowed
             bug.show({ x = 100, y = 200, z = 7 })
             local window = bug.bugReportWindow
             local input = window:recursiveGetChildById('comment'):getChildById('input')

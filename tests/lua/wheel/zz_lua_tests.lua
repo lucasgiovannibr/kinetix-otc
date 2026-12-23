@@ -128,6 +128,17 @@ local function run()
         eq(tip:find('[color=#ffffff]20%', 1, true) ~= nil, true, 'value of the current stage in white')
     end)
 
+    test('help of the conviction perk: augmentations have their own text', function()
+        local real = W.getSliceIndex
+        for id, bonus in pairs(wheel.WheelBonus) do
+            W.getSliceIndex = function() return id + 1 end
+            W.onWheelClick({ x = 0, y = 0 })
+            local expected = bonus.conviction:find('^spell_') and wheel.AugmentationTooltip or wheel.ConvictionTooltip
+            eq(selection.information1.tooltip, tr(expected), 'slice ' .. id + 1)
+        end
+        W.getSliceIndex = real
+    end)
+
     test('information panel: texts of the slice under the mouse', function()
         local real = W.getSliceIndex
         W.getSliceIndex = function() return SLICE end
@@ -214,6 +225,49 @@ local function run()
         eq(wheel.wheelWindow.presetLabel:getText(), tr('Current Preset:') .. ' Boss')
     end)
 
+    test('questions of the wheel: caption, buttons, Enter and Esc of the official client', function()
+        local real = { wheel.displayGeneralBox, W.hasPendingChanges, W.canChange, W.changeState, wheel.revertWheelChanges,
+            wheel.onWheelOfDestinyApply, W.isPresetDirty, W.onPresetClick, W.updateCurrentPreset }
+        local box, did
+        wheel.displayGeneralBox = function(title, _, options, enter, escape)
+            local texts = {}
+            for i, option in ipairs(options) do texts[i] = option.text end
+            box = { title = title, buttons = table.concat(texts, ' '), enter = enter, escape = escape, options = options }
+            return { destroy = function() end }
+        end
+        W.hasPendingChanges = function() return true end
+        W.canChange = function() return true end
+        W.changeState = 1
+        wheel.revertWheelChanges = function() did = 'reverted' end
+        wheel.onWheelOfDestinyApply = function() did = 'applied' end
+        local ok, err = pcall(function()
+            local yesNo = tr('Yes') .. ' ' .. tr('No')
+            wheel.closeWheel()
+            eq(box.title, tr('Save?')); eq(box.buttons, yesNo)
+            box.escape(); eq(did, 'reverted', 'Esc is No')
+            eq(wheel.wheelWindow:isVisible(), false, 'closed')
+            wheel.closeWheel()
+            box.enter(); eq(did, 'applied', 'Enter is Yes')
+            wheel.wheelWindow:show()
+
+            W.onExportPreset()
+            eq(box.enter, nil, 'export: Enter does nothing')
+            eq(box.escape, box.options[3].callback, 'export: Esc is Cancel')
+            box.escape()
+            eq(wheel.wheelWindow:isVisible(), true, 'export: the wheel is back')
+
+            W.onDeletePreset()
+            eq(box.title, tr('Warning')); eq(box.buttons, yesNo)
+            eq(box.enter, box.options[1].callback, 'delete: Enter is Yes')
+            box.escape()
+            eq(wheel.wheelWindow:isVisible(), true, 'delete: Esc keeps it')
+        end)
+        wheel.displayGeneralBox, W.hasPendingChanges, W.canChange, W.changeState, wheel.revertWheelChanges,
+            wheel.onWheelOfDestinyApply, W.isPresetDirty, W.onPresetClick, W.updateCurrentPreset = unpack(real, 1, 9)
+        wheel.wheelWindow:show()
+        assert(ok, err)
+    end)
+
     test('presets: the answer about unsaved changes', function()
         local real = { displayGeneralBox, g_game.sendApplyWheelVessels }
         local buttons, sent = nil, 0
@@ -224,8 +278,9 @@ local function run()
                 end
             end
         end
-        wheel.displayGeneralBox = function(_, _, options)
-            buttons = options
+        local keys
+        wheel.displayGeneralBox = function(_, _, options, enter, escape)
+            buttons, keys = options, { enter, escape }
             return { destroy = function() end }
         end
         g_game.sendApplyWheelVessels = function() sent = sent + 1 end
@@ -242,6 +297,7 @@ local function run()
             eq(stored('Boss'), 20, 'a change does not reach the preset before it is saved')
             list:selectRow(row('Main'))
             eq(buttons ~= nil, true, 'asks first')
+            eq(keys[1], buttons[1].callback, 'Enter is Yes'); eq(keys[2], buttons[2].callback, 'Esc is No')
             eq(W.currentPreset.presetName, 'Boss', 'nothing changes before the answer')
             answer('No')
             eq(W.currentPreset.presetName, 'Main', 'No: chosen preset')
@@ -277,7 +333,7 @@ local function run()
     end)
 
     test('presets: the bar shows when the rows do not fit', function()
-        for i = 1, 20 do
+        for i = 1, 20 do -- more than the limit of 10, only to fill the list
             table.insert(W.internalPreset, preset('P' .. i, {}))
         end
         W.configurePresets()
@@ -353,6 +409,7 @@ local function run()
         choose(1, false)
         eq(lit(), '0001', 'grade IV')
         eq(enhance:isExplicitlyVisible(), false, 'nothing to enhance')
+        eq(enhance:getParent().tooltip, tr('This mod cannot be enhanced further.'))
     end)
 
     test('Fragment Workshop: filters by the option value, search in both languages', function()
@@ -379,14 +436,63 @@ local function run()
         assert(ok, err)
     end)
 
-    test('URL: address of the official planner with the code escaped', function()
+    test('Revelation Perks: official texts and values of the five vocations, in both languages', function()
+        local locales = modules.client_locales
+        local before, vocation = locales.getCurrentLocale().name, W.vocationId
+        local expected = {
+            [1] = { "Executioner's Throw", '2/3/4 nearby enemies', 'Combat Mastery', '14%/12%/10% missing hp' },
+            [2] = { 'Divine Grenade', '+16% base damage per additional stage', 'Divine Empowerment', '8%/10%/12%' },
+            [3] = { 'Beam Mastery', 'dealing 25%/40%/70% of the initial damage', 'Lord of Destruction', '15.00%/25.50%/30.00%' },
+            [4] = { 'Blessing of the Grove', '5%/7.5%/10% against targets below 60%', 'Twin Bursts', 'more than 60% of their hit points' },
+            [5] = { 'Spiritual Outburst', '37.5%/50%/62.5%', 'Ascetic', '100%/200%/300%' }
+        }
+        local function plain(parts)
+            local text = ''
+            for i = 1, #parts, 2 do text = text .. parts[i] end
+            for line in (text .. '\n'):gmatch('([^\n]*)\n') do assert(#line <= 59, #line .. ': ' .. line) end
+            return (text:gsub('\n', ' '))
+        end
+        local ok, err = pcall(function()
+            for domain = 1, 4 do W.passivePoints[domain], W.extraPassivePoints[domain] = 0, 0 end
+            for _, language in ipairs({ 'en', 'pt' }) do
+                locales.setLocale(language)
+                for id, texts in pairs(expected) do
+                    W.vocationId = id
+                    for domain = 1, 4 do
+                        local short, details = wheel.getPassiveInfo(domain)
+                        assert(#short:match('\n(.+)$') > 10, 'short text')
+                        assert(not plain(details):find('[%c]') and not plain(details):find('%%s'), plain(details))
+                    end
+                    for side = 0, 1 do
+                        local short, details = wheel.getPassiveInfo(2 + side)
+                        eq(short:match('^[^\n]+'), texts[1 + side * 2])
+                        if language == 'en' then
+                            assert(plain(details):find(texts[2 + side * 2], 1, true), plain(details))
+                        end
+                    end
+                end
+            end
+            locales.setLocale('en')
+            W.passivePoints[1], W.extraPassivePoints[1] = 400, 150
+            local _, details = wheel.getPassiveInfo(1)
+            assert(plain(details):find('and 20%/25%/30% of your maximum mana is restored', 1, true), plain(details))
+            local white = {}
+            for i = 1, #details, 2 do if details[i + 1] == '#ffffff' then white[#white + 1] = details[i] end end
+            eq(table.concat(white, ' '), '25% 25% 25% 20h', 'values of stage 2, with the Revelation Mastery points')
+        end)
+        W.vocationId = vocation
+        W.passivePoints[1], W.extraPassivePoints[1] = 0, 0
+        locales.setLocale(before)
+        assert(ok, err)
+    end)
+
+    test('URL: address of the official planner with the code', function()
         local url = W.getExportUrl(W.internalPreset[1], 1)
         local prefix = 'https://www.tibia.com/community/?subtopic=wheelofdestinyplanner&code='
         eq(url:sub(1, #prefix), prefix)
         local code = url:sub(#prefix + 1)
-        assert(#code > 0 and not code:find('[+/=]'), code)
-        local plain = code:gsub('%%(%x%x)', function(hex) return string.char(tonumber(hex, 16)) end)
-        eq(plain, W.getExportCode(W.internalPreset[1], 1), 'same code')
+        assert(#code > 0 and not code:find('[^%w_-]'), code)
+        eq(code, W.getExportCode(W.internalPreset[1], 1), 'same code')
         eq(W.getExportUrl(nil), '', 'no preset')
     end)
 
@@ -411,6 +517,26 @@ function init()
             W.onLargePerkHover(4, true)
         end)
         scheduleEvent(function() g_app.doScreenshot('wheel_perk_hover.png') end, 600)
-        scheduleEvent(function() g_app.exit() end, 1600)
+        -- the detailed text of a large perk, with the short text in the Selection panel
+        for step, case in ipairs({ { 'en', 3, 2 }, { 'pt', 4, 2 }, { 'pt', 1, 1 } }) do
+            scheduleEvent(function()
+                local W, wheel = modules.game_wheel.WheelOfDestiny, modules.game_wheel
+                modules.client_locales.setLocale(case[1])
+                W.vocationId = case[2]
+                W.onLargePerkHover(4, false)
+                W.passivePoints[case[3]], W.extraPassivePoints[case[3]] = 600, 0
+                W.onWheelPassiveClick(case[3])
+                g_tooltip.parseColoreDisplay(wheel.wheelWindow:recursiveGetChildById('tabContent') and
+                    wheel.wheelOfDestinyWindow.selection.tabContent.information1.parseColoreDisplay)
+            end, 200 + step * 1000)
+            scheduleEvent(function() g_app.doScreenshot('wheel_perk_' .. step .. '.png') end, 900 + step * 1000)
+        end
+        -- the full summary (sigma button), which lists the four large perks with their stages
+        scheduleEvent(function()
+            modules.game_wheel.toggleSummary()
+            modules.game_wheel.WheelOfDestiny.configureSummary()
+        end, 4200)
+        scheduleEvent(function() g_app.doScreenshot('wheel_summary.png') end, 4800)
+        scheduleEvent(function() g_app.exit() end, 5500)
     end, 2500)
 end

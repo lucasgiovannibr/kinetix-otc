@@ -92,6 +92,23 @@ step(function()
     end)
 end)
 
+-- spelllistwidget.qml: Group, Cooldown and Mana / SP explain themselves
+step(function()
+    test('Spell List captions with the official tooltips', function()
+        local window = modules.game_spelllist.spelllistWindow
+        local list = window:recursiveGetChildById('list')
+        list:focusChild(nil)
+        list:focusChild(list:getFirstChild())
+        local info = window:recursiveGetChildById('info')
+        for id, text in pairs({ group = 'Spell Group', cooldown = 'Spell / Primary Spell Group / Secondary Spell Group',
+            mana = 'Mana / Soul Points', level = '' }) do
+            local caption = info:getChildById(id):getChildById('caption')
+            eq(caption:getTooltip() or '', text ~= '' and tr(text) or '', id)
+            eq(caption:isPhantom(), false, id .. ' takes the mouse')
+        end
+    end)
+end)
+
 -- 12-2: the action bar Assign Spell window lists every spell offline (no character) without the 7
 step(function()
     test('12-2 action bar Assign Spell loads without the 7 spells', function()

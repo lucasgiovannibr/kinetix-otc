@@ -77,9 +77,9 @@ local function testQuestLog(protocol)
     local list = controller.ui.panelQuestLog.areaPanelQuestList.questList
     local quests = { { 1, 'Alpha Quest', false }, { 2, 'Beta Quest', true }, { 3, 'Gamma Quest', false } }
 
-    controller:onFilterQuestLog({ text = 'Alphabetically (A-Z)' })
+    controller:onFilterQuestLog({ text = 'Sort by Name (A-Z)' })
     protocol:parseTestBuffer(questLogPacket(quests))
-    controller:onFilterQuestLog({ text = 'Alphabetically (Z-A)' })
+    controller:onFilterQuestLog({ text = 'Sort by Name (Z-A)' })
     list:getChildById('3').iconShow:onClick()
     list:getChildById('1').iconPin:onClick()
 
@@ -100,7 +100,7 @@ local function testQuestLog(protocol)
         eq(list:getChildIndex(alpha), 1, 'pinned first')
         eq(list:getChildIndex(list:getChildById('3')), 2, 'Gamma before Beta (Z-A)')
         eq(list:getChildIndex(list:getChildById('2')), 3, 'Beta last')
-        eq(controller.currentSortOrder, 'Alphabetically (Z-A)', 'order kept')
+        eq(controller.currentSortOrder, 'Sort by Name (Z-A)', 'order kept')
     end)
 
     test('10-5 unhide and unpin are stored too', function()
@@ -112,7 +112,7 @@ local function testQuestLog(protocol)
         eq(controller.ui:recursiveGetChildById('lblHiddenNumber'):getText(), '0', 'hidden counter')
     end)
 
-    controller:onFilterQuestLog({ text = 'Alphabetically (A-Z)' })
+    controller:onFilterQuestLog({ text = 'Sort by Name (A-Z)' })
 end
 
 -- ------------------------------------------------------------------ 09-8, 09-9, 09-10 Wheel of Destiny
@@ -232,17 +232,19 @@ local function testWheel()
                 for i = 1, 36 do values[i] = (i * 7) % 10 end
                 W.points, W.extraGemPoints, W.scrollPoints, W.vocationId = 300, 0, 0, 1
                 W.pointInvested = points(values)
+                W.atelierGems = { { gemID = 3, gemType = 0, locked = 0, gemDomain = 0, lesserBonus = 7, regularBonus = 0,
+                    supremeBonus = 0 } }
                 W.equipedGems = { 3, -1, -1, -1, -1, -1, -1, -1 }
                 local code = W.onExportConfig()
                 eq(copied, code, 'copied')
-                eq(code:sub(1, 2), 'K0', 'vocation prefix')
-                eq(code, W.getExportCode({ availablePoints = 300, pointInvested = W.pointInvested,
+                eq(code:sub(1, 2), 'K1', 'vocation and version')
+                eq(code, W.getExportCode({ pointInvested = W.pointInvested,
                     equipedGems = W.equipedGems }, 1), 'one export path')
-                local imported = W.onImportConfig(code:sub(3))
+                local imported = wheel.WheelPresetCodes.decode(code)
                 for i = 1, 36 do
-                    eq(imported.pointInvested[i], values[i], 'slice ' .. i)
+                    eq(imported.points[i], values[i], 'slice ' .. i)
                 end
-                eq(imported.equipedGems[1], 3, 'gem of the first vessel')
+                eq(imported.mods[1][1], 7, 'mod of the gem of the first vessel')
             end)
             g_window.setClipboardText = realClip
             assert(okCopy, errCopy)

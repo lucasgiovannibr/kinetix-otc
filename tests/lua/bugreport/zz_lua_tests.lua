@@ -506,6 +506,45 @@ local function run(finish)
         end
     end)
 
+    test('0x1A: Reporting says why no bug report can be sent', function()
+        local window = bugreport.bugReportWindow
+        local send, notice, help = window:getChildById('send'), window:getChildById('notAllowed'), window:getChildById('notAllowedHelp')
+        local input = window:recursiveGetChildById('comment'):getChildById('input')
+        local function check(reason, label)
+            bugreport.show({ x = 100, y = 200, z = 7 }); input:setText('a bug')
+            eq(send:isEnabled(), reason == nil, label .. ': Send')
+            eq(notice:isVisible(), reason ~= nil, label .. ': notice'); eq(help:isVisible(), reason ~= nil, label .. ': help')
+            if reason then eq(help:getTooltip(), tr(reason), label) end
+            local before = #sent
+            bugreport.doReport()
+            eq(#sent, reason and before or before + 1, label .. ': packets')
+        end
+        local function allowed(code) ProtocolGame.create():parseTestBuffer(b8(0x1A) .. b8(code)) end
+        bugreport.onGameEnd()
+        check('Bug reports are temporary not available.', 'before the packet')
+        allowed(0); check(nil, 'allowed')
+        allowed(2); check('You need to have at least 30 Loyalty Points to be able to send bug reports.', 'code 2')
+        allowed(3); check('You are not allowed to send more bug reports today.', 'code 3')
+        allowed(9); check('Bug reports are temporary not available.', 'unknown code')
+        allowed(1); check('Your participation to the bug reporting system has been revoked.', 'code 1')
+        scheduleEvent(function()
+            test('0x1A: the notice and its help fit before Send', function()
+                local right = help:getX() + help:getWidth()
+                assert(right < send:getX(), 'notice over Send: ' .. right .. ' ' .. send:getX())
+                assert(notice:getX() + notice:getTextSize().width <= help:getX(), 'help over the notice')
+            end)
+            window:raise()
+            notice:setText('Currently not available')
+            scheduleEvent(function()
+                test('0x1A: the English notice fits too', function()
+                    assert(help:getX() + help:getWidth() < send:getX(), 'over Send: ' .. help:getX() + help:getWidth() - send:getX())
+                end)
+                g_app.doScreenshot('wtest_bugreport.png')
+                scheduleEvent(function() window:hide() end, 100)
+            end, 100)
+        end, 100)
+    end)
+
     g_game.getProtocolGame, g_game.isOnline = protocolOriginal, onlineOriginal
     bugreport.closeRuleReport()
 

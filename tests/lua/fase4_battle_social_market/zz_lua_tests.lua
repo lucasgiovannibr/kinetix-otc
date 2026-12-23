@@ -223,6 +223,28 @@ local function runSocial()
     local social = modules.game_social
     assert(social and social.Tabs, 'game_social not loaded')
 
+    test('social tabs: official tooltips, on the chosen tab too', function()
+        local online = g_game.isOnline
+        g_game.isOnline = function() return true end
+        local ok, err = pcall(social.show)
+        g_game.isOnline = online
+        assert(ok, err)
+        local window
+        for _, child in ipairs(g_ui.getRootWidget():getChildren()) do
+            if child:getStyleName() == 'SocialWindow' then window = child end
+        end
+        assert(window, 'no window')
+        local seen = {}
+        for _, child in ipairs(window.tabBar:recursiveGetChildren()) do
+            local text = child:getTooltip()
+            if text and text ~= '' then seen[text] = (seen[text] or 0) + 1 end
+        end
+        for _, text in ipairs({ 'Join Team', 'Assemble Team', 'Friend List', 'Friends Invitations', 'Friends Search', 'Badges', 'Friends Config' }) do
+            eq(seen[tr(text)], 1, text)
+        end
+        window:hide()
+    end)
+
     test('11-24 team finder: official texts of the join list', function()
         eq(social.formatStartTime(0), 'Immediately', 'teamfinder_start_time_immediately')
         eq(social.formatLevels(0, 0), 'Any', 'any')

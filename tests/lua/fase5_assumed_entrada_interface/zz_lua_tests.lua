@@ -162,9 +162,10 @@ local function run()
     end)
 
     -- 16-12: currency names ----------------------------------------------------------------------------------------
-    test('16-12: charm currencies keep the first line of the official tooltip', function()
-        eq(CurrencyDetails.MonsterBonusPoints[2], 'Charm Points', 'monster bonus points')
-        eq(CurrencyDetails.MinorCharmEchoes[2], 'Minor Charm Echoes', 'minor charm echoes')
+    test('16-12: charm currencies have the whole official tooltip', function()
+        eq(CurrencyDetails.MonsterBonusPoints[2], 'Charm Points\n\nEarned by unlocking entries in the Bestiary.', 'monster bonus points')
+        eq(CurrencyDetails.MinorCharmEchoes[2],
+            'Minor Charm Echoes\n\nEarned by unlocking or upgrading Major Charms and promoting your character.', 'minor charm echoes')
     end)
 
     test('16-12: confirmed markers do not come back; unconfirmed ones stay marked', function()

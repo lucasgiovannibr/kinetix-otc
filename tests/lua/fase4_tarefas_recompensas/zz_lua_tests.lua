@@ -345,12 +345,12 @@ local function anniversaryPacket()
     local function s32(v) p[#p + 1] = { 's32', v } end
     local function u32(v) p[#p + 1] = { 'u32', v } end
     local function str(v) p[#p + 1] = { 'str', v } end
-    u8(0); u8(1); u8(30); u8(3) -- open, claims, required, days
-    u8(1); s32(5); u8(string.byte('x')); str('Cosmetic Reward Tokens'); u8(1); u8(2); u8(0); u8(0); u8(0) -- claimed
+    u8(0); u8(1); u8(50); u8(3) -- help icon, XP percent, limit of Prey Wildcards, days
+    u8(1); s32(5); u8(string.byte('x')); str('Cosmetic Reward Tokens'); u8(1); u8(0); u8(0); u8(0); u8(0) -- claimed
     u8(1); s32(1000); u8(string.byte('%')); str('Weapon Proficiency XP for 2h'); u8(3)
-    u8(1); u8(0); u8(1); u8(1); u32(3600) -- available, 1 h left
+    u8(2); u8(0); u8(1); u8(1); u32(3600) -- available, 1 h left
     u8(1); s32(1000); u8(string.byte('x')); str('Hunting Task Points'); u8(4)
-    u8(0); u8(0); u8(0); u8(1); u32(7200) -- locked, unlocks in 2 h
+    u8(3); u8(0); u8(0); u8(1); u32(7200) -- locked, unlocks in 2 h
     return p
 end
 
@@ -480,7 +480,7 @@ step(function()
         local list = controller.ui.panelQuestLog.areaPanelQuestList.questList
         local protocol = ProtocolGame.create()
         protocol.onOpcode = function() return false end
-        controller:onFilterQuestLog({ text = 'Alphabetically (A-Z)' })
+        controller:onFilterQuestLog({ text = 'Sort by Name (A-Z)' })
         protocol:parseTestBuffer(questLogPacket({ { 1, 'Alpha Quest', false }, { 2, 'Beta Quest', true },
             { 3, 'Gamma Quest', false } }))
         local rows = list:getChildren()

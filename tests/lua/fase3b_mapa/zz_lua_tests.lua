@@ -127,6 +127,25 @@ local function runScreen(cyclopedia, C)
         eq(box.AreaProgress.label:getText(), '0%')
     end)
 
+    test('tab: Donation Overview on the label of the donations', function()
+        local function donations(list)
+            local rows = {}
+            for _, d in ipairs(list) do
+                rows[#rows + 1] = { 'u16', d[1] }; rows[#rows + 1] = { 'u8', 0 }; rows[#rows + 1] = { 'u64', d[2] }
+            end
+            packet({ { 'u8', 9 }, { 'u64', 1000000 }, { 'u8', #list } }, rows)
+            return box:recursiveGetChildById('RespawnLabel'):getTooltip()
+        end
+        local other
+        for _, area in pairs(data.areas) do
+            if area.type == 1 and area ~= thais then other = area; break end
+        end
+        eq(donations({ { thais.id, 0 }, { other.id, 0 } }), tr('No donations yet.'))
+        eq(donations({ { thais.id, 1500 }, { other.id, 2500000 } }),
+            tr('Donation Overview:') .. '\n' .. other.name .. ': 2,500,000\n' .. thais.name .. ': 1,500')
+        C.getMapExploration().donations = nil
+    end)
+
     test('tab: subarea being discovered, points on the map and reset', function()
         packet({ { 'u8', 5 }, { 'u16', city.id }, { 'u8', 1 }, { 'u8', 7 }, { 'u8', 2 } },
             { pos(32360, 32230, 7) }, { { 'u8', 1 } }, { pos(32380, 32250, 7) }, { { 'u8', 1 } })

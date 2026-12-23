@@ -405,6 +405,17 @@ local function run()
         sentinelArrived(parse(sentinel(45, 46)), 45, 46)
     end)
 
+    test('0x5B bounty: the mode of the daily token reaches the window', function()
+        for mode = 0, 2 do
+            local bytes = b8(0x5B) .. b8(0) .. b8(0) .. b8(3) .. b8(mode) .. b8(1) .. b8(0)
+            for _ = 1, 4 do bytes = bytes .. b16(1) .. b8(0) .. b16(5) end
+            local calls = parse(bytes .. b8(0) .. b8(10) .. sentinel(49, 50), { 'onBountyTaskData' })
+            sentinelArrived(calls, 49, 50)
+            local header = calls.onBountyTaskData[1][1]
+            eq(header.rerollMode, mode, 'mode'); eq(header.claimDaily, mode == 0 and 1 or 0, 'claim')
+        end
+    end)
+
     -- N-1 (10) -----------------------------------------------------------------------------------------------------
     test('N-1: 0xD0 any value other than 0 is the full list', function()
         local bytes = b8(0xD0) .. b8(2) .. b8(5) .. b8(1) .. b16(301) .. b16(30) .. bstr('Quest') .. bstr('Mission') ..

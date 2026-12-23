@@ -140,6 +140,10 @@ local function run()
         local ok, err = pcall(W.onDestinyWheel, 1, 1, state, 1, points, 0, invested, {}, {}, {}, {}, {}, 0)
         W.isOwnWheel = isOwnWheel
         assert(ok, err)
+        -- the notice about the adjusted presets is modal: closed, as the player does
+        for _, box in ipairs(g_ui.getRootWidget():getChildren()) do
+            if box:getClassName() == 'UIMessageBox' then box:destroy() end
+        end
         W.clickIndex = 15
         W.checkManagerPointsButtons(15)
     end

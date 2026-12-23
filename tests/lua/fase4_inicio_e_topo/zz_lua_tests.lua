@@ -248,6 +248,54 @@ local function run()
             end
         end
     end)
+
+    test('Boosted: question mark and official tooltip without a race, both back when the race goes away', function()
+        local bottom = modules.client_bottommenu
+        local window = rootWidget:recursiveGetChildById('boostedWindow')
+        local function state(id, image)
+            local outfit = window:recursiveGetChildById(id)
+            return outfit:isExplicitlyVisible(), window:recursiveGetChildById(image):isExplicitlyVisible(),
+                outfit:getParent():getTooltip()
+        end
+        local empty, none = tr('There is no boosted creature at the moment.'), tr('Currently, no boss is boosted.')
+        local shown, mark, text = state('creature', 'monsterImage')
+        assert(text and text ~= '', 'tooltip from the start')
+        bottom.setBoostedCreatureAndBoss({ creatureraceid = 35, bossraceid = 0 })
+        if modules.game_things.isLoaded() then
+            shown, mark, text = state('creature', 'monsterImage')
+            eq(shown, true, 'creature')
+            eq(mark, false, 'its question mark')
+            assert(text:lower():find('demon', 1, true), 'name in the tooltip: ' .. text)
+            shown, mark, text = state('boss', 'bossImage')
+            eq(shown, false, 'boss 0')
+            eq(mark, true, 'boss question mark')
+            eq(text, none, 'boss tooltip')
+            bottom.setBoostedCreatureAndBoss({})
+        else
+            g_logger.warning('assets not loaded: only the first state was checked')
+        end
+        shown, mark, text = state('creature', 'monsterImage')
+        eq(shown, false, 'no creature')
+        eq(mark, true, 'question mark')
+        eq(text, empty, 'creature tooltip')
+    end)
+
+    test('exit window: official caption, text and buttons; Esc closes it', function()
+        local interface = modules.game_interface
+        interface.tryExit()
+        local window = interface.exitWindow
+        assert(window, 'no window')
+        eq(window:getChildById('title'):getText(), tr('Warning'), 'caption')
+        local names = {}
+        for _, button in ipairs(window:getChildById('holder'):getChildren()) do
+            table.insert(names, button:getText())
+        end
+        eq(table.concat(names, ' '), table.concat({ tr('Exit'), tr('Logout'), tr('Cancel') }, ' '), 'buttons')
+        assert(tr('Exit') ~= tr('Logout'), 'the two buttons need different names')
+        signalcall(window.onEscape, window)
+        eq(interface.exitWindow, nil, 'closed')
+        interface.tryExit()
+    end)
 end
 
 function init()
@@ -258,6 +306,7 @@ function init()
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
         end
         g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
-        scheduleEvent(function() g_app.exit() end, 300)
+        scheduleEvent(function() g_app.doScreenshot('wtest_exit.png') end, 300)
+        scheduleEvent(function() g_app.exit() end, 1800)
     end, 3000)
 end

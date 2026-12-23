@@ -408,19 +408,20 @@ local function testCalendar()
     local handler = captureHandler(0x5A, function() g_modules.getModule('game_anniversary'):reload() end)
     local controller = modules.game_anniversary.anniversaryController
 
-    -- open = 2, claims, required, 1 day with 1 reward of amount -5 (s32 on the wire), then the day bools with 2
+    -- help icon = 2, XP percent, limit of Prey Wildcards, 1 day with 1 reward of amount -5 (s32 on the wire), then the day bools with 2
     local msg = fakeMessage({
-        { 'u8', 2 }, { 'u8', 0 }, { 'u8', 30 }, { 'u8', 1 },
+        { 'u8', 2 }, { 'u8', 0 }, { 'u8', 50 }, { 'u8', 1 },
         { 'u8', 1 }, { 'u32', 4294967291 }, { 'u8', string.byte('x') }, { 'str', 'Hunting Task Points' }, { 'u8', 4 },
-        { 'u8', 1 }, { 'u8', 2 }, { 'u8', 1 }, { 'u8', 2 }, { 'u32', 3600 }
+        { 'u8', 2 }, { 'u8', 2 }, { 'u8', 1 }, { 'u8', 2 }, { 'u32', 3600 }
     })
 
     test('10-10 0x5A: hasTimer = 2 still reads the u32 timer', function()
         handler(nil, msg)
         assert(msg.consumed(), 'bytes left over or missing')
     end)
-    test('10-10 0x5A: open = 2 opens the window', function()
+    test('10-10 0x5A: opens the window; help icon = 2 shows it', function()
         eq(controller.ui:isVisible(), true, 'window visible')
+        eq(controller.ui.content.hint:isExplicitlyVisible(), true, 'help icon')
     end)
     test('10-10 0x5A: the amount is signed', function()
         local cards = controller.ui.content.area.list:getChildren()

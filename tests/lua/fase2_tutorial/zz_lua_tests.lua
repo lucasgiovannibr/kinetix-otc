@@ -446,6 +446,58 @@ local function testUnlockedEntries()
         eq(C.showEntry(id), true, 'again')
         eq(tree:getSelectedSubCategory().flags.id, id, 'still selected')
     end)
+
+    test('Compendium: Ctrl+F5 asks once in ten seconds, a failed query goes to the status line', function()
+        local now, posts, answer, status = 100000, 0, nil, {}
+        local savedStatus = Services.status
+        Services.status = 'http://127.0.0.1/none'
+        local ok, err = pcall(withStubs, g_clock, { millis = function() return now end }, function()
+            withStubs(HTTP, { post = function(_, _, callback) posts = posts + 1; answer = callback; return 0 end }, function()
+                withStubs(g_game, { isOnline = function() return true end }, function()
+                    withStubs(modules.game_textmessage, { displayStatusMessage = function(t) status[#status + 1] = t end }, function()
+                        eq(C.refresh(), true, 'first')
+                        answer(nil, 'refused')
+                        eq(C.refresh(), false, 'too soon')
+                        now = now + 10000
+                        eq(C.refresh(), true, 'ten seconds later')
+                        -- newer news with all the categories (the ones that come with the client), not saved
+                        local news = json.decode(g_resources.readFileContents('/game_compendium/compendium.json'))
+                        news.lastupdatetimestamp = 4102444800
+                        withStubs(g_resources, { writeFileContents = function() return true end }, function()
+                            answer(json.encode(news))
+                        end)
+                    end)
+                end)
+            end)
+        end)
+        Services.status = savedStatus
+        assert(ok, err)
+        eq(posts, 2, 'requests')
+        eq(#status, 1, 'messages')
+        eq(status[1], tr('Could not retrieve game compendium.'), 'text')
+    end)
+
+    test('Compendium: official order, captions and tooltips of the tabs', function()
+        C.compendiumController.ui:raise()
+        local tabs = C.compendiumController.ui:recursiveGetChildById('categoryPanel'):getChildren()
+        local expected = {
+            { 'Player Guide', 'Info on player Guide and gameplay features.' },
+            { 'Client Features', 'Info on client customisation and other interface options.' },
+            { 'Useful Info', 'Various hints and useful info about Tibia.' },
+            { 'Major Updates', 'Short overviews of major game updates.' },
+            { 'Support', 'Info on support related topics.' },
+        }
+        for i, tab in ipairs(expected) do
+            eq(tabs[i]:getText(), tr(tab[1]), 'caption ' .. i)
+            eq(tabs[i]:getTooltip(), tr(tab[2]), 'tooltip ' .. i)
+        end
+    end)
+
+    test('Compendium: the headline is the caption of the content frame', function()
+        local panel = C.compendiumController.ui:recursiveGetChildById('contentPanel')
+        panel:setText('Headline')
+        eq(panel:getChildById('title'):getText(), 'Headline', 'caption bar')
+    end)
 end
 
 -- --------------------------------------------------------------------- level milestones 9, 10 and 20
@@ -715,7 +767,11 @@ function init()
     scheduleEvent(function()
         local ok, err = pcall(run, function()
             g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
-            scheduleEvent(function() g_app.exit() end, 300)
+            -- capture of the Compendium, with time to draw and to write the file
+            modules.client_locales.changeLocale('pt') -- the longest captions
+            modules.game_compendium.show()
+            scheduleEvent(function() g_app.doScreenshot('wtest_compendium.png') end, 700)
+            scheduleEvent(function() g_app.exit() end, 2200)
         end)
         if not ok then
             failed = failed + 1

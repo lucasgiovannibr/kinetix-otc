@@ -191,7 +191,8 @@ step(function()
         for _, child in ipairs(page('misc').column:getChildren()) do
             if child:getStyle().__class == 'UIGuiHelpFrame' and child:getId() ~= 'profileGroup' then
                 count = count + 1
-                eq(child.guiHelp:getTooltip(), tr('Not available yet.'), 'help')
+                -- the official help, when there is one, comes before it
+                eq(child.guiHelp:getTooltip():sub(-#tr('Not available yet.')), tr('Not available yet.'), 'help')
                 eq(child:isChecked(), false, 'checked')
             end
         end
@@ -479,7 +480,11 @@ step(function()
         options.editKeybindKeyDown(window, KeyO, KeyboardCtrlModifier)
         saved.used = window.used:getOpacity()
         eq(saved.used, 1, 'warning for a used key')
-        eq(window.buttons.ok:isEnabled(), false, 'ok')
+        -- RecordKeyboardShortcutDialog.qml: only a hardcoded key turns Ok off, a used one is overwritten
+        eq(window.buttons.ok:isEnabled(), true, 'ok')
+        options.editKeybindKeyDown(window, KeyUp, KeyboardNoModifier)
+        eq(window.used:getOpacity(), 1, 'warning for a fixed key')
+        eq(window.buttons.ok:isEnabled(), false, 'ok with a fixed key')
         saved.window = window
     end)
 end)

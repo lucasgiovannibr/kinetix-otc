@@ -76,7 +76,7 @@ local function run()
         assert(ok, err)
     end)
 
-    -- PartyHuntAnalyser menu: "Use X Prices" sends the type X (the opposite of the current lootType)
+    -- PartyHuntAnalyser menu: the option of the prices sends its type (the opposite of the current lootType)
     local analyser = modules.game_analyser
     local function partyMenu(lootType)
         local party = analyser.PartyHuntAnalyser
@@ -103,18 +103,18 @@ local function run()
         party.lootType = oldType
         assert(ok, err)
         for _, option in ipairs(options) do
-            if option.text == tr('Use %s Prices', 'Leader') or option.text == tr('Use %s Prices', 'Market') then
+            if option.text == tr('Use Leader Configured Values') or option.text == tr('Use Market Value') then
                 return option
             end
         end
-        error('no "Use ... Prices" option')
+        error('no option of the prices')
     end
 
-    for _, case in ipairs({ { PriceTypeEnum.Market, 'Leader', PriceTypeEnum.Leader },
-        { PriceTypeEnum.Leader, 'Market', PriceTypeEnum.Market } }) do
-        test('party analyser: lootType ' .. case[1] .. ' -> "Use ' .. case[2] .. ' Prices" sends type ' .. case[3], function()
+    for _, case in ipairs({ { PriceTypeEnum.Market, 'Use Leader Configured Values', PriceTypeEnum.Leader },
+        { PriceTypeEnum.Leader, 'Use Market Value', PriceTypeEnum.Market } }) do
+        test('party analyser: lootType ' .. case[1] .. ' -> "' .. case[2] .. '" sends type ' .. case[3], function()
             local option = partyMenu(case[1])
-            eq(option.text, tr('Use %s Prices', case[2]), 'text')
+            eq(option.text, tr(case[2]), 'text')
             local count, sent
             withStub('sendPartyAnalyzerPriceType', function(...) count, sent = select('#', ...), ... end, function()
                 option.callback()

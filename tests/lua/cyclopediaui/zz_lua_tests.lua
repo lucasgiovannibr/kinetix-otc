@@ -488,12 +488,16 @@ local function run()
 
     test('character items: table with the slot beside the name', function()
         menu('items')
-        C.loadCharacterItems({ inventory = { { itemId = 3388, amount = 1, tier = 2 }, { itemId = 3264, amount = 2 } } })
+        C.loadCharacterItems({ inventory = { { itemId = 3388, amount = 1, tier = 2 }, { itemId = 3264, amount = 2 } },
+            stash = { { itemId = 3264, amount = 40 } }, inbox = { { itemId = 3264, amount = 3 } } })
         local list = find('Items').List
         eq(list.data:getChildCount(), 2)
         eq(list.data:getChildByIndex(1):getHeight(), 36)
         eq(cell(list, 1, 1).Item:getItemId(), 3388)
-        eq(cell(list, 2, 2):getText(), '2')
+        local places = tr('Inventory: %s, Stash: %s, Depot: %s, Inbox: %s, Store Inbox: %s', 2, 40, 0, 3, 0)
+        eq(cell(list, 2, 2):getTooltip(), places, 'places')
+        local grid = find('Items').GridBase.grid
+        assert(grid:getChildByIndex(2):getTooltip():find('\n\n' .. places, 1, true), 'places in the grid')
         find('Items').Filters.Search:setText('sword')
         eq(list.data:getChildCount(), 1, 'search')
         find('Items').Filters.Search.clearButton:onClick()

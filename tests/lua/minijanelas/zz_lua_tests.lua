@@ -468,8 +468,8 @@ local function run(finish)
         find(g_ui.getRootWidget())
         assert(row, 'row of the prey')
         local name, text = modules.game_prey.describeBonus(2, 30)
-        eq(row:getTooltip(), tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
-            'open the prey dialog.', 'Rotworm', '01:01', 7, name, text))
+        eq(row:getTooltip(), tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n%s\n\nClick in this window to ' ..
+            'open the prey dialog.', 'Rotworm', '01:01', 7, name, tr('Automatic Extend Prey') .. ': ' .. tr('disabled'), text))
         assert(#name > 0 and text:find('30'), name .. text)
     end)
 
@@ -735,20 +735,24 @@ local function run(finish)
     test('Bestiary: Track Kills is disabled at 50 tracked creatures unless already checked', function()
         local Cyclopedia = modules.game_cyclopedia.Cyclopedia
         local saved = Cyclopedia.storedTrackerData
-        local box = g_ui.createWidget('TibiaCheckBox', g_ui.getRootWidget())
+        local parent = g_ui.createWidget('UIWidget', g_ui.getRootWidget())
+        local box = g_ui.createWidget('TibiaCheckBox', parent)
+        -- the reason is in the orange help icon next to the box (MonstersDialog.qml)
+        local limit = g_ui.createWidget('TibiaGuiHelpOrange', parent)
+        limit:setId('TrackLimit')
         local full = {}
         for i = 1, 49 do full[i] = { 100000 + i, 0, 1, 1, 1, 1 } end
         Cyclopedia.storedTrackerData = full
         Cyclopedia.setBestiaryTrackCheck(box, false)
         eq(box:isEnabled(), true, '49 tracked: can add')
+        eq(limit:isVisible(), false, 'no warning')
         full[50] = { 100050, 0, 1, 1, 1, 1 }
         Cyclopedia.setBestiaryTrackCheck(box, false)
         eq(box:isEnabled(), false, '50 tracked: disabled')
-        eq(box:getTooltip(), tr('You have reached the maximum number of trackable creatures. You have to remove one of ' ..
-            'your currently tracked creatures before you can add another one.'), 'official text')
+        eq(limit:isVisible(), true, 'warning')
         Cyclopedia.setBestiaryTrackCheck(box, true)
         eq(box:isEnabled(), true, 'checked stays enabled to untrack')
-        box:destroy()
+        parent:destroy()
         Cyclopedia.storedTrackerData = saved
     end)
 

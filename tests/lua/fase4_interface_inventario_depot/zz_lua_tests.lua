@@ -569,6 +569,31 @@ local function testDesignSystem()
             eq(colorHex(onPanel.pvp.label:getColor()), '#ffffff', 'PvP')
         end)
 
+    test('inventory tooltips: minimise, maximise, stop, soul points and capacity', function()
+        local window = g_ui.loadUI('/game_inventory/inventory', rootWidget)
+        local on, off = window:getChildById('onPanel'), window:getChildById('offPanel')
+        eq(on.changeSize:getTooltip(), 'Minimise inventory')
+        eq(off.changeSize:getTooltip(), 'Maximise inventory')
+        eq(on.stop:getTooltip(), 'Stop current action (Esc)')
+        eq(off.stop:getTooltip(), 'Stop current action (Esc)')
+        -- the button does what Esc does: fighting, following and walking stop
+        local cancel, calls = g_game.cancelAttackAndFollow, 0
+        g_game.cancelAttackAndFollow = function() calls = calls + 1 end
+        local ok, err = pcall(function() on.stop:onClick() off.stop:onClick() end)
+        g_game.cancelAttackAndFollow = cancel
+        assert(ok, err)
+        eq(calls, 2, 'stop buttons')
+        eq(on.capacityPanel:getTooltip(), 'Capacity: The amount of weight you are able to carry.')
+        assert(on.soulPanel:getTooltip():find('^Soul Points: Needed to cast spells'), on.soulPanel:getTooltip())
+        -- the shrunk panel has no text for them (inventoryMinimizedComponent of inventory.qml)
+        assert(not off.soulAndCapacity:getTooltip())
+        -- the labels inside the box do not take the hover from it
+        for _, box in ipairs({ on.soulPanel, on.capacityPanel }) do
+            for _, label in ipairs(box:getChildren()) do assert(label:isPhantom(), 'label takes the hover') end
+        end
+        window:destroy()
+    end)
+
     test('15-18 containers: page label and nested confirmation text are TibiaText (Dialog)', function()
         withWidget('NestedConfirmWindow', function(window)
             local message = window:getChildById('message')

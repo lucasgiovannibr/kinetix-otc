@@ -606,9 +606,36 @@ local function menuTexts()
     return table.concat(out, '|')
 end
 
+step(function() modules.game_viplist.onAddVip(990001, 'Zz Trainer', VipState.Training, '', 0, false, {}) end)
+step(function()
+    test('VIP list: status of who trains on a dummy', function()
+        local label = modules.game_viplist.vipWindow:recursiveGetChildById('vip990001')
+        assert(label, 'row')
+        assert(label:getTooltip():find(tr('Exercise Dummy Training'), 1, true), label:getTooltip())
+        modules.game_viplist.onVipStateChange(990001, VipState.Online)
+    end)
+end)
+step(function()
+    test('VIP list: the status goes back to Online', function()
+        local text = modules.game_viplist.vipWindow:recursiveGetChildById('vip990001'):getTooltip()
+        assert(text:find(tr('Status: %s', tr('Online')), 1, true), text)
+    end)
+end)
 step(function()
     options.hide()
     panel, bar = console.consolePanel, console.consoleTabBar
+    test('0xB3: the Team Finder channels (20000 to 29999) have their own closing notice', function()
+        local rejoin = tr('The channel has been closed. You need to re-join the channel if you get invited.')
+        local team = tr('The channel has been closed. Either the corresponding team has been unlisted or you have been rejected by the team leader.')
+        for id, text in pairs({ [19999] = rejoin, [20000] = team, [29999] = team, [30000] = rejoin }) do
+            local name = 'Zz Closed ' .. id
+            openChannel(id, name)
+            local tab = console.getTab(name)
+            protocol:parseTestBuffer(b8(0xB3) .. b16(id))
+            assert(find(tab, text), 'notice of ' .. id .. ': ' .. last(tab):getText())
+            console.removeTab(tab)
+        end
+    end)
     test('official keys of the chat and of the game window', function()
         for _, row in ipairs({ { 'Misc.', 'Clear oldest message from Game Window', 'Alt+W' },
             { 'Chat Channel', 'Open Help Channel', 'Ctrl+T' }, { 'Chat Channel', 'Show Default Channel', 'Alt+D' },

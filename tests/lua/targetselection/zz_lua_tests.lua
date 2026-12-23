@@ -233,14 +233,22 @@ local function run()
         interface.startSpellAim(callback); TargetSelection.cancel(); eq(calls, 1); eq(position, nil)
     end)
 
-    test('trade with: only creatures', function()
-        local sent
+    test('trade with: only another player, anything else warns', function()
+        local sent, warned = nil, 0
         replace(g_game, 'requestTrade', function(_, creature) sent = creature end)
-        local item, creature = Item.create(GOLD, 1), {}
-        pick(grabberOf(function() interface.startTradeWith(item) end), { kind = 'creature', creature = creature })
-        eq(sent, creature); sent = nil
-        pick(grabberOf(function() interface.startTradeWith(item) end), mapTarget(item)); eq(sent, nil, 'no creature')
-        pick(grabberOf(function() interface.startTradeWith(item) end), { kind = 'item', item = item }); eq(sent, nil)
+        replace(modules.game_textmessage, 'displayFailureMessage', function() warned = warned + 1 end)
+        local function creature(player, own)
+            return { isPlayer = function() return player end, isLocalPlayer = function() return own end }
+        end
+        local item, other = Item.create(GOLD, 1), creature(true, false)
+        local function trade(target) pick(grabberOf(function() interface.startTradeWith(item) end), target) end
+        trade({ kind = 'creature', creature = other }); eq(sent, other); eq(warned, 0); sent = nil
+        for index, target in ipairs({ { kind = 'creature', creature = creature(false, false) },
+            { kind = 'creature', creature = creature(true, true) }, mapTarget(item), { kind = 'item', item = item } }) do
+            trade(target); eq(sent, nil, 'case ' .. index); eq(warned, index, 'warning ' .. index)
+        end
+        release(grabberOf(function() interface.startTradeWith(item) end), MouseRightButton)
+        eq(sent, nil); eq(warned, 4, 'cancelled')
     end)
 
     test('action bar, assign object: left click on nothing warns, the right button only cancels', function()

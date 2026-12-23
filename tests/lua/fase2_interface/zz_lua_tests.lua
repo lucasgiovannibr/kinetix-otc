@@ -121,7 +121,9 @@ local function testNpcGreet()
 
     test('05-3 greetNpc sends GREET with the NPC and nothing in the chat', function()
         local greeted, talked = {}, {}
-        local npc = { name = 'npc' }
+        -- beside the character: farther than 3 fields the client answers by itself
+        local here = g_game.getLocalPlayer() and g_game.getLocalPlayer():getPosition() or { x = 0, y = 0, z = 0 }
+        local npc = { name = 'npc', getPosition = function() return here end }
         withStubs(g_game, {
             npcGreet = function(creature) greeted[#greeted + 1] = creature end,
             talk = function(text) talked[#talked + 1] = text end

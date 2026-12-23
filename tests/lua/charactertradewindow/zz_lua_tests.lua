@@ -313,6 +313,11 @@ local function run(finish)
         signalcall(g_game.onCharacterTradeSummary, 50, {})
         local w = window()
         eq(w.lower.summary.rows:getChildCount(), 5, 'texts')
+        for _, index in ipairs({ 1, 3 }) do
+            local row = w.lower.summary.rows:getChildByIndex(index)
+            assert(row.coin, 'no coin in line ' .. index)
+            eq(row.coin:getY() - row:getY(), 1, 'coin on the first line')
+        end
         eq(w.confirmButton:isEnabled(), true, 'confirm')
     end, 'ct_12_summary_ok')
 

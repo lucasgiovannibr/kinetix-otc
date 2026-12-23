@@ -167,6 +167,11 @@ local function run(finish)
         -- secondFactor, app method: errorCode 6 and errorMessage only
         eq(LoginDialogs.classifyError(6, { errorCode = 6, errorMessage = 'Two-factor token required for authentication.' }), 'authenticator')
         eq(LoginDialogs.classifyError(3, { errorCode = 3 }), nil, 'wrong password')
+        -- codes of the official client, without the markers
+        eq(LoginDialogs.classifyError(8, {}), 'email', 'code 8')
+        eq(LoginDialogs.classifyError(11, {}), 'device', 'code 11')
+        eq(LoginDialogs.classifyError(12, {}), 'loginConfirmation', 'code 12')
+        eq(LoginDialogs.classifyError(7, {}), nil, 'code 7 is an old client')
         eq(LoginDialogs.classifyError(0, { primaryemail = 'a***@b.com', loginconfirmationtoken = 't' }), 'loginConfirmation')
     end)
 
@@ -198,7 +203,23 @@ local function run(finish)
                 emailcoderequestsuccessful = false })
             local info = LoginDialogs.getCodeDialog():recursiveGetChildById('additionalInfoText')
             eq(info:isExplicitlyVisible(), true, 'info visible')
-            eq(info:getText(), tr(LoginDialogs.TEXT.emailResendRecently), 'reply text')
+            eq(info:getText(), tr(LoginDialogs.TEXT.emailResendFail), 'reply text')
+            local function reply(code, message)
+                G.loginExtra = sent
+                failWith({ errorCode = code, errorMessage = message, haspendingcode = true, showresendbutton = true,
+                    emailcoderequestsuccessful = false })
+                local d = LoginDialogs.getCodeDialog()
+                return d:recursiveGetChildById('additionalInfoText'):getText(),
+                    d:recursiveGetChildById('resendButton'):isExplicitlyVisible()
+            end
+            local text, resend = reply(6, "You have already requested an email code a few minutes ago! Please check your email account's spam/junk filter.")
+            eq(text, tr(LoginDialogs.TEXT.emailResendRecently), 'recent, said by the message')
+            text, resend = reply(10)
+            eq(text, tr(LoginDialogs.TEXT.emailResendRecently), 'recent, code 10')
+            eq(resend, true, 'Resend stays')
+            text, resend = reply(9)
+            eq(text, tr('You have requested too many email codes. Please wait at least 24 hours before you try again!'), 'code 9')
+            eq(resend, false, 'Resend goes away')
         end)
     end)
 
@@ -272,6 +293,28 @@ local function run(finish)
             eq(info({ errorMessage = old, haspendingcode = false }), tr(old), 'expired without a pending code')
             eq(info({ errorMessage = 'x', haspendingcode = true, loginconfirmationcoderequestsuccessful = true }),
                 tr(LoginDialogs.TEXT.confirmationSent), 'sent')
+        end)
+    end)
+
+    test('01-13 Login Confirmation: error codes of the official client', function()
+        withoutNewBoxes(function()
+            local function info(body, extra)
+                G.loginExtra = extra
+                failWith(body)
+                return LoginDialogs.getConfirmationDialog():recursiveGetChildById('additionalInfoText'):getText()
+            end
+            local function first(token, extra)
+                return info({ errorCode = 12, primaryemail = 'te***@example.com', loginconfirmationtoken = token, haspendingcode = true }, extra)
+            end
+            eq(first('abc'), '', 'first answer')
+            eq(info({ errorCode = 13 }), tr('You have requested too many login codes. Please wait at least 24 hours before trying again.'), '13')
+            local d = LoginDialogs.getConfirmationDialog()
+            eq(d:recursiveGetChildById('primaryEmailRow'):getChildById('methodValue'):getText(), 'te***@example.com', 'method kept')
+            eq(d:recursiveGetChildById('codeField'):isEnabled(), true, 'pending code kept')
+            eq(info({ errorCode = 14 }), tr(LoginDialogs.TEXT.confirmationRecently), '14')
+            eq(info({ errorCode = 17 }), tr('The SMS service is currently not available. Please try again later!'), '17')
+            eq(first('abc', { loginConfirmationCode = '1' }), tr(LoginDialogs.TEXT.confirmationWrong), 'same token')
+            eq(first('def', { loginConfirmationCode = '1' }), tr(LoginDialogs.TEXT.confirmationExpired), 'other token')
         end)
     end)
 
