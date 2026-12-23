@@ -92,7 +92,13 @@ void Painter::drawCoords(const CoordsBuffer& coordsBuffer, DrawMode drawMode)
     m_drawProgram->setTransformMatrix(m_transformMatrix);
     m_drawProgram->setProjectionMatrix(m_projectionMatrix);
     m_drawProgram->setOpacity(m_opacity);
-    m_drawProgram->setColor(m_color);
+    if (m_compositionMode == CompositionMode::MULTIPLY) {
+        // this blend adds the source color without looking at its alpha, so a translucent draw needs the color already
+        // reduced: otherwise the outfit masks of a fading floor keep tinting the ground after the sprite is gone
+        const float alpha = m_opacity * m_color.aF();
+        m_drawProgram->setColor(Color(m_color.rF() * alpha, m_color.gF() * alpha, m_color.bF() * alpha, m_color.aF()));
+    } else
+        m_drawProgram->setColor(m_color);
     m_drawProgram->setResolution(m_resolution);
     m_drawProgram->updateTime();
 
