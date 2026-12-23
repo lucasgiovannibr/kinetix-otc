@@ -36,3 +36,40 @@ if (indice.length) {
   addEventListener('scroll', marcar, { passive: true });
   marcar();
 }
+
+// Pagina "Tudo o que foi feito": filtra a lista enquanto a pessoa digita, sem ligar para acento nem maiuscula.
+const filtro = document.querySelector('.filtro');
+if (filtro) {
+  const simples = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // singular e plural acham a mesma coisa: nuvem e nuvens, leilao e leiloes, casa e casas
+  const raiz = palavra => palavra.length < 5 ? palavra : palavra.replace(/(oes|aes|ao|ns|m|is|l|es|s)$/, '');
+  const campo = filtro.querySelector('input');
+  const resultado = filtro.querySelector('output');
+  const inicial = resultado.textContent;
+  const blocos = [...document.querySelectorAll('.pronto')].map(bloco => ({
+    bloco, nome: simples(bloco.querySelector('h3').textContent),
+    linhas: [...bloco.querySelectorAll('li')].map(li => ({ li, texto: simples(li.textContent), extra: li.classList.contains('extra') })),
+  }));
+  const filtrar = () => {
+    const palavras = simples(campo.value).split(/\s+/).filter(Boolean).map(raiz);
+    const achou = texto => palavras.every(palavra => texto.includes(palavra));
+    let total = 0;
+    blocos.forEach(({ bloco, nome, linhas }) => {
+      let visiveis = 0;
+      linhas.forEach(({ li, texto, extra }) => {
+        const mostra = palavras.length ? achou(texto) || (!extra && achou(nome)) : !extra;
+        li.hidden = !mostra;
+        visiveis += mostra;
+      });
+      bloco.hidden = !visiveis;
+      total += visiveis;
+    });
+    document.querySelectorAll('.prontos .grupo').forEach(grupo => { grupo.hidden = !grupo.querySelector('.pronto:not([hidden])'); });
+    document.querySelector('.vazio').hidden = total > 0;
+    resultado.textContent = !palavras.length ? inicial : total === 1 ? '1 resultado' : total + ' resultados';
+  };
+  campo.value = new URLSearchParams(location.search).get('q') || '';
+  campo.addEventListener('input', filtrar);
+  filtro.addEventListener('submit', evento => evento.preventDefault());
+  filtrar();
+}
