@@ -35,6 +35,7 @@
         shell32.lib;
         user32.lib;
         winmm.lib;
+        xmllite.lib;
     </OTCLIENT_LIBDEPS>
 
     <OTCLIENT_LIBDEPS_D>
