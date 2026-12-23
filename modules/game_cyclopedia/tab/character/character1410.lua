@@ -12,6 +12,7 @@ local state = {
     itemSearch = "",
     appearances = {},
     appearanceType = "outfits",
+    appearanceSource = "all", -- all, standard, quest or store
     achievements = { points = 0, unlocked = {} },
     achievementFilter = "accomplished",
     achievementSort = "Alphabetically",
@@ -380,6 +381,13 @@ local function buildStats()
 end
 
 -- above (positive) or below (negative) the base value; nothing to compare with keeps the plain text
+local function percentToGo(percent)
+    if percent > 99 then
+        return tr("You have less than 1 percent to go")
+    end
+    return tr("You have %s percent to go", 100 - percent)
+end
+
 local function setModifier(label, value, base)
     local known = base ~= nil and base > 0
     label:setOn(known and value > base)
@@ -412,7 +420,7 @@ local function setSkill(index, level, base, percent)
         row:removeTooltip()
     end
     row.Bar:setPercent(math.floor(percent))
-    row.Bar:setTooltip(tr("You have %s percent to go", 100 - percent))
+    row.Bar:setTooltip(percentToGo(percent))
 end
 
 -- extra: Daily Reward boost, its seconds left and Calendar bonus
@@ -421,8 +429,7 @@ local function loadStats(data, skills, _, extra)
     if not alive() or not player then
         return
     end
-    setRow("level", comma_value(data.level), data.levelPercent, "#c00000",
-        tr("You have %s percent to go", 100 - data.levelPercent))
+    setRow("level", comma_value(data.level), data.levelPercent, "#c00000", percentToGo(data.levelPercent))
     setRow("experience", comma_value(state.target and data.experience or player:getExperience()))
     extra = extra or { 0, 0, 0 }
     local _, rateTooltip, rate = modules.game_skills.getXpGain({
@@ -741,6 +748,10 @@ local function loadOffence(data)
             tooltip = tr("%s of your attack value will be converted into %s damage.",
                 percentText(data.weaponElementDamage), elementName(data.weaponElementType))
         })
+    else
+        block("Left", tr("Converted Damage"), tr("None"), {
+            tooltip = tr("Your attack value will not be converted into other damage.")
+        })
     end
     percentBlock("Left", tr("Life Leech"), data.lifeLeechTotal, { equipment = data.lifeLeechEquipament,
         imbuement = data.lifeLeechImbuement, wheel = data.lifeLeechWheel, event = data.lifeLeechEventBonus },
@@ -903,6 +914,9 @@ local function loadDefence(data)
         -- official: negative orange, anything else green
         row.Value:setOn(entry.value >= 0)
         row.Value:setChecked(entry.value < 0)
+    end
+    if #(data.resistances or {}) == 0 then
+        indented("Right", tr("None"), nil, nil, tr("You do not have any damage reduction."))
     end
 end
 
@@ -1128,6 +1142,7 @@ local function renderAchievements()
     end
 
     view.Points:setText(tr("Achievement Points: %s", data.points))
+    describe(view.Points, tr("Achievement Points are awarded based on Achievement Grade:\n- Grade 1: 1-3 points\n- Grade 2: 4-6 points\n- Grade 3: 7-9 points\n- Grade 4: 10 and more points"))
     view.Grades:destroyChildren()
     for grade = 1, 4 do
         local row = g_ui.createWidget("UIWidget", view.Grades)
@@ -1207,6 +1222,16 @@ local function renderItems()
         end
     end
 
+    -- where the objects are: always the five places, also those the filters leave out of the amount
+    local places = {}
+    for i, source in ipairs({ "inventory", "stash", "depot", "inbox", "store" }) do
+        for _, entry in pairs(state.items[source] or {}) do
+            local key = entry.itemId .. ":" .. (entry.tier or 0)
+            places[key] = places[key] or { 0, 0, 0, 0, 0 }
+            places[key][i] = places[key][i] + entry.amount
+        end
+    end
+
     local entries = {}
     local search = state.itemSearch:lower()
     for _, entry in pairs(merged) do
@@ -1230,13 +1255,16 @@ local function renderItems()
     grid:destroyChildren()
     for _, entry in ipairs(entries) do
         local row = list:addRow({ { text = entry.name, style = "CharItemName" }, tostring(entry.amount) })
+        local origin = tr("Inventory: %s, Stash: %s, Depot: %s, Inbox: %s, Store Inbox: %s",
+            unpack(places[entry.itemId .. ":" .. entry.tier]))
+        row:getChildByIndex(2):setTooltip(origin)
         local slot = row:getChildByIndex(1).Item
         slot:setItemId(entry.itemId)
         ItemsDatabase.setRarityItem(slot, slot:getItem())
         local cell = g_ui.createWidget("CharItemCell", grid)
         cell.Item:setItemId(entry.itemId)
         cell.Amount:setText(tostring(entry.amount))
-        cell:setTooltip(entry.name)
+        cell:setTooltip(entry.name .. "\n\n" .. origin)
         ItemsDatabase.setRarityItem(cell.Item, cell.Item:getItem())
         if entry.tier > 0 then
             ItemsDatabase.setTier(slot, entry.tier)
@@ -1251,6 +1279,21 @@ local function loadItems(data)
 end
 
 -- appearances -----------------------------------------------------------------------------------------
+-- options of the list by type and the source byte of the 0xDA (type 7): 0 standard, 1 quest, 2 Store. The mounts have no
+-- standard option and the familiars no Store one (CharacterInfoDialog.qml); there the choice falls back to all
+local SOURCE_BYTE = { standard = 0, quest = 1, store = 2 }
+local SOURCE_FILTERS = {
+    outfits = { { "all", "Show All" }, { "standard", "Show Standard Outfits" }, { "quest", "Show Quest Outfits" },
+        { "store", "Show Store Outfits" } },
+    mounts = { { "all", "Show All" }, { "quest", "Show Quest Mounts" }, { "store", "Show Store Mounts" } },
+    familiars = { { "all", "Show All" }, { "standard", "Show Standard Familiars" },
+        { "quest", "Show Quest Familiars" } }
+}
+local STORE_TOOLTIPS = {
+    outfits = "This outfit can be purchased in the Store.",
+    mounts = "This mount can be purchased in the Store."
+}
+
 local function renderAppearances()
     if not alive() then
         return
@@ -1258,11 +1301,36 @@ local function renderAppearances()
     local grid = UI.Appearances.GridBase.grid
     grid:destroyChildren()
     for _, entry in ipairs(state.appearances) do
-        if entry.type == state.appearanceType then
+        if entry.type == state.appearanceType and
+            (state.appearanceSource == "all" or entry.source == SOURCE_BYTE[state.appearanceSource]) then
             local card = g_ui.createWidget("CharAppearance", grid)
             card.Name:setText(entry.name)
             card.Creature:setOutfit(entry.outfit)
+            if entry.source == SOURCE_BYTE.store and STORE_TOOLTIPS[entry.type] then
+                card.Store:setVisible(true)
+                card.Store:setTooltip(tr(STORE_TOOLTIPS[entry.type]))
+            end
         end
+    end
+end
+
+local function fillSourceFilter()
+    local show = UI.Appearances.Filters.Show
+    local options = SOURCE_FILTERS[state.appearanceType]
+    local known = false
+    show.onOptionChange = nil
+    show:clearOptions()
+    for _, option in ipairs(options) do
+        show:addOption(tr(option[2]), option[1])
+        known = known or option[1] == state.appearanceSource
+    end
+    if not known then
+        state.appearanceSource = "all"
+    end
+    show:setCurrentOptionByData(state.appearanceSource, true)
+    show.onOptionChange = function(_, _, source)
+        state.appearanceSource = source
+        renderAppearances()
     end
 end
 
@@ -1273,6 +1341,7 @@ local function loadAppearances(colors, outfits, mounts, familiars)
             table.insert(state.appearances, {
                 type = kind,
                 name = value.name,
+                source = value.type,
                 outfit = {
                     type = kind == "mounts" and value.mountId or value.lookType,
                     head = colors.lookHead, body = colors.lookBody, legs = colors.lookLegs, feet = colors.lookFeet,
@@ -1305,8 +1374,33 @@ local function storeRow(box, name, value)
     return row
 end
 
+-- job byte of the 0xDA (type 8), client.exe 14029eb10
+local HIRELING_JOBS = { [0] = "Banker", "Trader", "Cook", "Steward" }
+
+-- section whose height follows what is inside: 19 px of title and 5 px at the bottom
+local function fitSection(box)
+    local height = 24
+    for _, row in ipairs(box.rows:getChildren()) do
+        height = height + row:getHeight()
+    end
+    box:setHeight(height)
+end
+
+local function storeSubRow(box, left, right)
+    local row = storeRow(box, left)
+    row:setHeight(15)
+    row.Name:setMarginLeft(10)
+    if right then
+        row.Value:breakAnchors()
+        row.Value:addAnchor(AnchorTop, "parent", AnchorTop)
+        row.Value:addAnchor(AnchorLeft, "parent", AnchorLeft)
+        row.Value:setMarginLeft(238)
+        row.Value:setText(right)
+    end
+end
+
 local function loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards, weeklyExpansion, instantRewards,
-    charmExpansion, hirelings, hirelingSkills, houseItems)
+    charmExpansion, hirelings, hirelingSkills, houseItems, hirelingOutfits)
     if not alive() then
         return
     end
@@ -1348,13 +1442,40 @@ local function loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards
     box = section(tr("Charms"), 1)
     storeRow(box, tr("Charm Expansion:"), yesNo(charmExpansion))
     box = section(tr("Hirelings"), 1)
-    storeRow(box, tr("Purchased Hirelings:"), tostring(hirelings))
-    if houseItems and #houseItems > 0 then
-        box = section(tr("House Items"), #houseItems)
-        for _, item in ipairs(houseItems) do
-            storeRow(box, item[2], item[3] .. "x")
+    storeRow(box, tr("Purchased Hirelings:"), hirelings .. "x")
+    storeRow(box, tr("Hireling Jobs:"))
+    local jobs = {}
+    for _, skill in ipairs(hirelingSkills or {}) do
+        local name = HIRELING_JOBS[skill]
+        table.insert(jobs, name and tr(name) or "?")
+    end
+    for index = 1, math.max(1, #jobs), 2 do
+        storeSubRow(box, jobs[index] or tr("None"), jobs[index + 1])
+    end
+    storeRow(box, tr("Hireling Outfits:"))
+    for _, outfit in ipairs(hirelingOutfits or {}) do
+        storeSubRow(box, string.format("%dx %s", outfit[2], outfit[1]))
+    end
+    if #(hirelingOutfits or {}) == 0 then
+        storeSubRow(box, tr("None"))
+    end
+    fitSection(box)
+
+    houseItems = houseItems or {}
+    box = section(tr("Purchased House Items"), 1)
+    if #houseItems == 0 then
+        storeSubRow(box, tr("None"))
+    end
+    for index = 1, #houseItems, 2 do
+        local row = g_ui.createWidget("CharHouseItemRow", box.rows)
+        for side, item in ipairs({ houseItems[index], houseItems[index + 1] }) do
+            local cell = row[side == 1 and "left" or "right"]
+            cell:setVisible(true)
+            cell.Frame.Item:setItemId(item[1])
+            cell.Name:setText(string.format("%s\n(%dx)", item[2], item[3]))
         end
     end
+    fitSection(box)
 end
 
 -- titles -------------------------------------------------------------------------------------------------
@@ -1382,14 +1503,16 @@ local function renderTitles()
         return
     end
     local view = UI.Titles
-    local current
+    local current, locked
     for _, entry in ipairs(state.titles.list) do
         if entry.id == state.titles.current then
-            current = entry.name
+            current, locked = entry.name, not entry.unlocked
         end
     end
     view.CurrentBox.Current:setText(current or tr("(No character title selected)"))
-    view.CurrentBox.Current:setOn(current == nil)
+    -- a title kept from before that is locked now does not show in the game
+    view.CurrentBox.Current:setOn(current == nil or locked)
+    view.CurrentBox.locked:setVisible(current ~= nil and locked)
     view.CurrentBox.clear:setVisible(current ~= nil)
 
     local search = state.titleSearch:lower()
@@ -1500,7 +1623,7 @@ local ERROR_VIEWS = {
 
 local function readCharacterInfo(protocol, msg)
     local kind = msg:peekU8()
-    if kind ~= 0 and kind ~= 3 and kind ~= 4 and kind ~= 5 and kind ~= 11 then
+    if kind ~= 0 and kind ~= 3 and kind ~= 4 and kind ~= 5 and kind ~= 8 and kind ~= 11 then
         if not state.target then
             return false -- the engine reads the other views
         end
@@ -1566,6 +1689,29 @@ local function readCharacterInfo(protocol, msg)
         if state.pendingBases == 0 then
             state.achievements = data
             renderAchievements()
+        end
+    elseif kind == 8 then
+        -- read here because the engine drops the outfits of the hirelings
+        local function list(count, read)
+            local entries = {}
+            for _ = 1, count do
+                table.insert(entries, read())
+            end
+            return entries
+        end
+        local xpBoost, rewardXpBoost = msg:getU32(), msg:getU32()
+        local function named() return { msg:getString(), msg:getU8() } end
+        local blessings = list(msg:getU8(), named)
+        local preySlots, wildcards, weeklyExpansion = msg:getU8(), msg:getU8(), msg:getU8()
+        local instantRewards, charmExpansion, hirelings = msg:getU8(), msg:getU8(), msg:getU8()
+        local jobs = list(msg:getU8(), function() return msg:getU8() end)
+        local outfits = list(msg:getU8(), named)
+        local houseItems = list(msg:getU16(), function()
+            return { msg:getU16(), msg:getString(), msg:getU8() }
+        end)
+        if state.pendingBases == 0 then
+            loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards, weeklyExpansion, instantRewards,
+                charmExpansion, hirelings, jobs, houseItems, outfits)
         end
     else
         local current = msg:getU8()
@@ -1671,9 +1817,10 @@ local function setupControls()
 
     radioGroup(UI.Appearances.Filters, { "outfits", "mounts", "familiars" }, state.appearanceType, function(id)
         state.appearanceType = id
+        fillSourceFilter()
         renderAppearances()
     end)
-    combo(UI.Appearances.Filters.Show, { "Show All" }, "Show All", function() end)
+    fillSourceFilter()
 
     local titles = UI.Titles.AvailableBox
     radioGroup(titles, { "all", "permanent", "temporary", "unlocked", "locked" }, state.titleFilter, function(id)

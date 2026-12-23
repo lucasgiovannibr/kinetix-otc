@@ -117,7 +117,7 @@ function setPerkTooltip(widget, tooltip)
     local out = {}
     for i = 1, #tooltip, 2 do
         local color = tooltip[i + 1] == 'white' and '#ffffff' or tooltip[i + 1]
-        table.insert(out, '[color=' .. color .. ']' .. wheelText(tooltip[i]) .. '[/color]')
+        table.insert(out, '[color=' .. color .. ']' .. (tooltip.translated and tooltip[i] or wheelText(tooltip[i])) .. '[/color]')
     end
     widget:setTooltip(nil)
     widget:parseColoreDisplayToolTip(table.concat(out))

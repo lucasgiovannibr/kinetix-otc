@@ -73,12 +73,6 @@ local function onCloseImbuementWindow()
     terminateActiveDesign()
 end
 
-local function onMessageDialog(...)
-    if activeDesignName == 'new' then
-        return callActive('onMessageDialog', ...)
-    end
-end
-
 function hide()
     return callActive('hide')
 end
@@ -115,8 +109,7 @@ function init()
         onImbuementItem = onImbuementItem,
         onImbuementScroll = onImbuementScroll,
         onResourcesBalanceChange = onResourcesBalanceChange,
-        onCloseImbuementWindow = onCloseImbuementWindow,
-        onMessageDialog = onMessageDialog
+        onCloseImbuementWindow = onCloseImbuementWindow
     })
 
     if g_game.isOnline() then
@@ -132,8 +125,7 @@ function terminate()
         onImbuementItem = onImbuementItem,
         onImbuementScroll = onImbuementScroll,
         onResourcesBalanceChange = onResourcesBalanceChange,
-        onCloseImbuementWindow = onCloseImbuementWindow,
-        onMessageDialog = onMessageDialog
+        onCloseImbuementWindow = onCloseImbuementWindow
     })
 
     terminateActiveDesign()

@@ -582,10 +582,9 @@ function PurchaseData.openTextPurchase(offerId, data, cosmeticTokens)
         closeWindow(window)
         GameStore.buyOffer(offerId, cosmeticTokens, BUY_CONFIRMED)
     end
-    -- the first button sits on the right: Cancel, then Ok to its left
     window = displayGeneralBox(tr('Attention'), data.text or '', {
-        { text = tr('Cancel'), callback = close },
         { text = tr('Ok'), callback = buy },
+        { text = tr('Cancel'), callback = close },
     }, buy, close)
     textPurchaseWindow = window
     GameStore.openOverStore(window)

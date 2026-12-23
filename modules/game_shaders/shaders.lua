@@ -1,4 +1,4 @@
-local HOTKEY = 'Ctrl+Y'
+local HOTKEY = 'Ctrl+Shift+Y' -- Ctrl+Y opens the Prey dialog
 local MAP_SHADERS = { {
     name = 'Map - Default',
     frag = nil

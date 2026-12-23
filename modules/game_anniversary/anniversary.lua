@@ -6,7 +6,7 @@ anniversaryController = Controller:new()
 local OPCODE_CALENDAR = 0x5A
 local OPCODE_CLAIM = 0x5E
 local CLAIM_WINDOW = 2 * 86400 -- as in the server
-local REQUIRED_DEFAULT = 30
+local REQUIRED_CLAIMS = 30 -- fixed in the official client
 local IMAGES = '/game_rewardwall/images/'
 
 -- official reward types (enum table of client.exe 15.40)
@@ -18,7 +18,7 @@ local KIND = {
 local UNIT_PERCENT = 37 -- '%': the unit character of the packet makes the amount a percentage
 -- the official client has the titles of the days fixed (December 01 ...): the date is not in the packet
 local START_YEAR, START_MONTH, START_DAY = 2026, 12, 1
--- official sheet rewardmonth/icons-reward-month.png (16 icons of 32x32); the reward type -> icon pairing is ASSUMED(15.40)
+-- official sheet rewardmonth/icons-reward-month.png (16 icons of 32x32) and its table of reward type -> icon
 local ICON_SHEET = '/game_anniversary/images/icons-reward-month'
 local ICON_INDEX = {
     [KIND.COSMETIC_TOKENS] = 1,
@@ -27,8 +27,8 @@ local ICON_INDEX = {
     [KIND.TRANSCENDENCE] = 7,
     [KIND.PRESENTS] = 4,
     [KIND.PREY_WILDCARDS] = 0,
-    [KIND.BOUNTY_POINTS] = 14,
-    [KIND.BOUNTY_TASK_XP] = 2,
+    [KIND.BOUNTY_POINTS] = 6,
+    [KIND.BOUNTY_TASK_XP] = 14,
     [KIND.BONUS_LOOT] = 8,
     [KIND.BESTIARY_PROGRESS] = 12,
     [KIND.ONSLAUGHT] = 5,
@@ -36,15 +36,17 @@ local ICON_INDEX = {
     [KIND.MOMENTUM] = 10,
     [KIND.AMPLIFICATION] = 13
 }
-local ICON_COMBO = 15 -- day with more than one reward, ASSUMED(15.40)
-local CHECKMARK = '/game_rewardwall/images/icon-checkmark'
-local STATE = { LOCKED = 0, AVAILABLE = 1, CLAIMED = 2, EXPIRED = 3 }
+local ICON_COMBO = 2 -- day with more than one reward
+local MAX_ROWS = 5 -- rewards written on a card; the help icon has all of them
+local ICON_YES, ICON_NO = '/images/icons/icon-yes', '/images/icons/icon-no'
+-- official ERewardMonthClaimType, the same numbers in the packet
+local STATE = { CLAIMED = 0, EXPIRED = 1, AVAILABLE = 2, LOCKED = 3 }
 
 local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
     'November', 'December' }
 
 local window, calendarButton
-local data -- { claims, required, days = { { rewards, state, day, month, seconds } }, receivedAt }
+local data -- { hint, xp, wildcardLimit, claims, days = { { rewards, state, day, month, seconds } }, receivedAt }
 local cards = {}
 local timerEvent
 
@@ -101,14 +103,18 @@ local TEXT_COLUMN, TEXT_GAP, TEXT_RIGHT = 52, 15, 278
 local function drawCardState(card, day)
     local state, remaining = currentState(day)
     local claim = card.claim
+    local claimed, missed = state == STATE.CLAIMED, state == STATE.EXPIRED
     claim:setEnabled(state == STATE.AVAILABLE)
-    claim:setText(state == STATE.CLAIMED and tr('Claimed') or tr('Claim'))
-    claim:setIcon(state == STATE.CLAIMED and CHECKMARK or '')
-    claim:setTextOffset({ x = state == STATE.CLAIMED and 10 or 0, y = 0 })
+    claim:setOn(claimed or missed)
+    claim:setText(claimed and tr('Claimed') or missed and tr('Missed') or tr('Claim'))
+    claim:setIcon(claimed and ICON_YES or missed and ICON_NO or '')
+    claim:setTextOffset({ x = (claimed or missed) and 7 or 0, y = 0 })
+    claim:setTooltip(state == STATE.LOCKED and tr('This reward is not available yet.') or '')
+    card.cover:setVisible(missed)
     -- the official client shows the countdown only on the next locked day and on the day that can be claimed
     local showTimer = day.hasTimer and (state == STATE.LOCKED or state == STATE.AVAILABLE)
     card.timer:setVisible(showTimer)
-    card.stateText:setVisible(showTimer or state == STATE.EXPIRED)
+    card.stateText:setVisible(showTimer)
     if state == STATE.LOCKED and not day.hasTimer then
         card.stateText:setText('')
     elseif state == STATE.LOCKED then
@@ -117,32 +123,36 @@ local function drawCardState(card, day)
     elseif state == STATE.AVAILABLE then
         card.stateText:setText(tr('Available for:'))
         card.timer:setText(formatTime(remaining))
-    elseif state == STATE.EXPIRED then
-        card.stateText:setText(tr('Expired'))
     else
         card.stateText:setText('')
     end
     -- colours in anniversary.otui (AnniversaryTimer, AnniversaryOutline)
-    card.timer:setOn(state == STATE.AVAILABLE)
-    card.outline:setOn(state == STATE.AVAILABLE)
-    card.outline:setChecked(state == STATE.CLAIMED)
+    local available = state == STATE.AVAILABLE
+    -- a day before today that can still be claimed: red time and no border
+    -- a day that unlocked with the window open is the one of today
+    local isToday = day.isToday or available and day.state == STATE.LOCKED
+    card.timer:setOn(available and isToday)
+    card.timer:setChecked(available and not isToday)
+    card.outline:setOn(isToday)
+    card.outline:setChecked(claimed and not isToday)
+    card.missedOutline:setVisible(missed)
     card.hoverOutline:setVisible(card.hovered == true)
 end
 
 -- rows of the official progress bar (measured on the 15.40 prints): grey track and green fill, 18 rows of 1 px
 local function drawProgress()
-    local claims = data.claims
-    local required = math.max(1, data.required)
+    local claims, required = data.claims, REQUIRED_CLAIMS
     window.content.counter:setText(tostring(claims))
-    window.content.xp:setText(string.format('+%d%%', claims))
+    window.content.xp:setText(string.format('+%d%%', data.xp))
     window.content.bar:setValue(math.min(claims, required), 0, required)
     window.content.intro:setText(tr('Claim at least %d rewards by %s to become eligible for the Anniversary Mount.',
         required, lastDayText()) .. '\n' .. tr('Receive bonus XP gain rate for each day you claim a reward!'))
+    window.content.hint:setVisible(data.hint)
 end
 
 local function buildTicks()
     local bar = window.content.bar
-    local required = math.max(1, data.required)
+    local required = REQUIRED_CLAIMS
     for _, child in ipairs(window.content.ticks or {}) do
         child:destroy()
     end
@@ -173,6 +183,54 @@ local function buildTicks()
     end
 end
 
+-- one line for each reward, up to MAX_ROWS; "..." and the help icon with all of them when there are more
+local function drawRewards(card, day)
+    local rewards = day.rewards
+    local rows, all = {}, { card.title:getText() }
+    for index, reward in ipairs(rewards) do
+        local amount, text = rewardAmount(reward), trServer(reward.text)
+        all[#all + 1] = amount .. ' ' .. text
+        if index <= MAX_ROWS then
+            rows[index] = { amount, text }
+        end
+    end
+    if #rewards > MAX_ROWS then
+        rows[#rows + 1] = { '...', '...' }
+    end
+    card.help:setVisible(#rewards > MAX_ROWS)
+    card.help:setTooltip(table.concat(all, '\n'))
+
+    local icon = #rewards > 1 and ICON_COMBO or rewards[1] and ICON_INDEX[rewards[1].kind]
+    card.icon:setVisible(icon ~= nil)
+    if icon then
+        card.icon:setImageSource(ICON_SHEET)
+        card.icon:setImageClip({ x = icon * 32, y = 0, width = 32, height = 32 })
+        card.icon:setImageSize({ width = 32, height = 32 })
+    end
+
+    -- the first line is in the card; the others are copies of it
+    local widgets, amountWidth = {}, 0
+    for index, row in ipairs(rows) do
+        local amount = index == 1 and card.amount or g_ui.createWidget('AnniversaryRowAmount', card)
+        local text = index == 1 and card.text or g_ui.createWidget('AnniversaryRowText', card)
+        amount:setText(row[1])
+        text:setText(row[2])
+        amountWidth = math.max(amountWidth, amount:getTextSize().width)
+        widgets[index] = { amount, text }
+    end
+    local left, top = TEXT_COLUMN + amountWidth + TEXT_GAP, card.amount:getMarginTop()
+    for _, row in ipairs(widgets) do
+        local amount, text = row[1], row[2]
+        amount:setMarginLeft(TEXT_COLUMN + amountWidth - amount:getTextSize().width)
+        amount:setMarginTop(top)
+        text:setMarginLeft(left)
+        text:setMarginTop(top)
+        text:setWidth(TEXT_RIGHT - left)
+        top = top + math.max(amount:getTextSize().height, text:getTextSize().height) + 2
+    end
+    card.cover:raise()
+end
+
 local function createCards()
     local list = window.content.area.list
     list:destroyChildren()
@@ -181,32 +239,7 @@ local function createCards()
         local card = g_ui.createWidget('AnniversaryCard', list)
         local date = os.date('*t', os.time({ year = START_YEAR, month = START_MONTH, day = START_DAY + index - 1, hour = 12 }))
         card.title:setText(string.format('%s %02d', tr(MONTHS[date.month] or ''), date.day))
-        local reward = day.rewards[1]
-        if reward then
-            local amount, text = rewardAmount(reward), trServer(reward.text)
-            local index = ICON_INDEX[reward.kind]
-            if #day.rewards > 1 then
-                -- several rewards in one day (forge combo, last day): one line with all of them. ASSUMED(15.40):
-                -- how the official card shows it
-                local parts = {}
-                for _, entry in ipairs(day.rewards) do
-                    parts[#parts + 1] = rewardAmount(entry) .. ' ' .. trServer(entry.text)
-                end
-                amount, text, index = '', table.concat(parts, ', '), ICON_COMBO
-                card:setTooltip(table.concat(parts, '\n'))
-            end
-            card.amount:setText(amount)
-            local left = amount == '' and TEXT_COLUMN or TEXT_COLUMN + card.amount:getTextSize().width + TEXT_GAP
-            card.text:setMarginLeft(left)
-            card.text:setWidth(TEXT_RIGHT - left)
-            card.text:setText(text)
-            if index then
-                card.icon:setImageSource(ICON_SHEET)
-                card.icon:setImageClip({ x = index * 32, y = 0, width = 32, height = 32 })
-                card.icon:setImageSize({ width = 32, height = 32 })
-            end
-            card.icon:setVisible(index ~= nil)
-        end
+        drawRewards(card, day)
         local dayIndex = index - 1
         card.claim.onClick = function()
             anniversaryController:claim(dayIndex)
@@ -237,6 +270,15 @@ local function tick()
 end
 
 -- ---------------------------------------------------------------- window
+
+-- the official list opens at the day of today
+local function scrollToToday()
+    for index, day in ipairs(data.days) do
+        if day.isToday and cards[index] then
+            window.content.area.list:ensureChildVisible(cards[index])
+        end
+    end
+end
 
 local function showWindow()
     window:show()
@@ -277,11 +319,9 @@ end
 
 local confirmBox
 
--- official limit; a reward above it loses the wildcards that do not fit
-local PREY_WILDCARD_LIMIT = 50
 local KIND_PREY_WILDCARDS = 2
 
--- how many wildcards of the reward would be lost
+-- how many wildcards of the reward would be lost: the ones above the limit that the packet carries
 local function discardedWildcards(day)
     local amount = 0
     for _, reward in ipairs(day.rewards) do
@@ -294,7 +334,7 @@ local function discardedWildcards(day)
         return 0
     end
     local owned = player:getResourceBalance(ResourceTypes.PREY_WILDCARDS) or 0
-    return math.min(amount, math.max(0, owned + amount - PREY_WILDCARD_LIMIT))
+    return math.min(amount, math.max(0, owned + amount - data.wildcardLimit))
 end
 
 local function sendClaim(dayIndex)
@@ -359,9 +399,10 @@ local function getS32(msg)
 end
 
 local function readCalendar(msg)
-    -- 15.40 (client.exe 140676940): open, isToday and hasTimer are bools read as != 0; needsConfirmation is read as
+    -- 15.40 (client.exe 140676940): hint, isToday and hasTimer are bools read as != 0; needsConfirmation is read as
     -- == 1 (a byte 2 does not ask for confirmation)
-    local result = { open = msg:getU8() ~= 0, claims = msg:getU8(), required = msg:getU8(), days = {}, receivedAt = g_clock.seconds() }
+    local result = { hint = msg:getU8() ~= 0, xp = msg:getU8(), wildcardLimit = msg:getU8(), claims = 0, days = {},
+        receivedAt = g_clock.seconds() }
     for _ = 1, msg:getU8() do
         local day = { rewards = {} }
         for _ = 1, msg:getU8() do
@@ -371,6 +412,10 @@ local function readCalendar(msg)
             table.insert(day.rewards, reward)
         end
         day.state = msg:getU8()
+        -- the number of claims is not in the packet
+        if day.state == STATE.CLAIMED then
+            result.claims = result.claims + 1
+        end
         day.needsConfirmation = msg:getU8() == 1
         day.isToday = msg:getU8() ~= 0
         day.hasTimer = msg:getU8() ~= 0
@@ -380,7 +425,7 @@ local function readCalendar(msg)
     return result
 end
 
--- No control button: the official client only opens this window by itself at login.
+-- No control button: as in the official client, every packet opens the window.
 
 local function onCalendarPacket(_, msg)
     data = readCalendar(msg)
@@ -390,15 +435,16 @@ local function onCalendarPacket(_, msg)
     drawProgress()
     buildTicks()
     createCards()
+    addEvent(function()
+        if window and data then
+            scrollToToday()
+        end
+    end)
     if confirmBox then
         -- the question is on screen: the calendar comes back when it closes
         return true
     end
-    if data.open and not window:isVisible() then
-        showWindow()
-    elseif window:isVisible() then
-        showWindow()
-    end
+    showWindow()
     return true
 end
 

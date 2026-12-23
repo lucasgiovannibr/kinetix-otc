@@ -46,7 +46,7 @@ end
 function addNewPreset()
     presetWindow:setText(tr('Add hotkey preset'))
 
-    presetWindow.info:setText(tr('Enter a new name for the preset:'))
+    presetWindow.info:setText(tr('Enter a name for the new preset:'))
 
     presetWindow.field:clearText()
     presetWindow.field:show()
@@ -64,7 +64,7 @@ end
 function copyPreset()
     presetWindow:setText(tr('Copy hotkey preset'))
 
-    presetWindow.info:setText(tr('Enter a new name for the preset:'))
+    presetWindow.info:setText(tr('Enter a name for the new preset:'))
 
     presetWindow.field:clearText()
     presetWindow.field:show()
@@ -170,13 +170,38 @@ local function setKeyEditName(name)
 end
 
 -- the red text keeps its place while hidden, as in the official dialog
-local function setKeyEditUsed(used)
-    keyEditWindow.buttons.ok:setEnabled(not used)
-    keyEditWindow.used:setOpacity(used and 1 or 0)
+local function setKeyEditUsed(used, fixed)
+    keyEditWindow.buttons.ok:setEnabled(not fixed)
+    keyEditWindow.used:setText(fixed and tr('This hotkey is already in use and cannot be overwritten.') or
+        tr('This hotkey is already in use and will be overwritten.'))
+    keyEditWindow.used:setOpacity((used or fixed) and 1 or 0)
 end
 
 function getChatModeLabel()
     return tr('Mode: "%s"', getChatMode() == CHAT_MODE.ON and tr('Chat On') or tr('Chat Off'))
+end
+
+-- the key belongs to a button of the action bars or to a custom hotkey of the preset shown
+local function isKeyOfButtonOrHotkey(keyCombo)
+    for _, hotkey in ipairs(Keybind.hotkeys[getChatMode()][Keybind.currentPreset] or {}) do
+        if hotkey.primary == keyCombo or hotkey.secondary == keyCombo then
+            return true
+        end
+    end
+    local actionBar = modules.game_actionbar
+    return actionBar and actionBar.getActionBarHotkeys and
+        table.find(actionBar.getActionBarHotkeys(Keybind.currentPreset, getChatModeName()), keyCombo) ~= nil or false
+end
+
+-- the action or the hotkey that gets a key takes it from the ones that had it
+local function takeKey(keyCombo, exceptIndex, exceptHotkeyId)
+    if not keyCombo or keyCombo == '' then
+        return
+    end
+    Keybind.releaseKeyCombo(keyCombo, getChatMode(), exceptIndex, exceptHotkeyId)
+    if modules.game_actionbar and modules.game_actionbar.releaseActionBarHotkey then
+        modules.game_actionbar.releaseActionBarHotkey(Keybind.currentPreset, getChatModeName(), keyCombo)
+    end
 end
 
 function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
@@ -192,7 +217,7 @@ function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
     end
 
     local keyCombo = keyEditWindow.keyCombo:getText()
-    local keyUsed = Keybind.isKeyComboUsed(keyCombo, category, action, getChatMode())
+    local keyUsed = Keybind.isKeyComboUsed(keyCombo, category, action, getChatMode()) or isKeyOfButtonOrHotkey(keyCombo)
     if not keyUsed then
         for _, change in ipairs(changedHotkeys) do
             if change.primary == keyCombo or change.secondary == keyCombo then
@@ -202,7 +227,7 @@ function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
         end
     end
 
-    setKeyEditUsed(keyUsed)
+    setKeyEditUsed(keyUsed, Keybind.reservedKeys[keyCombo])
 end
 
 function editKeybind(keybind)
@@ -366,59 +391,32 @@ function editKeybindSecondary(button)
     end
 end
 
--- the hotkey lists say which preset and chat mode are lost
-local function confirmReset(message, action)
-    requestReset(function()
-        action()
-        updateKeybinds()
-    end, message)
-end
-
--- both resets only touch the preset and chat mode shown
-local function getResetTarget()
-    return Keybind.currentPreset, getChatMode() == CHAT_MODE.ON and tr('Chat On') or tr('Chat Off')
-end
-
--- the default of the custom hotkeys is an empty list
-local function resetCustomHotkeys()
-    local chatMode = getChatMode()
-    local list = Keybind.hotkeys[chatMode][Keybind.currentPreset]
-    if not list or #list == 0 then
-        return
-    end
-
-    confirmReset(tr('Remove all custom hotkeys of the preset "%s" (%s)?', getResetTarget()), function()
-        Keybind.removeAllHotkeys(chatMode)
-    end)
-end
-
-local function resetActionBarKeys()
+-- every page of the hotkeys resets the three lists together: the custom hotkeys are deleted, the general and the action
+-- bar ones go back to the default keys
+-- ASSUMED(15.40): "all" is the preset shown, with both chat modes; the other presets stay
+local function resetAllHotkeys()
     local preset = panels.keybindsPanel.presets.list:getCurrentOption()
-    if not preset or not (modules.game_actionbar and modules.game_actionbar.resetActionBarHotkeys) then
+    if not preset then
         return
     end
-
-    local chatMode = getChatModeName()
-    confirmReset(tr('Restore F1 to F12 on the action bar of the preset "%s" (%s)?\nOther action bar hotkeys are removed.',
-        getResetTarget()), function()
-        modules.game_actionbar.resetActionBarHotkeys(preset.text, chatMode)
-    end)
+    for _, chatMode in ipairs({ CHAT_MODE.ON, CHAT_MODE.OFF }) do
+        Keybind.removeAllHotkeys(chatMode)
+    end
+    if modules.game_actionbar and modules.game_actionbar.resetActionBarHotkeys then
+        for _, chatMode in ipairs({ 'chatOn', 'chatOff' }) do
+            modules.game_actionbar.resetActionBarHotkeys(preset.text, chatMode)
+        end
+    end
+    changedOptions['resetKeybinds'] = { value = preset.text }
+    updateKeybinds()
+    applyChangedOptions()
+    updateKeybinds()
 end
 
 function resetActions()
-    if hotkeyPage == 'custom' then
-        return resetCustomHotkeys()
-    elseif hotkeyPage == 'actionbar' then
-        return resetActionBarKeys()
-    end
-
-    requestReset(function()
-        changedOptions['resetKeybinds'] = {
-            value = panels.keybindsPanel.presets.list:getCurrentOption().text
-        }
-        updateKeybinds()
-        applyChangedOptions()
-    end)
+    requestReset(resetAllHotkeys,
+        tr('You are about to delete all your "%s" and reset all key bindings of "%s" and "%s" to their default values.',
+            tr('Custom Hotkeys'), tr('General Hotkeys'), tr('Action Bar Hotkeys')))
 end
 
 local function editActionBarKey(button)
@@ -444,6 +442,7 @@ local function editActionBarKey(button)
     end
 
     keyEditWindow.buttons.ok.onClick = function()
+        Keybind.releaseKeyCombo(keyEditWindow.keyCombo:getText(), getChatMode())
         finish(keyEditWindow.keyCombo:getText())
     end
     keyEditWindow.buttons.clear.onClick = function()
@@ -495,6 +494,7 @@ local objectActionNames = {
     [HOTKEY_ACTION.USE_YOURSELF] = '(use object on yourself)',
     [HOTKEY_ACTION.USE_CROSSHAIR] = '(use object with crosshair)',
     [HOTKEY_ACTION.USE_TARGET] = '(use object on target)',
+    [HOTKEY_ACTION.USE_CURSOR] = '(use object at mouse cursor)',
     [HOTKEY_ACTION.EQUIP] = '(equip/unequip object)',
     [HOTKEY_ACTION.USE] = '(use object)'
 }
@@ -502,6 +502,7 @@ local objectUseTypes = {
     UseOnYourself = HOTKEY_ACTION.USE_YOURSELF,
     SelectUseTarget = HOTKEY_ACTION.USE_CROSSHAIR,
     UseOnTarget = HOTKEY_ACTION.USE_TARGET,
+    UseAtCursorPosition = HOTKEY_ACTION.USE_CURSOR,
     Equip = HOTKEY_ACTION.EQUIP,
     Use = HOTKEY_ACTION.USE
 }
@@ -521,6 +522,8 @@ local function getCustomText(hotkey)
         return text
     elseif hotkey.action == HOTKEY_ACTION.TEXT or hotkey.action == HOTKEY_ACTION.TEXT_AUTO then
         return tostring(data.text or '')
+    elseif hotkey.action == HOTKEY_ACTION.EMPTY then
+        return tr('>> Click to customise')
     end
     return tr(objectActionNames[hotkey.action] or 'Object')
 end
@@ -591,13 +594,34 @@ local function assignCustomObject(hotkeyId)
     end)
 end
 
+-- "New Action" adds a row still without an action, chosen by its edit button; one that is already waiting is used again
 function newHotkeyAction()
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(false)
-    menu:addOption(tr('Assign Spell'), function() assignCustomSpell() end)
-    menu:addOption(tr('Assign Object'), function() assignCustomObject() end)
-    menu:addOption(tr('Assign Text'), function() assignCustomText() end)
-    menu:display(g_window.getMousePosition())
+    local emptyId
+    for hotkeyId, hotkey in ipairs(getCustomHotkeys()) do
+        if hotkey.action == HOTKEY_ACTION.EMPTY then
+            emptyId = hotkeyId
+        end
+    end
+    if not emptyId then
+        Keybind.newHotkey(HOTKEY_ACTION.EMPTY, nil, '', '', getChatMode())
+        emptyId = #getCustomHotkeys()
+    end
+    -- a search would hide the new row
+    panels.keybindsPanel.search.field:setText('')
+    updateKeybinds()
+
+    local keybinds = panels.keybindsPanel.tablePanel.keybinds
+    for _, row in ipairs(keybinds.dataSpace:getChildren()) do
+        if row.hotkeyId == emptyId then
+            keybinds:selectRow(row)
+            -- the rows get their place in the next event
+            addEvent(function()
+                if not row:isDestroyed() then
+                    keybinds.dataSpace:ensureChildVisible(row)
+                end
+            end)
+        end
+    end
 end
 
 local function showCustomActionMenu(button)
@@ -613,7 +637,8 @@ local function showCustomActionMenu(button)
     local menu = g_ui.createWidget('PopupMenu')
     menu:setGameMenu(false)
     menu:addOption(tr(isSpell and 'Edit Spell' or 'Assign Spell'), function() assignCustomSpell(hotkeyId) end)
-    menu:addOption(tr(not isSpell and not isText and 'Edit Object' or 'Assign Object'),
+    local isObject = hotkey.data and hotkey.data.itemId
+    menu:addOption(tr(isObject and 'Edit Object' or 'Assign Object'),
         function() assignCustomObject(hotkeyId) end)
     menu:addOption(tr(isText and 'Edit Text' or 'Assign Text'), function() assignCustomText(hotkeyId) end)
     menu:addSeparator()
@@ -660,6 +685,7 @@ local function editCustomKey(button, which)
     end
 
     keyEditWindow.buttons.ok.onClick = function()
+        takeKey(keyEditWindow.keyCombo:getText(), nil, hotkeyId)
         finish(keyEditWindow.keyCombo:getText())
     end
     keyEditWindow.buttons.clear.onClick = function()
@@ -1048,6 +1074,11 @@ function applyChangedOptions()
 
     for preset, keybinds in pairs(changedKeybinds) do
         for index, keybind in pairs(keybinds) do
+            local keyCombo = (keybind.primary or keybind.secondary or {}).keyCombo
+            if preset == Keybind.currentPreset and keyCombo and keyCombo ~= '' then
+                takeKey(keyCombo, index)
+                needKeybindsUpdate = true
+            end
             if keybind.primary then
                 if Keybind.setPrimaryActionKey(keybind.primary.category, keybind.primary.action, preset,
                         keybind.primary.keyCombo, getChatMode()) then
@@ -1065,8 +1096,16 @@ function applyChangedOptions()
 
     if needKeybindsUpdate then
         updateKeybinds()
+        refreshMovingKeys()
     end
     g_settings.save()
+end
+
+-- Ctrl and the keys of the directions turn the character
+function refreshMovingKeys()
+    if modules.game_console and modules.game_console.resumeMovingKeys then
+        modules.game_console.resumeMovingKeys()
+    end
 end
 
 function presetOption(widget, key, value, force)

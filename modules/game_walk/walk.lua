@@ -137,14 +137,14 @@ local function walk(dir)
 end
 
 --- Adds a walk event with an optional delay.
-local function addWalkEvent(dir, delay)
+local function addWalkEvent(dir, delay, modifiers)
     if g_clock.millis() - lastCancelWalkTime > 20 then
         cancelWalkEvent()
         lastCancelWalkTime = g_clock.millis()
     end
 
     local action = function()
-        if g_keyboard.getModifiers() == KeyboardNoModifier then
+        if g_keyboard.getModifiers() == (modifiers or KeyboardNoModifier) then
             walk(smartWalkDir or dir)
         end
     end
@@ -249,6 +249,50 @@ local function unbindKeys()
     unbindTurnKeys()
 end
 
+-- "Movement: Go ...", with the keys of the official client: only with the chat off
+local WALK_ACTIONS = {
+    { "Go North",      "W", North },
+    { "Go East",       "D", East },
+    { "Go South",      "S", South },
+    { "Go West",       "A", West },
+    { "Go North-East", "E", NorthEast },
+    { "Go North-West", "Q", NorthWest },
+    { "Go South-East", "C", SouthEast },
+    { "Go South-West", "Z", SouthWest },
+}
+
+local function registerWalkActions()
+    local gameRootPanel = modules.game_interface.getRootPanel()
+    for _, entry in ipairs(WALK_ACTIONS) do
+        local action, dir = entry[1], entry[3]
+        Keybind.new("Movement", action, { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = entry[2] }, "", true)
+        Keybind.bind("Movement", action, {
+            { type = KEY_DOWN, alone = true, callback = function(_, keyCode)
+                if modules.game_interface.isTypingKey(keyCode) then return end
+                g_window.setKeyDelay(keyCode, 1)
+                changeWalkDir(dir)
+            end },
+            { type = KEY_UP, alone = true, callback = function(_, keyCode)
+                g_window.setKeyDelay(keyCode, 30)
+                changeWalkDir(dir, true)
+            end },
+            { type = KEY_PRESS, callback = function(_, keyCode)
+                if modules.game_interface.isTypingKey(keyCode) then return end
+                smartWalk(dir)
+            end }
+        }, gameRootPanel)
+    end
+end
+
+local function unregisterWalkActions()
+    for _, entry in ipairs(WALK_ACTIONS) do Keybind.delete("Movement", entry[1]) end
+end
+
+-- the chat was turned on or off: the release of a key held now is not seen anymore
+function resetWalkKeys()
+    stopSmartWalk()
+end
+
 --- Handles player teleportation events.
 local function onTeleport(player, newPos, oldPos)
     if not newPos or not oldPos then
@@ -287,9 +331,11 @@ end
 --- Initializes the WalkController.
 function WalkController:onInit()
     bindKeys()
+    registerWalkActions()
 end
 
 function WalkController:onTerminate()
+    unregisterWalkActions()
     unbindKeys()
 end
 

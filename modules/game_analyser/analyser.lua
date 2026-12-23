@@ -1,8 +1,7 @@
 analyserMiniWindow = nil
 analyserButton = nil
-if not configPopupWindow then
-  configPopupWindow = {}
-end
+-- window that asks for a target or for the value of the Drop Tracker (openAnalyserValueWindow)
+valueWindow = nil
 
 openedWindows = {}
 cancelNextRelease = nil
@@ -49,6 +48,34 @@ function getCombatName(effectId)
   }
   
   return combatNames[effectId] or "Unknown"
+end
+
+-- customButtonContainerData of the analysers: the button that opens the menu, with its tooltip
+function setupAnalyserHeader(window, tooltip, onMenu)
+  window:setHeaderButtons({ 'lockButton', 'contextMenuButton' })
+  local button = window:getChildById('contextMenuButton')
+  button:setTooltip(tooltip)
+  button.onClick = function(widget, mousePos)
+    return onMenu(mousePos or g_window.getMousePosition())
+  end
+end
+
+function closeAnalyserValueWindow()
+  if valueWindow and not valueWindow:isDestroyed() then
+    valueWindow:destroy()
+  end
+  valueWindow = nil
+end
+
+-- GenericEnterTextDialog.qml with intOnly: up to 9 digits; an empty field counts as 0
+function openAnalyserValueWindow(title, description, value, onAccept)
+  closeAnalyserValueWindow()
+  valueWindow = displayInputBox(title, description, function(text)
+    valueWindow = nil
+    onAccept(tonumber(text) or 0)
+  end, function() valueWindow = nil end, string.format('%d', tonumber(value) or 0), 9)
+  valueWindow.lineEdit:setValidCharacters('0123456789')
+  return valueWindow
 end
 
 -- objects
@@ -101,18 +128,6 @@ function init()
     lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
     lockButton:setMarginTop(0)
   end
-
-  configPopupWindow["lootButton"] = g_ui.displayUI('styles/lootTarget')
-  configPopupWindow["lootButton"]:hide()
-
-  configPopupWindow["impactButton"] = g_ui.displayUI('styles/dpshpsTarget')
-  configPopupWindow["impactButton"]:hide()
-
-  configPopupWindow["xpButton"] = g_ui.displayUI('styles/xpTarget')
-  configPopupWindow["xpButton"]:hide()
-
-  configPopupWindow["dropButton"] = g_ui.displayUI('styles/dropTarget')
-  configPopupWindow["dropButton"]:hide()
 
   huntingButton = analyserMiniWindow:recursiveGetChildById("huntingButton")
   lootButton = analyserMiniWindow:recursiveGetChildById("lootButton")
@@ -198,12 +213,17 @@ function init()
   end
 end
 
-function togglePartyHuntAnalyser()
-  if not g_game.isOnline() or not openedWindows['partyButton'] then
+-- buttonId: the button of the widget in the Analytics Selector
+function toggleAnalyserWidget(buttonId)
+  if not g_game.isOnline() or not openedWindows[buttonId] then
     return false
   end
-  toggleAnalysers('partyButton')
+  toggleAnalysers(buttonId)
   return true
+end
+
+function togglePartyHuntAnalyser()
+  return toggleAnalyserWidget('partyButton')
 end
 
 function terminate()
@@ -226,10 +246,7 @@ function terminate()
   end
   openedWindows = {}
 
-  for _, w in pairs(configPopupWindow) do
-    w:destroy()
-  end
-  configPopupWindow = {}
+  closeAnalyserValueWindow()
 
   disconnect(g_game, {
     onGameStart = onlineAnalyser,
@@ -323,6 +340,36 @@ function hasHuntingAnalyserAccess()
   return player:isPremium()
 end
 
+-- the gauges and the graphs per hour (and DPS/HPS) are Premium features: without it the entry says so, stays unmarked
+-- and opens the Store
+function addPremiumCheckBox(menu, text, checked, callback)
+  if hasHuntingAnalyserAccess() then
+    return menu:addCheckBox(text, checked, callback)
+  end
+  return menu:addCheckBox(text, false, function()
+    if modules.game_store then
+      modules.game_store.openCategoryLink(StoreCategoryLink.PremiumTime)
+    end
+  end, tr('(Premium feature)'), 'TibiaContextMenuPremium')
+end
+
+-- what the player chose stays saved; it is only shown with Premium
+local function refreshPremiumWidgets()
+  if not (ImpactAnalyser and ImpactAnalyser.window and LootAnalyser.window and SupplyAnalyser.window and XPAnalyser.window) then
+    return
+  end
+  ImpactAnalyser:setDPSGauge(ImpactAnalyser.gaugeDPSVisible)
+  ImpactAnalyser:setDPSGraph(ImpactAnalyser.graphDPSVisible)
+  ImpactAnalyser:setHPSGauge(ImpactAnalyser.gaugeHPSVisible)
+  ImpactAnalyser:setHPSGraph(ImpactAnalyser.graphHPSVisible, true)
+  LootAnalyser:setLootPerHourGauge(LootAnalyser.gaugeVisible)
+  LootAnalyser:setLootPerHourGraph(LootAnalyser.graphVisible)
+  SupplyAnalyser:setSupplyPerHourGauge(SupplyAnalyser.gaugeVisible)
+  SupplyAnalyser:setSupplyPerHourGraph(SupplyAnalyser.graphVisible)
+  XPAnalyser:setGaugeVisible(XPAnalyser.gaugeVisible)
+  XPAnalyser:setGraphVisible(XPAnalyser.graphVisible)
+end
+
 -- premium: optional, for the offline tests; nil reads the local player
 function updatePremiumState(premium)
   if not analyserMiniWindow then
@@ -330,6 +377,7 @@ function updatePremiumState(premium)
   end
   if premium == nil then
     premium = hasHuntingAnalyserAccess()
+    refreshPremiumWidgets()
   end
   local premiumButton = analyserMiniWindow:recursiveGetChildById('huntingPremiumButton')
   local button = analyserMiniWindow:recursiveGetChildById('huntingButton')
@@ -645,13 +693,6 @@ function saveGainAndWastConfigJson()
   if not writeStatus then
     -- Log the error but don't spam the console during normal logout
     g_logger.debug("Could not save GainAndWaste config during logout: " .. tostring(writeError))
-  end
-end
-
-function checkNumber(self, text)
-  local number = tonumber(text)
-  if (not number or number < 0) and #text > 1 then
-    self:setText('0', false)
   end
 end
 

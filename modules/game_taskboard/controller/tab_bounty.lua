@@ -8,6 +8,10 @@ local IMAGES = '/game_taskboard/assets/images/'
 -- The bitmap fonts are Latin-1/cp1252: byte 149 is the bullet
 local BULLET = string.char(149)
 
+-- mode of the daily token in the bounty packet (0 = there is one to claim)
+local REROLL_ALREADY_CLAIMED = 1
+local REROLL_LIMIT_REACHED = 2
+
 local HELP_SETUP = 'Select one of three Bounty tasks to complete and earn a reward.\n\nTasks are grouped by difficulty:\n\n   Beginner tasks include easy creatures.\n   Adept tasks include easy and medium creatures.\n   Expert tasks include medium and hard creatures.\n   Master tasks include hard and challenging creatures.\n\nWhen Elite is enabled, all new tasks roll as Elite tasks, where\nmonsters deal 75%% more damage and take 25%% less. In return,\nrewards include 100%% more XP and additional dust based on\ndifficulty. Dust is only awarded to Premium accounts.\n\nYou can change the difficulty and Elite setting at any time, but\nchanges only apply to your next task.\n\nUse the Preferred List to customise which tasks can appear when\nyou roll.\n\nTasks can be re-rolled using Reroll Tokens. One token can be\nclaimed for free each day. You can\nstore up to 10 Reroll Tokens at a time. After purchasing the limit\nincrease in the Hunting Task Shop, you can store up to 20 Reroll\nTokens.\n\nThere is a chance for Silver and Gold tasks to appear, which grant\ngreater rewards. Whenever you don\'t choose a monster, its chance\nfor these improved tasks increases and even a chance for Platinum\ntasks is added.'
 
 local HELP_TALISMAN = 'Upgrades to your Bounty Talisman are permanent and bound to\nyour character.\n\nEquip your Bounty Talisman to activate its effects, but they only\napply when battling creatures from your active Bounty Task.\n\nYou can buy a Bounty Talisman from any Jeweller for 5,000 gold.'
@@ -113,8 +117,9 @@ local function drawTaskCard(self, card, task)
             self:claimReward()
         end
     elseif task.isActive then
-        button:setText(tr('In Progress'))
+        button:setText(tr('Claim Reward'))
         button:setEnabled(false)
+        button:setTooltip(tr('Finish the task to claim the reward.'))
     else
         button:setText(tr('Select Task'))
         button:setEnabled(task.raceId ~= 0)
@@ -180,8 +185,14 @@ function TaskBoardController:renderTalismans()
             entry.current:setText(data.current)
             entry.upgrade:setText(data.buttonText)
             entry.upgrade:setEnabled(not data.isMaxed and balance >= data.cost)
-            entry.upgrade:setTooltip(not data.isMaxed and balance < data.cost and
-                tr('You do not have enough Bounty Points.') or '')
+            local reason = ''
+            if data.isMaxed then
+                reason = tr('This bonus from your talisman cannot be upgraded any further, as the maximum level has ' ..
+                    'already been reached.')
+            elseif balance < data.cost then
+                reason = tr('You do not have enough Bounty Points.')
+            end
+            entry.upgrade:setTooltip(reason)
             entry.upgrade.onClick = function()
                 self:upgradeTalisman(data.statType)
             end
@@ -213,10 +224,12 @@ function TaskBoardController:renderRerollControls()
     setup.rerollCount.value:setText(self.rerollPoints)
     -- A reroll abandons the active task, but a finished one must be claimed first
     setup.reroll:setEnabled(self.rerollPoints > 0 and not hasFinishedTask)
+    setup.reroll:setTooltip(self.rerollPoints <= 0 and tr('You have no rerolls left.') or '')
     setup.claim:setEnabled(self.claimDailyAvailable)
     setup.claimIcon:setOpacity(self.claimDailyAvailable and 1 or 0.4)
     local limit = self.eliteData and self.eliteData.rerollLimit or REROLL_TOKEN_CAP
     local full = self.rerollPoints >= limit
+    setup.claim:setTooltip(self.claimDailyAvailable and '' or self:getClaimRefusal(full))
     local warning = full and tr('You have reached the maximum of %d Reroll Tokens.\nComplete tasks or reroll to make room for more.\nDo not worry, unclaimed daily tokens are never lost!', limit) or ''
     setup.rerollCount:setTooltip(warning)
     setup.rerollWarning:setVisible(full)
@@ -224,6 +237,18 @@ function TaskBoardController:renderRerollControls()
     setup.claim:setMarginLeft(full and 826 or 811)
     setup.rerollWarning:setTooltip(warning)
     setup.difficulty:setCurrentOptionByData(self.bountyDifficulty, true)
+end
+
+-- why the daily token cannot be claimed (BountyTaskSetupPanel of the official 15.40). An executable that does not
+-- hand over the mode of the server leaves the count of tokens to tell
+function TaskBoardController:getClaimRefusal(full)
+    local mode = self.rerollMode or (full and REROLL_LIMIT_REACHED or REROLL_ALREADY_CLAIMED)
+    if mode == REROLL_ALREADY_CLAIMED then
+        return tr('Already claimed today.')
+    elseif mode == REROLL_LIMIT_REACHED then
+        return tr('Limit reached.')
+    end
+    return tr('No reroll tokens.')
 end
 
 function TaskBoardController:renderBounty()
@@ -266,6 +291,7 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
     self.rerollPoints = rerollPoints
     -- the engine already translates the server state: 1 only when there is a token to claim
     self.claimDailyAvailable = tonumber(header.claimDaily) == 1
+    self.rerollMode = tonumber(header.rerollMode)
     self.bountyDifficulty = tonumber(header.difficulty) or 1
 
     local tasks = {}
@@ -310,7 +336,7 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
             local isMaxed = nextValue == 0
             table.insert(talismans, {
                 current = tr('Current: %s %%', string.format('%g', currentValue)),
-                buttonText = isMaxed and tr('Maxed') or tr('Upgrade to %s %%', string.format('%g', nextValue)),
+                buttonText = isMaxed and tr('Max') or tr('Upgrade to %s %%', string.format('%g', nextValue)),
                 cost = upgradeCost,
                 statType = index - 1,
                 isMaxed = isMaxed

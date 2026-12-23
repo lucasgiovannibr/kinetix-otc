@@ -8,6 +8,10 @@ AnniversaryTimer < DarkField
     // measured on the official 15.40 prints; no TibiaStyle colour has this value
     color: #4cd44c
 
+  // a day before today that can still be claimed (TibiaStyle.red2)
+  $checked:
+    color: $color-red2
+
 AnniversaryOutline < UIWidget
   border-width: 0
   phantom: true
@@ -20,6 +24,15 @@ AnniversaryOutline < UIWidget
   $checked:
     border-width: 1
     border-color: #008000
+
+// lines after the first one, on a day with several rewards
+AnniversaryRowAmount < TibiaText
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+AnniversaryRowText < AnniversaryRowAmount
+  text-wrap: true
+  text-auto-resize: true
 
 // mark of every 5 claims on the progress bar: a dark column and a light one beside it (measured on the 15.40 prints)
 AnniversaryTickDark < UIWidget
@@ -71,6 +84,22 @@ AnniversaryCard < TitledBox
     text-wrap: true
     text-auto-resize: true
 
+  // the reward of a missed day
+  TibiaDisabledOverlay
+    id: cover
+    anchors.fill: inner
+    margin: 1
+    visible: false
+
+  // all the rewards of a day that has more than the card shows
+  TibiaGuiHelp
+    id: help
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 3
+    margin-right: 5
+    visible: false
+
   TibiaText
     id: stateText
     anchors.bottom: parent.bottom
@@ -94,14 +123,22 @@ AnniversaryCard < TitledBox
     margin-right: 8
     size: 73 18
     icon-align: left
-    icon-offset: 10 4
-    icon-size: 14 8
+    icon-offset: 4 4
+    icon-size: 12 9
     !text: tr('Claim')
 
   // border of the card: on = can be claimed, checked = claimed (anniversary.lua sets the state, never the colour)
   AnniversaryOutline
     id: outline
     anchors.fill: parent
+
+  // missed: "red" of the official client
+  AnniversaryOutline
+    id: missedOutline
+    anchors.fill: parent
+    border-width: 1
+    border-color: #ff0000
+    visible: false
 
   // white border while the mouse is over the card
   AnniversaryOutline
@@ -127,9 +164,15 @@ NewMainWindow
       anchors.left: parent.left
       margin-top: 11
       margin-left: 11
-      width: 900
-      text-wrap: true
       text-auto-resize: true
+
+    TibiaGuiHelp
+      id: hint
+      anchors.top: intro.top
+      anchors.left: intro.right
+      margin-left: 5
+      !tooltip: tr('Claim your reward before server save on January 15. Afterwards, Desmond Cheers will leave Thais and take his rewards with him.')
+      visible: false
 
     TibiaText
       id: progressLabel

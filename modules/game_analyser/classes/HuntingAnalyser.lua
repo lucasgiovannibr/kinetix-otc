@@ -129,47 +129,7 @@ function HuntingAnalyser:create()
 		return
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = HuntingAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = HuntingAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = HuntingAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = HuntingAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onHuntingExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = HuntingAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(HuntingAnalyser.window, tr('Click here to configure the Hunting Session Analyser.'), onHuntingExtra)
 end
 
 function onHuntingExtra(mousePosition)
@@ -765,158 +725,95 @@ function HuntingAnalyser:addMonsterKilled(monsterName)
 end
 
 ----------------- others functions
+local function sessionLength()
+	local duration = math.max(1, os.time() - HuntingAnalyser.session)
+	return string.format("%02d:%02dh", math.floor(duration / 3600), math.floor((duration % 3600) / 60))
+end
+
+local function sortedCounts(counts)
+	local list = {}
+	for name, count in pairs(counts) do
+		list[#list + 1] = { Name = name, Count = count }
+	end
+	table.sort(list, function(a, b)
+		if a.Count ~= b.Count then
+			return a.Count > b.Count
+		end
+		return a.Name < b.Name
+	end)
+	return list
+end
+
+-- text of "Copy to Clipboard" and "Save to File" (client.exe 15.40). Always in English, like the numbers with a comma:
+-- the tools that read this text (loot splitters) look for these names
+function HuntingAnalyser:getSessionText()
+	local lines = {
+		string.format("Session data: From %s to %s", os.date('%Y-%m-%d, %H:%M:%S', HuntingAnalyser.session), os.date('%Y-%m-%d, %H:%M:%S')),
+		"Session: " .. sessionLength(),
+		"Raw XP Gain: " .. formatMoney(HuntingAnalyser.rawXPGain, ","),
+		"XP Gain: " .. formatMoney(HuntingAnalyser.xpGain, ","),
+		"Raw XP/h: " .. formatMoney(HuntingAnalyser.rawXpHour, ","),
+		"XP/h: " .. formatMoney(HuntingAnalyser.xpHour, ","),
+		"Loot: " .. formatMoney(HuntingAnalyser.loot, ","),
+		"Supplies: " .. formatMoney(HuntingAnalyser.supplies, ","),
+		"Balance: " .. formatMoney(HuntingAnalyser.balance, ","),
+		"Damage: " .. formatMoney(HuntingAnalyser.damage, ","),
+		"Damage/h: " .. formatMoney(HuntingAnalyser.damageHour, ","),
+		"Healing: " .. formatMoney(HuntingAnalyser.healing, ","),
+		"Healing/h: " .. formatMoney(HuntingAnalyser.healingHour, ","),
+	}
+	for _, list in ipairs({ { "Killed Monsters:", HuntingAnalyser.killedMonsters }, { "Looted Items:", HuntingAnalyser.lootedItemsName } }) do
+		lines[#lines + 1] = list[1]
+		local entries = sortedCounts(list[2])
+		if #entries == 0 then
+			lines[#lines + 1] = "  None"
+		end
+		for _, entry in ipairs(entries) do
+			lines[#lines + 1] = string.format("  %dx %s", entry.Count, entry.Name)
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
+-- "Export to Json": the names of the fields are the ones of client.exe 15.40
+function HuntingAnalyser:getSessionTable()
+	return {
+		["Session start"] = os.date('%Y-%m-%d, %H:%M:%S', HuntingAnalyser.session),
+		["Session end"] = os.date('%Y-%m-%d, %H:%M:%S'),
+		["Session length"] = sessionLength(),
+		["XP Gain"] = formatMoney(HuntingAnalyser.xpGain, ","),
+		["XP/h"] = formatMoney(HuntingAnalyser.xpHour, ","),
+		["Raw XP Gain"] = formatMoney(HuntingAnalyser.rawXPGain, ","),
+		["Raw XP/h"] = formatMoney(HuntingAnalyser.rawXpHour, ","),
+		["Loot"] = formatMoney(HuntingAnalyser.loot, ","),
+		["Supplies"] = formatMoney(HuntingAnalyser.supplies, ","),
+		["Balance"] = formatMoney(HuntingAnalyser.balance, ","),
+		["Damage"] = formatMoney(HuntingAnalyser.damage, ","),
+		["Damage/h"] = formatMoney(HuntingAnalyser.damageHour, ","),
+		["Healing"] = formatMoney(HuntingAnalyser.healing, ","),
+		["Healing/h"] = formatMoney(HuntingAnalyser.healingHour, ","),
+		["Killed Monsters"] = sortedCounts(HuntingAnalyser.killedMonsters),
+		["Looted Items"] = sortedCounts(HuntingAnalyser.lootedItemsName),
+	}
+end
+
 function HuntingAnalyser:clipboardData()
+	g_window.setClipboardText(HuntingAnalyser:getSessionText())
+end
 
-	local duration = math.max(1, os.time() - HuntingAnalyser.session )
-	local hours = math.floor(duration / 3600)
-	local minutes = math.floor((duration % 3600) / 60)
-
-	local text = "Session data: From " .. os.date('%Y-%m-%d, %H:%M:%S', HuntingAnalyser.session) .." to ".. os.date('%Y-%m-%d, %H:%M:%S')
-	text = text .. "\nSession: " .. string.format("%02d:%02dh", hours, minutes)
-	text = text .. "\nRaw XP Gain: " .. formatMoney(HuntingAnalyser.rawXPGain, ",")
-	text = text .. "\nXP Gain: " .. formatMoney(HuntingAnalyser.xpGain, ",")
-	text = text .. "\nXP/h: " .. formatMoney(HuntingAnalyser.xpHour, ",")
-	text = text .. "\nRaw XP/h: " .. formatMoney(HuntingAnalyser.rawXpHour, ",")
-	text = text .. "\nLoot: " .. formatMoney(HuntingAnalyser.loot, ",")
-	text = text .. "\nSupplies: " .. formatMoney(HuntingAnalyser.supplies, ",")
-	text = text .. "\nBalance: " .. formatMoney(HuntingAnalyser.balance, ",")
-	text = text .. "\nDamage: " .. formatMoney(HuntingAnalyser.damage, ",")
-	text = text .. "\nDamage/h: " .. formatMoney(HuntingAnalyser.damageHour, ",")
-	text = text .. "\nHealing: " .. formatMoney(HuntingAnalyser.healing, ",")
-	text = text .. "\nHealing/h: " .. formatMoney(HuntingAnalyser.healingHour, ",")
-	text = text .. "\nKilled Monsters: "
-	if table.empty(HuntingAnalyser.killedMonsters) then
-		text = text .. "\n\tNone"
-	else
-		local _text = '';
-		for monster, count in pairs(HuntingAnalyser.killedMonsters) do
-			if _text == '' then
-				_text = string.format("\t%dx %s", count, monster)
-			else
-				_text = string.format("%s\n\t%dx %s", _text, count, monster)
-			end
-		end
-		text = text .. "\n" .. _text
-	end
-	text = text .. "\nLooted Items: "
-	if table.empty(HuntingAnalyser.lootedItemsName) then
-		text = text .. "\n\tNone"
-	else
-		local _text = '';
-		for name, count in pairs(HuntingAnalyser.lootedItemsName) do
-			if _text == '' then
-				_text = string.format("\t%dx %s", count, name)
-			else
-				_text = string.format("%s\n\t%dx %s", _text, count, name)
-			end
-		end
-		text = text .. "\n" .. _text
-	end
-	g_window.setClipboardText(text)
+local function saveSession(extension, content)
+	local filename = string.format('Hunting_Session_%s.%s', os.date('%Y-%m-%d_%H%M%S'), extension)
+	g_resources.writeFileContents(filename, content)
+	modules.game_textmessage.displayLocalMessage(tr('Hunting Session data has been saved to location \'%s\'.', filename))
+	return filename
 end
 
 function HuntingAnalyser:saveToFile()
-
-	local duration = math.max(1, os.time() - HuntingAnalyser.session )
-	local hours = math.floor(duration / 3600)
-	local minutes = math.floor((duration % 3600) / 60)
-
-	local text = "Session data: From " .. os.date('%Y-%m-%d, %H:%M:%S', HuntingAnalyser.session) .." to ".. os.date('%Y-%m-%d, %H:%M:%S')
-	text = text .. "\nSession: " .. string.format("%02d:%02dh", hours, minutes)
-	text = text .. "\nRaw XP Gain: " .. formatMoney(HuntingAnalyser.rawXPGain, ",")
-	text = text .. "\nXP Gain: " .. formatMoney(HuntingAnalyser.xpGain, ",")
-	text = text .. "\nXP/h: " .. formatMoney(HuntingAnalyser.xpHour, ",")
-	text = text .. "\nRaw XP/h: " .. formatMoney(HuntingAnalyser.rawXpHour, ",")
-	text = text .. "\nLoot: " .. formatMoney(HuntingAnalyser.loot, ",")
-	text = text .. "\nSupplies: " .. formatMoney(HuntingAnalyser.supplies, ",")
-	text = text .. "\nBalance: " .. formatMoney(HuntingAnalyser.balance, ",")
-	text = text .. "\nDamage: " .. formatMoney(HuntingAnalyser.damage, ",")
-	text = text .. "\nDamage/h: " .. formatMoney(HuntingAnalyser.damageHour, ",")
-	text = text .. "\nHealing: " .. formatMoney(HuntingAnalyser.healing, ",")
-	text = text .. "\nHealing/h: " .. formatMoney(HuntingAnalyser.healingHour, ",")
-	text = text .. "\nKilled Monsters: "
-	if table.empty(HuntingAnalyser.killedMonsters) then
-		text = text .. "\n\tNone"
-	else
-		local _text = '';
-		for monster, count in pairs(HuntingAnalyser.killedMonsters) do
-			if _text == '' then
-				_text = string.format("\t%dx %s", count, monster)
-			else
-				_text = string.format("%s\n\t%dx %s", _text, count, monster)
-			end
-		end
-		text = text .. "\n" .. _text
-	end
-	text = text .. "\nLooted Items: "
-	if table.empty(HuntingAnalyser.lootedItemsName) then
-		text = text .. "\n\tNone"
-	else
-		local _text = '';
-		for name, count in pairs(HuntingAnalyser.lootedItemsName) do
-			if _text == '' then
-				_text = string.format("\t%dx %s", count, name)
-			else
-				_text = string.format("%s\n\t%dx %s", _text, count, name)
-			end
-		end
-		text = text .. "\n" .. _text
-	end
-
-	local filename = 'Hunting_Session_' .. os.date('%Y-%m-%d', HuntingAnalyser.session) .. '_' .. HuntingAnalyser.session/1000 .. '.txt'
-	local filepath = filename
-
-	g_resources.writeFileContents(filepath, text)
-	modules.game_textmessage.displayLocalMessage(tr('Hunting Session data has been saved to location \'%s\'.', filename))
+	return saveSession('txt', HuntingAnalyser:getSessionText())
 end
 
 function HuntingAnalyser:saveToJson()
-	local huntingData = {}
-
-	huntingData.Balance = formatMoney(HuntingAnalyser.balance, ",")
-	huntingData.Damage = formatMoney(HuntingAnalyser.damage, ",")
-	huntingData.DamageHour = formatMoney(HuntingAnalyser.damageHour, ",")
-	huntingData.Healing = formatMoney(HuntingAnalyser.healing, ",")
-	huntingData.HealingHour = formatMoney(HuntingAnalyser.healingHour, ",")
-	huntingData.KilledMonsters = {}
-	if not table.empty(HuntingAnalyser.killedMonsters) then
-		for monster, count in pairs(HuntingAnalyser.killedMonsters) do
-			huntingData.KilledMonsters[#huntingData.KilledMonsters + 1] = {Count = count, Name = monster}
-		end
-	end
-	huntingData.Loot = formatMoney(HuntingAnalyser.loot, ",")
-	huntingData.LootedItems = {}
-	if not table.empty(HuntingAnalyser.lootedItemsName) then
-		for name, count in pairs(HuntingAnalyser.lootedItemsName) do
-			huntingData.LootedItems[#huntingData.LootedItems + 1] = {Count = count, Name = name}
-		end
-	end
-	huntingData.RawXPGain = formatMoney(HuntingAnalyser.rawXPGain, ",")
-	huntingData.SessionEnd = os.date('%Y-%m-%d, %H:%M:%S')
-	local duration = math.max(1, os.time() - HuntingAnalyser.session )
-	local hours = math.floor(duration / 3600)
-	local minutes = math.floor((duration % 3600) / 60)
-	huntingData.SessionLength = string.format("%02d:%02dh", hours, minutes)
-	huntingData.SessionStart = os.date('%Y-%m-%d, %H:%M:%S', HuntingAnalyser.session)
-	huntingData.Supplies = formatMoney(HuntingAnalyser.supplies, ",")
-	huntingData.XPGain = formatMoney(HuntingAnalyser.xpGain, ",")
-	huntingData.XPGainHour = formatMoney(HuntingAnalyser.xpHour, ",")
-	huntingData.RawXPGainHour = formatMoney(HuntingAnalyser.rawXpHour, ",")
-
-
-	local filename = 'Hunting_Session_' .. os.date('%Y-%m-%d', HuntingAnalyser.session) .. '_' .. HuntingAnalyser.session/1000 .. '.json'
-	local filepath = filename
-
-	local status, result = pcall(function() return json.encode(huntingData, 2) end)
-	if not status then
-		return g_logger.error("Error while saving hunting analyzer profile settings. Data won't be saved. Details: " .. result)
- 	end
-	if result:len() > 100 * 1024 * 1024 then
-		return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
-	end
-	g_resources.writeFileContents(filepath, result)
-	modules.game_textmessage.displayLocalMessage(tr('Hunting Session data has been saved to location \'%s\'.', filename))
-
+	return saveSession('json', json.encode(HuntingAnalyser:getSessionTable(), 2))
 end
 
 function HuntingAnalyser:setShowBaseXp(value)

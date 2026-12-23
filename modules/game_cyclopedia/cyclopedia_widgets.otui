@@ -376,6 +376,15 @@ BosstiaryItem < TibiaFrame2PixelUpFilledWithCaption
     !text: tr('Total Kills')
     text-auto-resize: true
 
+  TibiaCheckBox
+    id: Track
+    anchors.left: KillsLabel.right
+    anchors.verticalCenter: KillsLabel.verticalCenter
+    margin-left: 10
+    text-auto-resize: true
+    !text: tr('Track')
+    visible: false
+
   TibiaProgressBar
     id: ProgressBorder1
     anchors.left: parent.left
@@ -516,6 +525,12 @@ BestiaryItem < UIItem
     image-border: 5
     padding: 1
     anchors.fill: parent
+    phantom: true
+  // loot of an event
+  TibiaDisabledOverlay
+    id: SpecialEvent
+    anchors.fill: parent
+    visible: false
 BestiaryItemGroup < UIWidget
   height: 45
   UIWidget

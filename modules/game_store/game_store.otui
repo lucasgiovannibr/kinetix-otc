@@ -96,6 +96,14 @@ StoreProductRow < UIWidget
       align-bottom: true
       spacing: 2
 
+  UIWidget
+    id: cover
+    anchors.fill: frame
+    background-color: black
+    opacity: 0.7
+    phantom: true
+    visible: false
+
 // between the Buy buttons of coins and the ones of Cosmetic Tokens
 StoreOrSeparator < UIWidget
   height: 12

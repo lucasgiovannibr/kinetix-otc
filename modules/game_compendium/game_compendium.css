@@ -44,6 +44,8 @@
   height: 100%;
   margin-right: 0px;
   margin-bottom: 5px;
+  /* marginsToContent and topMarginToContent of the official TibiaFrame2PixelUpFilledWithCaption */
+  padding: 22px 7px 7px 7px;
   float: right;
   color: $text-dialog;
 }

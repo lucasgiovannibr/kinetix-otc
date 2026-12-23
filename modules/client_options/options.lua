@@ -436,15 +436,14 @@ end
 local MANUAL_URL = 'https://www.tibia.com/gameguides/?subtopic=manual' -- 15.40 (client.exe)
 local FAQ_URL = 'https://www.tibia.com/support/?subtopic=faq' -- 15.40 (client.exe)
 
--- The official buttons open a file dialog (zip). Here the player picks a folder and the files go to it as they are;
--- a copy also stays in backup/, in the folder of the user files, which is the only place used where the system has no
--- folder picker.
-local BACKUP_OPTIONS_DIR = '/backup/options'
-local BACKUP_MINIMAP_DIR = '/backup/minimap'
-local PENDING_IMPORT_DIR = '/backup/pending-import'
-local OPTIONS_FILES = { { '/config.otml', 'config.otml' }, { '/settings/clientoptions.json', 'clientoptions.json' } }
-local MINIMAP_FILE = { '/minimap.otmm', 'minimap.otmm' }
-local IMPORT_DONE_KEY = 'optionsImportCompleted'
+-- Export and Import (Help page): one ZIP with the files of the client under their own paths. With a file picker the
+-- player chooses the ZIP; where the system has none it stays in backup/, in the folder of the user files.
+local BACKUP_DIR = '/backup'
+local OPTIONS_BACKUP = BACKUP_DIR .. '/options.zip'
+local MINIMAP_BACKUP = BACKUP_DIR .. '/minimap.zip'
+-- what an options backup holds: the settings and the files of each character
+local OPTIONS_PATHS = { 'config.otml', 'settings/', 'controls/', 'characterdata/' }
+local MINIMAP_PATHS = { 'minimap.otmm', 'minimap/' }
 
 local infoBox = nil
 
@@ -472,17 +471,6 @@ local function systemPath(path)
         dir = dir .. '/'
     end
     return dir .. (path:gsub('^/', ''))
-end
-
-local function copyResource(from, to)
-    if not g_resources.fileExists(from) then
-        return false
-    end
-    local ok, data = pcall(g_resources.readFileContents, from)
-    if not ok or not data then
-        return false
-    end
-    return g_resources.writeFileContents(to, data) and true or false
 end
 
 function refreshHelpPage()
@@ -566,134 +554,129 @@ function showAboutDialog()
     return dialog
 end
 
--- the folder comes in UTF-8 and the texts of the client are latin1
+-- the path comes in UTF-8 and the texts of the client are latin1
 local function displayPath(path)
     return (path:gsub('([\194\195])([\128-\191])', function(lead, char)
         return lead == '\195' and string.char(char:byte() + 64) or char
     end))
 end
 
--- calls callback with the folder the player picked, or with nil where there is no picker; nothing when cancelled
-local function pickFolder(title, callback)
-    if not g_platform.openFolderDialog or not g_platform.openFolderDialog(title) then
-        if g_platform.isFolderDialogOpen and g_platform.isFolderDialogOpen() then
+-- calls callback with the ZIP the player picked, or with nil where there is no picker; nothing when cancelled
+local function pickZip(title, save, callback)
+    if not g_platform.openZipDialog(title, save, '', tr('ZIP archives (*.zip)'), tr('All files (*)')) then
+        if g_platform.isFileDialogOpen() then
             return
         end
         return callback(nil)
     end
     local function wait()
-        if g_platform.isFolderDialogOpen() then
+        if g_platform.isFileDialogOpen() then
             return controller:scheduleEvent(wait, 100)
         end
-        local folder = g_platform.getDialogFolder()
-        if folder ~= '' then
-            callback((folder:gsub('[/\\]$', '')))
+        local file = g_platform.getDialogFile()
+        if file ~= '' then
+            callback(file)
         end
     end
     wait()
 end
 
-local function exportFiles(files, dir)
-    g_resources.makeDir(dir)
-    local copied = 0
-    for _, file in ipairs(files) do
-        if copyResource(file[1], dir .. '/' .. file[2]) then
-            copied = copied + 1
+-- files of the user folder that a list of paths covers (what ends with / is a whole folder)
+local function collectFiles(paths)
+    local files = {}
+    local function add(path)
+        if g_resources.directoryExists(path) then
+            local names = g_resources.listDirectoryFiles(path)
+            table.sort(names)
+            for _, name in ipairs(names) do
+                add(path .. '/' .. name)
+            end
+        elseif g_resources.fileExists(path) and g_resources.getRealDir(path) == g_resources.getWriteDir() then
+            files[#files + 1] = path
         end
     end
-    return copied > 0
+    for _, path in ipairs(paths) do
+        add('/' .. path:gsub('/$', ''))
+    end
+    return files
 end
 
-local function export(files, dir)
-    local ok = exportFiles(files, dir)
-    pickFolder(tr('Select export folder...'), function(folder)
-        local target = folder or systemPath(dir)
-        if folder and ok then
-            for _, file in ipairs(files) do
-                local copy = dir .. '/' .. file[2]
-                if g_resources.fileExists(copy) then
-                    ok = g_platform.copyFile(systemPath(copy), folder .. '/' .. file[2]) and ok
-                end
-            end
+local function export(paths, fallback)
+    pickZip(tr('Select export file...'), true, function(file)
+        if not file then
+            g_resources.makeDir(BACKUP_DIR)
         end
-        if ok then
-            return showInfo(tr('Info'), tr('Export completed.') .. '\n\n' .. displayPath(target))
+        local target = file or systemPath(fallback)
+        if g_resources.writeZip(target, collectFiles(paths)) then
+            return showInfo(tr('Info'), tr('Export completed.'))
         end
-        showInfo(tr('Export Error'), tr('The files could not be written to:') .. '\n' .. displayPath(target))
+        showInfo(tr('Export Error'), tr('Writing %s of the configuration or the minimap backup failed', displayPath(target)))
     end)
 end
 
 function requestExportAllOptions()
     g_settings.save()
-    export(OPTIONS_FILES, BACKUP_OPTIONS_DIR)
+    export(OPTIONS_PATHS, OPTIONS_BACKUP)
 end
 
 function requestExportMinimap()
     -- what is explored in this session is still in memory: write it first, as game_minimap does at logout
     if g_game.isOnline() then
-        g_minimap.saveOtmm(MINIMAP_FILE[1])
+        g_minimap.saveOtmm('/minimap.otmm')
     end
-    export({ MINIMAP_FILE }, BACKUP_MINIMAP_DIR)
-end
-
--- backup files found in the folder (or in backup/ without one), as { from, to, name } for the import
-local function findBackupFiles(folder)
-    local found = {}
-    if folder then
-        for _, file in ipairs({ OPTIONS_FILES[1], OPTIONS_FILES[2], MINIMAP_FILE }) do
-            local from = folder .. '/' .. file[2]
-            if g_platform.fileExists(from) then
-                found[#found + 1] = { from, file[1], file[2], external = true }
-            end
-        end
-        return found
-    end
-    for _, file in ipairs(OPTIONS_FILES) do
-        local from = BACKUP_OPTIONS_DIR .. '/' .. file[2]
-        if g_resources.fileExists(from) then
-            found[#found + 1] = { from, file[1], file[2] }
-        end
-    end
-    local minimap = BACKUP_MINIMAP_DIR .. '/' .. MINIMAP_FILE[2]
-    if g_resources.fileExists(minimap) then
-        found[#found + 1] = { minimap, MINIMAP_FILE[1], MINIMAP_FILE[2] }
-    end
-    return found
+    export(MINIMAP_PATHS, MINIMAP_BACKUP)
 end
 
 -- The files go to backup/pending-import and the client restarts: the modules save their own files when they close
--- (action bars, minimap, settings), so they are put in place on the next start, before those modules load
--- (applyPendingImport).
-local function confirmImport(folder)
-    local found = findBackupFiles(folder)
-    if #found == 0 then
-        return showInfo(tr('Import Error'), tr('No backup was found in:') .. '\n' .. displayPath(folder or systemPath('/backup')))
+-- (action bars, hotkeys, minimap, settings), so PendingImport (corelib) puts them in place on the next start, before
+-- any module reads them.
+local function import(files)
+    local allowed = {}
+    for _, list in ipairs({ OPTIONS_PATHS, MINIMAP_PATHS }) do
+        for _, path in ipairs(list) do
+            allowed[#allowed + 1] = path
+        end
     end
+
+    PendingImport.discard()
+    local extracted, damaged = 0, false
+    for _, file in ipairs(files) do
+        local count = g_resources.extractZip(file, PendingImport.DIR, allowed)
+        damaged = damaged or count == -2
+        extracted = extracted + math.max(count, 0)
+    end
+    if damaged or extracted == 0 then
+        PendingImport.discard()
+        return showInfo(tr('Import Error'), damaged and tr('Unpacking the configuration or the minimap backup failed.') or
+            tr('The format of your backup is not supported.'))
+    end
+    controller:scheduleEvent(function()
+        g_app.restart()
+    end, 500)
+end
+
+-- asked before the file is chosen
+function requestImportAllOptions()
     closeInfoBox()
     local function accept()
         closeInfoBox()
-        g_resources.makeDir(PENDING_IMPORT_DIR)
-        for _, file in ipairs(found) do
-            local pending = PENDING_IMPORT_DIR .. '/' .. file[3]
-            if file.external then
-                g_platform.copyFile(file[1], systemPath(pending))
-            else
-                copyResource(file[1], pending)
+        pickZip(tr('Select import file...'), false, function(file)
+            if file then
+                return import({ file })
             end
-        end
-        controller:scheduleEvent(function()
-            g_app.restart()
-        end, 500)
+            local files = {}
+            for _, backup in ipairs({ OPTIONS_BACKUP, MINIMAP_BACKUP }) do
+                if g_resources.fileExists(backup) then
+                    files[#files + 1] = systemPath(backup)
+                end
+            end
+            import(files)
+        end)
     end
-    local names = {}
-    for _, file in ipairs(found) do
-        names[#names + 1] = file[3]
-    end
-    infoBox = displayGeneralBox(tr('Import Options/Minimap'),
-        tr('Restore either your minimap files or all your client options as well as per-character configuration files from a previously created backup. Warning! If you restore your client options, all of your current settings will be lost!') ..
-        '\n\n' .. table.concat(names, ', ') .. '\n\n' .. tr('The client will restart afterwards.'), {
-            { text = tr('Cancel'), callback = closeInfoBox },
-            { text = tr('Ok'), callback = accept }
+    infoBox = displayGeneralBox(tr('Info'),
+        tr('Do you really want to import either your client options or your minimap backup? Warning! In case you are restoring your client options, all of your current settings will be lost!'), {
+            { text = tr('Ok'), callback = accept },
+            { text = tr('Cancel'), callback = closeInfoBox }
         }, accept, closeInfoBox)
     if modules.game_interface then
         modules.game_interface.blockInterfaceBehind(infoBox)
@@ -701,39 +684,12 @@ local function confirmImport(folder)
     return infoBox
 end
 
-function requestImportAllOptions()
-    pickFolder(tr('Select import folder...'), confirmImport)
-end
-
--- called at the start of the module, before the options are read and before game_actionbar and game_minimap load
-local function applyPendingImport()
-    local applied = false
-    for _, file in ipairs(OPTIONS_FILES) do
-        local pending = PENDING_IMPORT_DIR .. '/' .. file[2]
-        if copyResource(pending, file[1]) then
-            g_resources.deleteFile(pending)
-            applied = true
-            if file[1] == '/config.otml' then
-                g_configs.loadSettings('/config.otml')
-            end
-        end
-    end
-    local pendingMinimap = PENDING_IMPORT_DIR .. '/' .. MINIMAP_FILE[2]
-    if copyResource(pendingMinimap, MINIMAP_FILE[1]) then
-        g_resources.deleteFile(pendingMinimap)
-        applied = true
-    end
-    if applied then
-        g_settings.set(IMPORT_DONE_KEY, true)
-    end
-end
-
+-- the client already restarted by itself, so there is nothing left to take effect
 local function showImportDone()
-    if not g_settings.getBoolean(IMPORT_DONE_KEY, false) then
-        return
+    if PendingImport.applied then
+        PendingImport.applied = false
+        showInfo(tr('Info'), tr('Import completed.'))
     end
-    g_settings.remove(IMPORT_DONE_KEY)
-    showInfo(tr('Info'), tr('Import completed.'))
 end
 
 -- every option of every page except the hotkeys and the action bar contents (optionsmenu_reset_all_options_warning)
@@ -1021,7 +977,6 @@ end
 
 function controller:onInit()
     connect(g_app, { onLanguageChanged = onLanguageChanged })
-    applyPendingImport()
     showAdvanced = g_settings.getBoolean(SHOW_ADVANCED_KEY, false)
 
     for k, obj in pairs(options) do
@@ -1115,14 +1070,14 @@ function controller:onInit()
     
     init_binds()
 
-    Keybind.new("UI", "Toggle Fullscreen", "Ctrl+Shift+F", "")
+    Keybind.new("UI", "Toggle Fullscreen", "Ctrl+F", "Alt+Enter")
     Keybind.bind("UI", "Toggle Fullscreen", {
         {
             type = KEY_DOWN,
             callback = function() toggleOption('fullscreen') end,
         }
     })
-    Keybind.new("UI", "Show/hide FPS / lag indicator", "", "")
+    Keybind.new("UI", "Show/hide FPS / lag indicator", "Alt+F8", "")
     Keybind.bind("UI", "Show/hide FPS / lag indicator", { {
         type = KEY_DOWN,
         callback = function()
@@ -1168,18 +1123,43 @@ function controller:onTerminate()
     terminate_binds()
 end
 
+-- the hotkeys, the list of the Options and the action bars follow the preset
+local function applyHotkeyPreset(name)
+    if not Keybind.selectPreset(name) then
+        return false
+    end
+    panels.keybindsPanel.presets.list:setCurrentOption(name, true)
+    updateKeybinds()
+    refreshMovingKeys()
+    if modules.game_actionbar and modules.game_actionbar.selectHotkeySet then
+        if not modules.game_actionbar.selectHotkeySet(name) then
+            g_logger.warning(string.format("[client_options] Failed to sync action bar hotkey set '%s'.", name))
+        end
+    end
+    return true
+end
+
+-- game actions NextHotkeyPreset (1) and PreviousHotkeyPreset (-1)
+-- ASSUMED(15.40): after the last preset comes the first one
+function switchHotkeyPreset(step)
+    local index = Keybind.presetToIndex[Keybind.currentPreset]
+    if not index or #Keybind.presets < 2 then
+        return false
+    end
+    return applyHotkeyPreset(Keybind.presets[(index - 1 + step) % #Keybind.presets + 1])
+end
+
+-- game action ShowOptionsHotkeys; the page is in the advanced menu
+function openCustomHotkeys()
+    if UIDialogStack.bringToFront(controller.ui) then
+        return
+    end
+    return openOptionsCategory("Controls", "Custom Hotkeys")
+end
+
 function controller:onGameStart()
     if g_settings.getBoolean("autoSwitchPreset") then
-        local name = g_game.getCharacterName()
-        if Keybind.selectPreset(name) then
-            panels.keybindsPanel.presets.list:setCurrentOption(name, true)
-            updateKeybinds()
-            if modules.game_actionbar and modules.game_actionbar.selectHotkeySet then
-                if not modules.game_actionbar.selectHotkeySet(name) then
-                    g_logger.warning(string.format("[client_options] Failed to sync action bar hotkey set '%s' on startup.", name))
-                end
-            end
-        end
+        applyHotkeyPreset(g_game.getCharacterName())
     end
     refreshHelpPage()
     sendClientOptions()
@@ -1337,6 +1317,9 @@ function saveOptions()
     if controller.ui:isVisible() then
         takeSnapshot()
     end
+    if not (options.rotateWithCtrl.value or options.rotateWithShift.value or options.rotateWithAlt.value) then
+        showInfo(tr('Warning'), tr('Select one of the keys to rotate you character! If you do not select a key, you will not be able to manually rotate your character.'))
+    end
 end
 
 -- Cancel (cancelButtonClicked): every control applies at once as a preview; leaving with Cancel puts the values of
@@ -1431,10 +1414,9 @@ function requestReset(action, warning)
     end
     warning = warning or tr('You are about to reset all options in the current section to their default value.')
     resetBox = displayGeneralBox(tr('Reset Options'),
-        warning .. '\n\n' .. tr('To confirm these changes, click on "Ok" below.') .. ' ' ..
-        tr('In order to save these changes, you also need to leave the Options menu by clicking on "Ok" or "Apply".'), {
-            { text = tr('Cancel'), callback = closeResetBox },
-            { text = tr('Ok'), callback = accept }
+        warning .. '\n\n' .. tr('To confirm these changes, click on "Ok" below. In order to save these changes, you also need to leave the Options menu by clicking on "Ok" or "Apply".'), {
+            { text = tr('Ok'), callback = accept },
+            { text = tr('Cancel'), callback = closeResetBox }
         }, accept, closeResetBox)
     if modules.game_interface then
         modules.game_interface.blockInterfaceBehind(resetBox)

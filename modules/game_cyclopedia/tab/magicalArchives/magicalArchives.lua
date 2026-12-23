@@ -177,12 +177,28 @@ local function setVocations(info, premium)
     end
 end
 
+-- without a spell the details give place to one line (hintTextComponent of the QML)
+local function showHint(visible)
+    local panel = UI:recursiveGetChildById('information')
+    if panel:getChildById('hint'):isVisible() == visible then
+        return
+    end
+    for _, child in ipairs(panel:getChildren()) do
+        child:setVisible(not visible)
+    end
+    panel:getChildById('hint'):setVisible(visible)
+    if not visible then
+        showTab('combat')
+    end
+end
+
 local function selectSpell(name)
     local info = SpellInfo[PROFILE][name]
     if not info then
         return
     end
     selected = name
+    showHint(false)
     local isRune = Spells.isRuneName(name)
 
     local header = UI:recursiveGetChildById('header')
@@ -402,6 +418,8 @@ function showMagicalArchives()
         local first = UI:recursiveGetChildById('spellList'):getChildByIndex(1)
         if first then
             first:focus()
+        else
+            showHint(true)
         end
     end
 end

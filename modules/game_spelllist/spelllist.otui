@@ -13,6 +13,7 @@ SpellListInfo < UIWidget
     width: 78
     height: 13
     text-align: right
+    phantom: false
 
   TibiaTextDefault
     id: value

@@ -24,6 +24,7 @@ local COMPACT_BAR_U = 14
 local COLUMN_GAP = 3
 local HALF_GAP = 3
 local MARKER_LENGTH, MARKER_THICKNESS = 7, 11
+local PROGRESS_LENGTH, PROGRESS_THICKNESS = 100, 13
 local ICON_RIGHT_MARGIN = 6 -- QML: the shield icon, 6 px before the end of the text
 local MANA_TINY = '/images/bars/progressbar-blue-tiny-vertical'
 local MANASHIELD_TINY = '/images/bars/progressbar-manashield-tiny-vertical'
@@ -216,9 +217,15 @@ local function addMainBars(bar, dimension, height)
     if dimension == 'large' then
         group = { cross = HEALTH_CROSS, boxThickness = 27, boxLength = 52, button = 28, gap = 5 }
     elseif dimension ~= 'compact' then
-        group = { cross = height - 17, boxThickness = 13, boxLength = 106, button = 13, gap = 2 }
+        group = { cross = height - 17, boxThickness = 13, boxLength = 106, button = 13,
+            gap = bar.side == 'left' and 2 or 5 }
+        if bar.hasWeapon then
+            -- left, from the bottom: button, progress, conditions; right: progress, button, conditions
+            group.progressU = bar.side == 'left' and group.button + 2 or 0
+            group.buttonU = bar.side == 'left' and 0 or PROGRESS_LENGTH + 2
+            group.gap = PROGRESS_LENGTH + 2 + 5
+        end
     end
-    group.length = group.boxLength
     group.length = group.boxLength + group.gap + group.button
     group.u = math.floor((u - group.length) / 2)
 
@@ -264,7 +271,33 @@ local function addConditionsBox(bar, dimension, group)
         end
     end
     local inset = math.floor((group.button - 13) / 2)
-    placeAt(button, screenX(bar, group.cross + inset, 13), screenY(bar, group.u + inset, 13), 13, 13)
+    placeAt(button, screenX(bar, group.cross + inset, 13), screenY(bar, group.u + (group.buttonU or 0) + inset, 13), 13,
+        13)
+
+    local highlight = g_ui.createWidget('TibiaRectangleHighlight', button)
+    highlight:setId('highlight')
+    highlight:fill('parent')
+    bar.proficiencyButton = button
+end
+
+-- progress of the weapon to its next level (default and parallel styles): it grows towards the tree
+local function addProficiencyProgress(bar, group)
+    bar.proficiency = nil
+    if not group.progressU then
+        return
+    end
+    local u = group.u + group.progressU
+    local x, y = screenX(bar, group.cross, PROGRESS_THICKNESS), screenY(bar, u, PROGRESS_LENGTH)
+    local frame = g_ui.createWidget('TibiaFrame1PixelDownBackdrop', bar.content)
+    placeAt(frame, x, y, PROGRESS_THICKNESS, PROGRESS_LENGTH)
+    local fill = newWidget(bar, 'UIWidget')
+    fill:setImageSource('/images/bars/progressbar-teal-11px-vertical')
+    local label = addLabel(bar, group.cross, PROGRESS_THICKNESS, u, PROGRESS_LENGTH, 'verdana-11px-monochrome')
+    label:setColor('#ffffff')
+    local tree = g_ui.createWidget('ProficiencyTreeIcon', bar.content)
+    placeAt(tree, x + 2, bar.side == 'left' and y - 5 or y + PROGRESS_LENGTH - 6, 9, 11)
+    tree:setRotation(textAngle(bar))
+    bar.proficiency = { frame = frame, fill = fill, label = label, tree = tree, x = x, y = y }
 end
 
 local function addXpBoost(bar, cross)
@@ -336,6 +369,26 @@ local function addLine(bar, dimension, entry, cross)
     table.insert(bar.lines, line)
 end
 
+local function updateProficiency(bar)
+    local proficiency = modules.game_proficiency
+    if not proficiency or not bar.proficiencyButton then
+        return
+    end
+    bar.proficiencyButton.highlight:setVisible(proficiency.hasPerkToChoose())
+
+    local widgets, progress = bar.proficiency, proficiency.getEquippedProgress()
+    if not widgets or not progress then
+        return
+    end
+    local length = math.floor((PROGRESS_LENGTH - 2) * progress.percent / 100)
+    widgets.fill:setVisible(length > 0)
+    placeAt(widgets.fill, widgets.x + 1, bar.side == 'left' and widgets.y + PROGRESS_LENGTH - 1 - length or
+        widgets.y + 1, PROGRESS_THICKNESS - 2, length)
+    widgets.label:setText(math.floor(progress.percent) .. '%')
+    widgets.frame:setTooltip(progress.tooltip)
+    proficiency.updateProficiencyTree(widgets.tree)
+end
+
 local function build(bar)
     local player = g_game.getLocalPlayer()
     if not player or not bar.dimension then
@@ -344,6 +397,8 @@ local function build(bar)
 
     bar.content:destroyChildren()
     bar.lines = {}
+    bar.proficiency, bar.proficiencyButton = nil, nil
+    bar.hasWeapon = player:getInventoryItem(InventorySlotLeft) ~= nil
 
     local entries, lineCount = StatsBar.getLineEntries()
     local height, metrics = StatsBar.getBarThickness(bar.dimension, lineCount)
@@ -364,8 +419,26 @@ local function build(bar)
         addLine(bar, bar.dimension, entry, baseCross + StatsBar.getLineOffset(entry.line))
     end
     addConditionsBox(bar, bar.dimension, group)
+    addProficiencyProgress(bar, group)
 
     VerticalStatsBar.update()
+    updateProficiency(bar)
+    StatsBar.applyMenuTooltip(bar.root)
+end
+
+-- game_proficiency calls it when the weapon, its progress or its perks change
+function VerticalStatsBar.updateProficiency()
+    local player = g_game.getLocalPlayer()
+    local hasWeapon = player ~= nil and player:getInventoryItem(InventorySlotLeft) ~= nil
+    for _, bar in pairs(bars) do
+        if bar.dimension then
+            if bar.hasWeapon ~= hasWeapon then
+                build(bar)
+            else
+                updateProficiency(bar)
+            end
+        end
+    end
 end
 
 function VerticalStatsBar.update()

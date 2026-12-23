@@ -1,7 +1,7 @@
 // Window that asks for one or more values (corelib/ui/uiinputbox.lua: displayInputBox, displayTextInputBox...), as the
 // GenericEnterTextDialog.qml of the official client: description, field, separator, Ok and Cancel.
-InputBoxLabel < TibiaText
-  height: 14
+InputBoxLabel < TibiaTextWrap
+  text-vertical-auto-resize: true
 InputBoxLineEdit < TibiaTextField
 InputBoxTextEdit < MultilineTextEdit
   text-wrap: true

@@ -6,8 +6,8 @@ local TabOrder = {
     { id = 'join', title = 'Join Team', icon = 'icon-findpartygroup' },
     { id = 'assemble', title = 'Assemble Team', icon = 'icon-createpartygroup' },
     { id = 'friends', title = 'Friend List', icon = 'icon-friends-friendlist' },
-    { id = 'invites', title = 'Invitations', icon = 'icon-friends-invites' },
-    { id = 'search', title = 'Search', icon = 'icon-friends-accountsearch' },
+    { id = 'invites', title = 'Invitations', tooltip = 'Friends Invitations', icon = 'icon-friends-invites' },
+    { id = 'search', title = 'Search', tooltip = 'Friends Search', icon = 'icon-friends-accountsearch' },
     { id = 'badges', title = 'Badges', icon = 'icon-friends-badges' },
     { id = 'config', title = 'Friends Config', icon = 'icon-friends-configuration' },
 }
@@ -37,10 +37,6 @@ end
 
 local function layoutTabs()
     window.tabBar:setActiveTab(currentTab)
-    for _, tab in ipairs(TabOrder) do
-        -- only the icon shows on the other tabs: their name goes to the tooltip
-        tabButtons[tab.id]:setTooltip(tab.id == currentTab and '' or tr(tab.title))
-    end
 end
 
 -- "Back" of the Social dialog: only on the page of a character (backButtonVisible of SocialDialog.qml)
@@ -77,6 +73,7 @@ local function createWindow()
 
     for _, tab in ipairs(TabOrder) do
         tabButtons[tab.id] = window.tabBar:addTab(tab.id, tr(tab.title), '/game_social/images/' .. tab.icon, {
+            tooltip = tr(tab.tooltip or tab.title),
             onSelect = function()
                 selectTab(tab.id)
             end
@@ -113,6 +110,22 @@ function show()
     if button then
         button:setOn(true)
     end
+end
+
+-- game actions "Open Social - ..."
+function openTab(id)
+    if not g_game.isOnline() or not Tabs[id] then
+        return false
+    end
+    if window and window:isVisible() then
+        selectTab(id)
+        window:raise()
+        window:focus()
+        return true
+    end
+    currentTab = id
+    show()
+    return true
 end
 
 function hide()

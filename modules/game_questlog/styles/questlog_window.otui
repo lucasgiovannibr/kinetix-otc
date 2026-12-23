@@ -93,6 +93,7 @@ MainWindow
 
   QuestLogPanel
     id: panelQuestLineSelected
+    !text: tr('No quest line selected')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29

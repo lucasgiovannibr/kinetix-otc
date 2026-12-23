@@ -340,7 +340,7 @@ UIWidget
 
     UIButton
       id: storeButton
-      !tooltip: tr('You can specify your own loot value to use instead of NPC or Market value with a Premium account!')
+      !tooltip: tr('You can specify your own loot value to use instead of NPC Value or Market Value with a Premium account!')
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 335
@@ -415,6 +415,13 @@ UIWidget
         else
           self:setText('Skip when Quick Looting')
         end
+
+    TibiaGuiHelpRed
+      id: lootListLimit
+      anchors.right: parent.right
+      anchors.verticalCenter: quickLootCheck.verticalCenter
+      !tooltip: tr('You have added the maximum number of items to the Loot List. Remove other items before adding this one.')
+      visible: false
 
   TibiaButton
     id: ManageButton

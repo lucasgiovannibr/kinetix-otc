@@ -34,6 +34,9 @@ Module
     dofile 'http'
     dofile 'objectpool'
 
+    dofile 'pendingimport'
+
+    PendingImport.apply()
     Keybind.init()
     initPlatformKeyDescs()
 

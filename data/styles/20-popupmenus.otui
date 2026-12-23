@@ -12,6 +12,10 @@ TibiaContextMenuShortcut < TibiaText
   $disabled:
     color: $text-disabled
 
+// "(Premium feature)" no lugar do atalho: azul mesmo com o mouse em cima
+TibiaContextMenuPremium < TibiaContextMenuShortcut
+  color: $color-blue2
+
 // separador entre grupos de entradas: TibiaHorizontalSeparator com bottomMargin entrySpacingVertical (3)
 TibiaContextMenuSeparator < TibiaHorizontalSeparator
   margin-bottom: $context-menu-entry-spacing-vertical

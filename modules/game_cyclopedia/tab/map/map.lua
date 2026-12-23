@@ -1026,6 +1026,31 @@ refreshCreatures = function()
 end
 
 -- the "Subarea" box of the selected subarea (CyclopediaMapDialog.qml areaAndSubAreaInfo) or passage (passageInfo)
+-- "Donation Overview" of the official "Improved Respawn Rate" label: the areas with donations, the largest first
+local function getDonationOverview(donations)
+    local list = {}
+    for id, donation in pairs(donations.areas) do
+        local area = mapData and mapData.areas[id]
+        if area and donation.donated > 0 then
+            list[#list + 1] = { name = area.name, donated = donation.donated }
+        end
+    end
+    if #list == 0 then
+        return tr('No donations yet.')
+    end
+    table.sort(list, function(a, b)
+        if a.donated ~= b.donated then
+            return a.donated > b.donated
+        end
+        return a.name < b.name
+    end)
+    local lines = { tr('Donation Overview:') }
+    for _, entry in ipairs(list) do
+        lines[#lines + 1] = entry.name .. ': ' .. comma_value(entry.donated)
+    end
+    return table.concat(lines, '\n')
+end
+
 refreshSubareaBox = function()
     if not UI or UI:isDestroyed() or not (selected or selectedPassage) then
         return
@@ -1062,6 +1087,7 @@ refreshSubareaBox = function()
     base.RespawnLabel:setVisible(donation ~= nil)
     base.RespawnBar:setVisible(donation ~= nil)
     row:setVisible(donation ~= nil)
+    base.RespawnLabel:setTooltip(donation and getDonationOverview(donations) or '')
     if donation then
         -- an area that is already improved takes no donation
         row.Amount:setEnabled(not donation.won)
@@ -1293,10 +1319,13 @@ end
 -- ASSUMED(15.40): the first list has the houses of the character and the second the auctioned ones; the client only
 -- gives the layout and the three states
 function Cyclopedia.onHousesInfoPacket(protocol, msg)
-    msg:getU32() -- house of the character
-    for _ = 1, 6 do
-        msg:getU8() -- limits of the account, not used by the map
-    end
+    -- numbers of the refusals of a bid (client.exe 1403eedf0). ASSUMED(15.40): the bytes come in the order of that
+    -- structure: date, then houses of the account on this world, houses and guildhalls, then the three limits
+    Cyclopedia.houseLimits = {
+        excludedUntil = msg:getU32(),
+        ownedWorld = msg:getU8(), ownedHouses = msg:getU8(), ownedGuildhalls = msg:getU8(),
+        maxWorld = msg:getU8(), maxHouses = msg:getU8(), maxGuildhalls = msg:getU8()
+    }
     local own = {}
     for _ = 1, msg:getU8() do
         own[#own + 1] = msg:getU32()

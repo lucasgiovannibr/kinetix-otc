@@ -75,47 +75,7 @@ function PartyHuntAnalyser.create()
 		return
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = PartyHuntAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = PartyHuntAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = PartyHuntAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = PartyHuntAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onPartyHuntExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = PartyHuntAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(PartyHuntAnalyser.window, tr('Click here to configure the Hunting Session Analyser.'), onPartyHuntExtra)
 end
 
 function PartyHuntAnalyser:startEvent()
@@ -226,6 +186,8 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 		local playerName = PartyHuntAnalyser.membersName[id] or "Unknown"
 		widget.name:setText(playerName)
 		widget.leaderIcon:setVisible(isLeader)
+		-- id 0: the sum of the members over the limit of the list
+		widget.nameTooltip:setVisible(id == 0)
 		widget.name:setOn(isLeader)
 		-- byte of the 0x2B that tells whether the member is still in the party
 		local inParty = data[2] ~= 0
@@ -459,27 +421,31 @@ function onPartyHuntExtra(mousePosition)
 	local menu = g_ui.createWidget('PopupMenu')
 	menu:setGameMenu(true)
 
-	local playerShield = player:getShield()
-	local isLeaderShield = table.contains({ShieldYellow, ShieldYellowSharedExp, ShieldYellowNoSharedExpBlink}, playerShield)
-
-	if isLeaderShield then
-		local lootType = PartyHuntAnalyser.lootType == PriceTypeEnum.Market and "Leader" or "Market"
-		menu:addOption(tr('Reset Data of Current Party Session'), function() 
+	-- client.exe: the leader resets the session of the party and chooses its prices; without a party the menu
+	-- clears the last session
+	local shield = player:getShield()
+	local inParty = shield ~= ShieldNone and shield ~= ShieldWhiteYellow and shield ~= ShieldWhiteBlue and shield ~= ShieldGray
+	if inParty and isLeaderParty() then
+		menu:addOption(tr('Reset Data of Current Party Session'), function()
 			PartyHuntAnalyser.expectingResetResponse = true
 			PartyHuntAnalyser.lastResetTime = g_clock.millis()
-			g_game.sendPartyAnalyzerReset() 
-		return end)
-		local nextPriceType = PartyHuntAnalyser.lootType == PriceTypeEnum.Market and PriceTypeEnum.Leader or PriceTypeEnum.Market
-		menu:addOption(tr('Use %s Prices', lootType), function()
-			-- Leader prices: the party uses the values the leader chose in Cyclopedia > Items
-			if nextPriceType == PriceTypeEnum.Leader then
+			g_game.sendPartyAnalyzerReset()
+		end)
+		if PartyHuntAnalyser.lootType == PriceTypeEnum.Market then
+			menu:addOption(tr('Use Leader Configured Values'), function()
+				-- the party uses the values the leader chose in Cyclopedia > Items
 				local cyclopedia = modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia
 				if cyclopedia and cyclopedia.Items and cyclopedia.Items.getChosenPrices then
 					g_game.sendPartyAnalyzerPriceValue(cyclopedia.Items.getChosenPrices())
 				end
-			end
-			g_game.sendPartyAnalyzerPriceType(nextPriceType)
-		return end)
+				g_game.sendPartyAnalyzerPriceType(PriceTypeEnum.Leader)
+			end)
+		else
+			menu:addOption(tr('Use Market Value'), function() g_game.sendPartyAnalyzerPriceType(PriceTypeEnum.Market) end)
+		end
+		menu:addSeparator()
+	elseif not inParty then
+		menu:addOption(tr('Reset Data of Last Session'), function() PartyHuntAnalyser:reset() end)
 		menu:addSeparator()
 	end
 

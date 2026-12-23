@@ -62,7 +62,7 @@ NewMainWindow
     anchors.left: parent.left
     margin-left: 12
     margin-bottom: 12
-    !tooltip: tr('Open Store')
+    !tooltip: tr('Get Premium')
     @onClick: openStore()
     UIWidget
       size: 16 10
@@ -110,7 +110,8 @@ NewMainWindow
       image-clip: 0 20 20 20
     $!pressed:
       image-clip: 0 0 20 20
-    @onClick: print("toDo Preset")
+    !tooltip: tr('Copy export code to clipboard')
+    @onClick: modules.game_wheel.WheelOfDestiny.onExportConfig()
 
   TibiaText
     id: presetLabel

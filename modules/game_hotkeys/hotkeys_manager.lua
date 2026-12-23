@@ -66,7 +66,8 @@ local hotkeysWindowButton = nil
 -- public functions
 function init()
 
-    Keybind.new("Windows", "Show/hide Hotkeys", "Ctrl+K", "")
+    -- no default key: Ctrl+K opens the Custom Hotkeys page of the Options, as in the official client
+    Keybind.new("Windows", "Show/hide Hotkeys", "", "")
     Keybind.bind("Windows", "Show/hide Hotkeys", {
       {
         type = KEY_DOWN,
@@ -75,7 +76,7 @@ function init()
     })
     hotkeysWindow = g_ui.displayUI('hotkeys_manager')
     hotkeysWindow:setVisible(false)
-    -- no control button: the official client has none for this window (opened with Ctrl+K)
+    -- no control button: the official client has none for this window (it opens with the hotkey "Show/hide Hotkeys")
 
     currentHotkeys = hotkeysWindow:getChildById('currentHotkeys')
     currentItemPreview = hotkeysWindow:getChildById('itemPreview')

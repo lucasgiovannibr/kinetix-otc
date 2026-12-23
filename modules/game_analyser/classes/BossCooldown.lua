@@ -64,40 +64,12 @@ function BossCooldown.create()
 		-- Override onKeyPress to unbind movement keys immediately when typing
 		searchText.onKeyPress = function(widget, keyCode, keyboardModifiers)
 			-- Unbind movement keys when user starts typing
-			local gameWalk = modules.game_walk
-			if gameWalk then
-				gameWalk.unbindWalkKey("W")
-				gameWalk.unbindWalkKey("D")
-				gameWalk.unbindWalkKey("S")
-				gameWalk.unbindWalkKey("A")
-				gameWalk.unbindWalkKey("E")
-				gameWalk.unbindWalkKey("Q")
-				gameWalk.unbindWalkKey("C")
-				gameWalk.unbindWalkKey("Z")
-				gameWalk.unbindTurnKey("Control+W")
-				gameWalk.unbindTurnKey("Control+D")
-				gameWalk.unbindTurnKey("Control+S")
-				gameWalk.unbindTurnKey("Control+A")
-			end
+			modules.game_console.suspendMovingKeys()
 
 			-- Handle Escape key to clear focus and restore movement
 			if keyCode == KeyEscape then
 				-- Re-bind movement keys
-				local gameWalk = modules.game_walk
-				if gameWalk then
-					gameWalk.bindWalkKey("W", North)
-					gameWalk.bindWalkKey("D", East)
-					gameWalk.bindWalkKey("S", South)
-					gameWalk.bindWalkKey("A", West)
-					gameWalk.bindWalkKey("E", NorthEast)
-					gameWalk.bindWalkKey("Q", NorthWest)
-					gameWalk.bindWalkKey("C", SouthEast)
-					gameWalk.bindWalkKey("Z", SouthWest)
-					gameWalk.bindTurnKey("Control+W", North)
-					gameWalk.bindTurnKey("Control+D", East)
-					gameWalk.bindTurnKey("Control+S", South)
-					gameWalk.bindTurnKey("Control+A", West)
-				end
+				modules.game_console.resumeMovingKeys()
 				widget:clearFocus()
 				return false
 			end
@@ -263,38 +235,10 @@ end
 function onBossSearchFocusChange(widget, focused)
 	if focused then
 		-- When gaining focus, unbind movement keys
-		local gameWalk = modules.game_walk
-		if gameWalk then
-			gameWalk.unbindWalkKey("W")
-			gameWalk.unbindWalkKey("D")
-			gameWalk.unbindWalkKey("S")
-			gameWalk.unbindWalkKey("A")
-			gameWalk.unbindWalkKey("E")
-			gameWalk.unbindWalkKey("Q")
-			gameWalk.unbindWalkKey("C")
-			gameWalk.unbindWalkKey("Z")
-			gameWalk.unbindTurnKey("Control+W")
-			gameWalk.unbindTurnKey("Control+D")
-			gameWalk.unbindTurnKey("Control+S")
-			gameWalk.unbindTurnKey("Control+A")
-		end
+		modules.game_console.suspendMovingKeys()
 	else
 		-- When losing focus, bind movement keys back
-		local gameWalk = modules.game_walk
-		if gameWalk then
-			gameWalk.bindWalkKey("W", North)
-			gameWalk.bindWalkKey("D", East)
-			gameWalk.bindWalkKey("S", South)
-			gameWalk.bindWalkKey("A", West)
-			gameWalk.bindWalkKey("E", NorthEast)
-			gameWalk.bindWalkKey("Q", NorthWest)
-			gameWalk.bindWalkKey("C", SouthEast)
-			gameWalk.bindWalkKey("Z", SouthWest)
-			gameWalk.bindTurnKey("Control+W", North)
-			gameWalk.bindTurnKey("Control+D", East)
-			gameWalk.bindTurnKey("Control+S", South)
-			gameWalk.bindTurnKey("Control+A", West)
-		end
+		modules.game_console.resumeMovingKeys()
 	end
 end
 function clearSearch()
@@ -349,38 +293,10 @@ function toggleBossCDFocus(visible)
 		local text = BossCooldown.window.contentsPanel.searchText
 		text:focus()
 		-- Immediately unbind movement keys when search becomes active
-		local gameWalk = modules.game_walk
-		if gameWalk then
-			gameWalk.unbindWalkKey("W")
-			gameWalk.unbindWalkKey("D")
-			gameWalk.unbindWalkKey("S")
-			gameWalk.unbindWalkKey("A")
-			gameWalk.unbindWalkKey("E")
-			gameWalk.unbindWalkKey("Q")
-			gameWalk.unbindWalkKey("C")
-			gameWalk.unbindWalkKey("Z")
-			gameWalk.unbindTurnKey("Control+W")
-			gameWalk.unbindTurnKey("Control+D")
-			gameWalk.unbindTurnKey("Control+S")
-			gameWalk.unbindTurnKey("Control+A")
-		end
+		modules.game_console.suspendMovingKeys()
 	else
 		-- Re-bind movement keys when search becomes inactive
-		local gameWalk = modules.game_walk
-		if gameWalk then
-			gameWalk.bindWalkKey("W", North)
-			gameWalk.bindWalkKey("D", East)
-			gameWalk.bindWalkKey("S", South)
-			gameWalk.bindWalkKey("A", West)
-			gameWalk.bindWalkKey("E", NorthEast)
-			gameWalk.bindWalkKey("Q", NorthWest)
-			gameWalk.bindWalkKey("C", SouthEast)
-			gameWalk.bindWalkKey("Z", SouthWest)
-			gameWalk.bindTurnKey("Control+W", North)
-			gameWalk.bindTurnKey("Control+D", East)
-			gameWalk.bindTurnKey("Control+S", South)
-			gameWalk.bindTurnKey("Control+A", West)
-		end
+		modules.game_console.resumeMovingKeys()
 		BossCooldown.window:setBorderWidth(0)
 	end
 end

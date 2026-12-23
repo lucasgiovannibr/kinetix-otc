@@ -170,8 +170,8 @@ function skillController:onInit()
     skillsWindow:setTranslatedCaption('Skills')
     skillsWindow:setContentMinimumHeight(80)
 
-    Keybind.new("Windows", "Show/hide skills windows", "Alt+S", "")
-    Keybind.bind("Windows", "Show/hide skills windows", {
+    Keybind.new("Windows", "Show/hide skills window", "Alt+S", "")
+    Keybind.bind("Windows", "Show/hide skills window", {
       {
         type = KEY_DOWN,
         callback = toggle,
@@ -194,7 +194,7 @@ function skillController:onInit()
 end
 
 function skillController:onTerminate()
-    Keybind.delete("Windows", "Show/hide skills windows")
+    Keybind.delete("Windows", "Show/hide skills window")
     skillsWindow:destroy()
     skillsButton:destroy()
 
@@ -1045,7 +1045,11 @@ local function getLevelPercentToGo(localPlayer)
 end
 
 local function getPercentToGoTooltip(localPlayer)
-    return tr('You have %s percent to go', getLevelPercentToGo(localPlayer))
+    local percent = getLevelPercentToGo(localPlayer)
+    if (tonumber(percent) or 100) < 1 then
+        return tr('You have less than 1 percent to go')
+    end
+    return tr('You have %s percent to go', percent)
 end
 
 local function getExperienceTooltip(localPlayer)
@@ -1061,8 +1065,8 @@ local function getExperienceTooltip(localPlayer)
     if expPerHour > 0 then
         local hoursLeft = expNeeded / expPerHour
         local minutesLeft = math.floor((hoursLeft - math.floor(hoursLeft)) * 60)
-        text = text .. '\n' .. tr('%s of experience per hour', comma_value(expPerHour)) .. '\n' ..
-                   tr('Next level in %d hours and %d minutes', math.floor(hoursLeft), minutesLeft)
+        text = text .. '\n' .. tr('currently %s XP per hour, next level in %s.', comma_value(expPerHour),
+                   tr('%d hours and %d minutes', math.floor(hoursLeft), minutesLeft))
     end
     return text
 end
@@ -1223,6 +1227,9 @@ local function getSkillToGoTooltip(percent, exact)
     local done = percent
     if exact and exact > 0 and math.floor(exact / 100) == percent then
         done = exact / 100
+    end
+    if done > 99 then
+        return tr('You have less than 1 percent to go')
     end
     return tr('You have %.2f percent to go', 100 - done)
 end

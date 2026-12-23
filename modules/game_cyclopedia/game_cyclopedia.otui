@@ -124,7 +124,6 @@ MainWindow
     margin-left: 5
     width: 130
     balance-type: MinorCharmEchoes
-    !tooltip: tr("Minor Charm echoes\nEarned by unlocking or upgrading major charm and promotion your character")
   TibiaButton
     id: BestiaryTrackerButton
     size: 86 20

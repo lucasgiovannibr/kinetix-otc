@@ -119,12 +119,7 @@ local function preyTooltip(data)
         return tr('Inactive prey.\n\nUse the prey dialog to activate it. You can open the prey dialog by ' ..
             'clicking in this window.')
     end
-    local minutes = math.floor(data.timeLeft / 60)
-    local duration = string.format('%02d:%02d', math.floor(minutes / 60), minutes % 60)
-    -- prey_hover_prey_view_active: creature, duration, value and type of the bonus
-    local bonusName, bonusText = modules.game_prey.describeBonus(data.bonusType, data.bonusValue)
-    return tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
-        'open the prey dialog.', data.name, duration, data.bonusGrade or 0, bonusName, bonusText)
+    return modules.game_prey.describeActivePrey(data)
 end
 
 local function fillPreyRow(row, data)
@@ -445,8 +440,8 @@ function TaskBoardController:initTracker()
         end
     end
 
-    Keybind.new("Windows", "Show/Hide kill tracker", "", "")
-    Keybind.bind("Windows", "Show/Hide kill tracker", { {
+    Keybind.new("Windows", "Show/hide Kill Tracker window", "", "")
+    Keybind.bind("Windows", "Show/hide Kill Tracker window", { {
         type = KEY_DOWN,
         callback = function()
             self:toggleTracker()
@@ -465,7 +460,7 @@ end
 
 function TaskBoardController:terminateTracker()
     Tracker.Prey.disconnect()
-    Keybind.delete("Windows", "Show/Hide kill tracker")
+    Keybind.delete("Windows", "Show/hide Kill Tracker window")
     if trackerButton then
         trackerButton:destroy()
         trackerButton = nil

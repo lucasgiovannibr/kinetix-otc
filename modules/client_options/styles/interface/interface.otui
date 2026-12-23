@@ -17,6 +17,10 @@ OptionPage
         !text: tr('Show Animated Mouse Cursor')
         !gui-help: tr('If this option is enabled, your mouse cursor will turn into: \n\n- legs: if you mouse over a field you can walk on\n- a hand: if you mouse over a field with an item you can use\n- an eye: if you mouse over a field with an item you can view\n- a box: if you mouse over a field with a container\n- a sword: if you mouse over a field with a creature you can attack\n- a mouth: if you mouse over an NPC\n- a bag: if you mouse over a creature or item you can quick loot')
       OptionCheck
+        id: showBigCursor
+        !text: tr('Show Big Mouse Cursor')
+        !gui-help: tr('Enable this option if you prefer to see a bigger mouse cursor. This might be especially useful for high resolution screens.')
+      OptionCheck
         id: showSpellGroupCooldowns
         !text: tr('Show Cooldown Bar')
         !gui-help: tr('Whenever you cast a spell, this spell and the spell groups it belongs to have a certain cooldown which is displayed in the cooldown bar. If you prefer not to see the cooldown bar, simply uncheck this option here.')
@@ -40,10 +44,6 @@ OptionPage
           !tooltip: tr('Cursor shown over the map tile.')
     OptionGroup
       id: panelGroup
-      UnavailableCheck
-        !text: tr('Show Right Horizontal Panel')
-      UnavailableCheck
-        !text: tr('Show Left Horizontal Panel')
       OptionCheck
         id: showLeftPanel
         !text: tr('Show Left Panel')
@@ -81,8 +81,10 @@ OptionPage
         id: showExpiryInContainers
         !text: tr('Show Expiry in Containers')
         !gui-help: tr('Check this box to see how much time or how many charges the items in your open containers have left.')
-      UnavailableCheck
+      OptionCheck
+        id: showExpiryOnUnusedItems
         !text: tr('Show Expiry On Unused Items')
+        !gui-help: tr('Check this box to see how much time or how many charges are left on items that have not been used yet.')
     OptionGroup
       id: scaleGroup
       layout:
@@ -106,4 +108,4 @@ OptionPage
         &minimumScrollValue: 1
         &maximumScrollValue: 9
   OptionResetButton
-    @onReset: modules.client_options.resetOptions({ 'enableHighlightMouseTarget', 'nativeCursor', 'showSpellGroupCooldowns', 'framesRarity', 'showExpiryInInvetory', 'showExpiryInContainers', 'showAnimatedCursor', 'showDragIcon', 'crosshair', 'showLeftPanel', 'showRightExtraPanel', 'openMaximized', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })
+    @onReset: modules.client_options.resetOptions({ 'enableHighlightMouseTarget', 'nativeCursor', 'showSpellGroupCooldowns', 'framesRarity', 'showExpiryInInvetory', 'showExpiryInContainers', 'showExpiryOnUnusedItems', 'showAnimatedCursor', 'showBigCursor', 'showDragIcon', 'crosshair', 'showLeftPanel', 'showRightExtraPanel', 'openMaximized', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })

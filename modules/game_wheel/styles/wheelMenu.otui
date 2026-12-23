@@ -10,7 +10,7 @@ PerksPanel < Panel
     text-auto-resize: true
   TibiaText
     id: value
-    width: 88
+    size: 88 16
     anchors.top: parent.top
     anchors.right: parent.right
     text-align: topright
@@ -278,12 +278,11 @@ Panel
         image-clip: 0 0 174 34
         !tooltip: tr('Information')
         tooltip-delayed: true
-        $pressed !checked:
-          image-clip: 0 0 174 34
-        $checked !pressed:
-          image-clip: 0 0 174 34
-        $hover:
-          image-clip: 0 0 174 34
+        // on: the tab that is not open, only its icon (34x34, one frame per state)
+        $on:
+          image-clip: 0 0 34 34
+        $on pressed:
+          image-clip: 0 34 34 34
         @onClick: toggleTabBarButtons('informationButton')
 
       TibiaImageButton
@@ -296,14 +295,13 @@ Panel
         !tooltip: tr('Manage Presets')
         tooltip-delayed: true
 
-        $pressed !checked:
-          image-clip: 0 0 174 34
-        $checked !pressed:
-          image-clip: 0 0 174 34
-        $hover:
-          image-clip: 0 0 174 34
-        $disabled:
-          image-clip: 0 68 174 34
+        // on: the tab that is not open, only its icon (34x34, one frame per state)
+        $on:
+          image-clip: 0 0 34 34
+        $on pressed:
+          image-clip: 0 34 34 34
+        $on disabled:
+          image-clip: 0 68 34 34
         @onClick: toggleTabBarButtons('managePresetsButton')
 
     Panel
@@ -343,6 +341,17 @@ Panel
           text-auto-resize: true
           visible: false
           !text: tr('Only Premium players benefit from the perks and gems in the Wheel of Destiny. As a free player, you can still see any possible selected perks and gems at the Wheel of Destiny, but they have no effect.') .. '\n\n' .. tr('Get Premium to benefit from the numerous advantages of the Wheel of Destiny.')
+
+        TibiaTextMessageWarning
+          id: inspecting
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 1
+          margin-left: 6
+          margin-right: 6
+          text-auto-resize: true
+          visible: false
 
         Panel
           id: tabContent
@@ -496,6 +505,13 @@ Panel
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     visible: false
+    TibiaGuiHelp
+      id: headerInfo
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 3
+      margin-right: 18
+      !tooltip: tr('Limits:') .. '\n\149 ' .. tr('The cooldown of a spell cannot be reduced to less than 50%% of its base cooldown by any means.') .. '\n\149 ' .. tr('Resistances from gems cannot add up to more than 30%%.') .. '\n\149 ' .. tr('The range of a spell cannot be increased beyond 10 by any means.') .. '\n\149 ' .. tr('The number of chain targets cannot be increased beyond 12 by any means.')
     TibiaImageButton
       id: summaryButton
       size: 14 14
@@ -595,8 +611,7 @@ Panel
       anchors.right: parent.right
       margin-top: 3
       margin-right: 4
-      tooltip-font: Verdana Bold-11px-wheel
-      !tooltip: tr('Most Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up.') .. '\n\n' .. tr('There are always two identical Augmentations within the Wheel of\nDestiny. Regardless of the order of unlocking, bonus I will always\nbe available before bonus II.')
+      !tooltip: tr('Limits:') .. '\n\149 ' .. tr('The cooldown of a spell cannot be reduced to less than 50%% of its base cooldown by any means.') .. '\n\149 ' .. tr('Resistances from gems cannot add up to more than 30%%.') .. '\n\149 ' .. tr('The range of a spell cannot be increased beyond 10 by any means.') .. '\n\149 ' .. tr('The number of chain targets cannot be increased beyond 12 by any means.')
     ScrollablePanel
       id: tabContent
       anchors.top: parent.top
@@ -631,8 +646,7 @@ Panel
       anchors.right: parent.right
       margin-top: 3
       margin-right: 4
-      tooltip-font: Verdana Bold-11px-wheel
-      !tooltip: tr('Gems can be revealed within the Gem Atelier. Different gem qualities\nyield different amounts of mods:\n* Lesser gem: one basic mod\n* Regular gem: two basic mods\n* Greater gem: two basic mods and one supreme mod\nYou can enhance the effects of a mod by increasing its grade in the\nFragment Workshop.')
+      !tooltip: tr('Limits:') .. '\n\149 ' .. tr('The cooldown of a spell cannot be reduced to less than 50%% of its base cooldown by any means.') .. '\n\149 ' .. tr('Resistances from gems cannot add up to more than 30%%.') .. '\n\149 ' .. tr('The range of a spell cannot be increased beyond 10 by any means.') .. '\n\149 ' .. tr('The number of chain targets cannot be increased beyond 12 by any means.')
 
     ScrollablePanel
       id: tabContent

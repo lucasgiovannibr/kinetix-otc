@@ -235,17 +235,11 @@ function closeWheel()
     revertWheelChanges()
     hide()
   end
-  local function cancel()
-    done()
-    wheelWindow:show(true)
-    wheelWindow:focus()
-  end
 
   wheelWindow:hide()
-  closeWheelBox = displayGeneralBox(tr('Wheel of Destiny'),
+  closeWheelBox = displayGeneralBox(tr('Save?'),
     tr('You did not save the changes you have made to the Wheel of Destiny.\n\nWould you like to save your Wheel of Destiny changes?'),
-    { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = no }, { text = tr('Cancel'), callback = cancel } },
-    yes, cancel)
+    { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = no } }, yes, no)
 end
 
 -- store button of the footer, as in the official window
@@ -256,17 +250,19 @@ function openStore()
   end
 end
 
--- Information panel while no slice is under the mouse: the Premium notice for free accounts
--- (official text), else the help text.
+-- Information panel while no slice is under the mouse (SkillWheelPage.qml specialInfoText): whose wheel it is when it is
+-- another player's, the Premium notice for free accounts, else the help text.
 function showInformationIdle(idle)
   local information = wheelWindow.mainPanel.wheelMenu.info.tabContent.information
-  local player = g_game.getLocalPlayer()
-  local premium = not player or not player.isPremium or player:isPremium()
+  local premium = WheelOfDestiny.isPremium()
+  local own = WheelOfDestiny.canChange()
   information.tabContent:setVisible(not idle)
-  information.help:setVisible(idle and premium)
-  information.premiumNotice:setVisible(idle and not premium)
-  -- the Store button of the footer is the "Get Premium" shortcut: only free accounts see it
-  wheelWindow:getChildById('storeButton'):setVisible(not premium)
+  information.help:setVisible(idle and own and premium)
+  information.premiumNotice:setVisible(idle and own and not premium)
+  information.inspecting:setVisible(idle and not own)
+  information.inspecting:setText(tr('This is the Wheel of Destiny of %s.', WheelOfDestiny.ownerName or ''))
+  -- the Store button of the footer is the "Get Premium" shortcut: only free accounts see it, on their own wheel
+  wheelWindow:getChildById('storeButton'):setVisible(own and not premium)
 end
 
 function onGameEnd()
@@ -381,19 +377,19 @@ function toggleTabBarButtons(selectedButtonId)
   if selectedButtonId == 'informationButton' then
     informationButton:setSize(tosize("174 34"))
     informationButton:setImageSource('/images/game/wheel/informationSelection')
-    informationButton:setImageClip(torect("0 0 174 34"))
+    informationButton:setOn(false)
     managePresetsButton:setSize(tosize("34 34"))
     managePresetsButton:setImageSource('/images/game/wheel/small_manage_button')
-    managePresetsButton:setImageClip(torect("0 0 34 34"))
+    managePresetsButton:setOn(true)
     tabContent.manage:setVisible(false)
     tabContent.information:setVisible(true)
   elseif selectedButtonId == 'managePresetsButton' then
     informationButton:setSize(tosize("34 34"))
     informationButton:setImageSource('/images/game/wheel/small_information_button')
-    informationButton:setImageClip(torect("0 0 34 34"))
+    informationButton:setOn(true)
     managePresetsButton:setSize(tosize("174 34"))
     managePresetsButton:setImageSource('/images/game/wheel/manageSelect')
-    managePresetsButton:setImageClip(torect("0 0 174 34"))
+    managePresetsButton:setOn(false)
     tabContent.information:setVisible(false)
     tabContent.manage:setVisible(true)
   end

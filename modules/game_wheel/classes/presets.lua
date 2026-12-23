@@ -1,7 +1,10 @@
 -- Presets of the Wheel of Destiny: create, rename, delete, import, export, save and load.
 -- Split from wheelclass.lua; loaded right after it (see wheel.otmod).
-local defaultExportString = WheelOfDestiny.defaultExportString
 local normalizeEquipedGems = WheelOfDestiny.normalizeEquipedGems
+
+-- limits of the official client (client.exe 15.40, 1404afe90 and 1404b0980)
+WheelOfDestiny.MAX_PRESETS = 10
+WheelOfDestiny.DEFAULT_PRESET = "Default-Preset"
 
 local function checkValidName(text)
   for _, data in pairs(WheelOfDestiny.internalPreset) do
@@ -9,25 +12,214 @@ local function checkValidName(text)
       return false
     end
   end
-  return #text > 1
+  return text:trim() ~= ""
 end
 
--- "Current Preset:" and the name (two TibiaText side by side in SkillWheelDialog.qml)
+-- "Current Preset:" and the name (two TibiaText side by side in SkillWheelDialog.qml), only while there is a name
 local function updatePresetLabel(presetName)
-  wheelWindow:getChildById("presetLabel"):setText(tr("Current Preset:") .. " " .. presetName)
+  local label = wheelWindow:getChildById("presetLabel")
+  local visible = WheelOfDestiny.isLocalPlayer ~= false and not WheelOfDestiny.isPreview and
+    presetName ~= nil and presetName ~= ""
+  label:setVisible(visible)
+  label:setText(visible and tr("Current Preset:") .. " " .. presetName or "")
 end
 
--- buttons of the Manage Presets tab; dirty: the wheel has changes that are not in the current preset
+local function samePoints(first, second)
+  for i = 1, #WheelNodes do
+    if (first[i] or 0) ~= (second[i] or 0) then
+      return false
+    end
+  end
+  return true
+end
+
+-- how many vessels hold another gem
+local function gemDifferences(first, second)
+  local count = 0
+  first, second = normalizeEquipedGems(first), normalizeEquipedGems(second)
+  for i, gem in ipairs(first) do
+    if gem ~= second[i] then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+-- the wheel on the screen has changes, of points or of gems, that are not in the current preset
+function WheelOfDestiny.isPresetDirty()
+  local preset = WheelOfDestiny.currentPreset
+  if not preset or not preset.presetName then
+    return false
+  end
+  return not samePoints(preset.pointInvested or {}, WheelOfDestiny.pointInvested) or
+    gemDifferences(preset.equipedGems, WheelOfDestiny.equipedGems) > 0
+end
+
+-- buttons of the Manage Presets tab (SkillWheelPage.qml managePresetsComponent)
 local function setPresetButtons(dirty)
   local manage = wheelWindow:recursiveGetChildById("manage")
-  local function set(id, enabled, reason)
+  local function set(id, enabled, reason, tooltip)
     local button = manage:recursiveGetChildById(id)
     button:setEnabled(enabled)
-    button:getParent():setTooltip(enabled and "" or reason)
+    button:getParent():setTooltip(enabled and (tooltip or "") or reason)
   end
-  set("applyPresetChanges", dirty, tr("You haven't made any changes in the Wheel of Destiny."))
+  local more = #WheelOfDestiny.internalPreset < WheelOfDestiny.MAX_PRESETS
+  local full = tr("You have reached the maximum number of presets.")
+  set("new", more, full)
+  set("import", more, full)
+  set("applyPresetChanges", dirty, tr("You haven't made any changes in the Wheel of Destiny."),
+    tr("Any changes made to the current preset will be saved and the changed preset will be activated."))
   set("renamePreset", not dirty, "")
   set("deletePreset", #WheelOfDestiny.internalPreset > 1, tr("You cannot delete the last preset."))
+end
+
+-- ---------------------------------------------------------------- presets and gems
+
+-- the preset file and the export codes keep the mods of the gem of each vessel: the numbers of the gems change when
+-- one of them is dismantled
+local function modsOfGems(equipedGems)
+  local mods = {}
+  for vessel, id in ipairs(normalizeEquipedGems(equipedGems)) do
+    local gem = GemAtelier.getGemDataById(id)
+    if gem then
+      mods[vessel] = {
+        gem.lesserBonus,
+        gem.gemType >= 1 and gem.regularBonus or nil,
+        gem.gemType >= 2 and gem.supremeBonus or nil
+      }
+    end
+  end
+  return mods
+end
+
+local function gemHasMods(gem, mods)
+  local quality = mods[3] and 2 or mods[2] and 1 or 0
+  return gem.gemType == quality and gem.lesserBonus == mods[1] and
+    (quality < 1 or gem.regularBonus == mods[2]) and (quality < 2 or gem.supremeBonus == mods[3])
+end
+
+-- the player's gems with these mods; the gem the vessel has now comes first when two are alike.
+-- Returns the gems and whether every one was found.
+local function gemsOfMods(mods)
+  local gems, used, complete = normalizeEquipedGems(), {}, true
+  local current = normalizeEquipedGems(WheelOfDestiny.equipedGems)
+  local function take(vessel, gem)
+    gems[vessel] = gem.gemID
+    used[gem.gemID] = true
+  end
+  for vessel, quality in ipairs(GemVessels.QUALITY) do
+    local gem = GemAtelier.getGemDataById(current[vessel])
+    if mods[vessel] and gem and gem.gemType == quality and gemHasMods(gem, mods[vessel]) then
+      take(vessel, gem)
+    end
+  end
+  for vessel, quality in ipairs(GemVessels.QUALITY) do
+    if mods[vessel] and gems[vessel] < 0 then
+      for _, gem in ipairs(WheelOfDestiny.atelierGems or {}) do
+        if not used[gem.gemID] and gem.gemType == quality and gemHasMods(gem, mods[vessel]) then
+          take(vessel, gem)
+          break
+        end
+      end
+      complete = complete and gems[vessel] >= 0
+    end
+  end
+  return gems, complete
+end
+
+-- gems given by number (presets written before the official format): only the ones that exist and fit
+local function existingGems(ids)
+  local gems, complete = normalizeEquipedGems(ids), true
+  for vessel, id in ipairs(gems) do
+    local gem = GemAtelier.getGemDataById(id)
+    if id >= 0 and (not gem or gem.gemType ~= GemVessels.QUALITY[vessel]) then
+      gems[vessel], complete = -1, false
+    end
+  end
+  return gems, complete
+end
+
+-- ---------------------------------------------------------------- valid points
+
+-- every slice with points has a path of full slices to the centre, and none has more than it takes
+function WheelOfDestiny.isValidDistribution(points)
+  local reached, changed = {}, true
+  while changed do
+    changed = false
+    for index = 1, #WheelNodes do
+      if not reached[index] and (points[index] or 0) > 0 then
+        local maximum = WheelBonus[index - 1].maxPoints
+        local open = maximum == 50 or #WheelNodes[index].connecteds == 0
+        for _, id in ipairs(WheelNodes[index].connecteds) do
+          open = open or (reached[id] and points[id] >= WheelBonus[id - 1].maxPoints)
+        end
+        if points[index] > maximum then
+          return false
+        end
+        if open then
+          reached[index], changed = true, true
+        end
+      end
+    end
+  end
+  for index = 1, #WheelNodes do
+    if (points[index] or 0) > 0 and not reached[index] then
+      return false
+    end
+  end
+  return true
+end
+
+local function getSpentPoints(pointInvested)
+  local spent = 0
+  for _, value in pairs(pointInvested or {}) do
+    spent = spent + (tonumber(value) or 0)
+  end
+  return spent
+end
+
+-- Takes points out until the total fits (client.exe 140e86300): first from the slices that are not full, then from the
+-- full ones that no other slice depends on.
+-- ASSUMED(15.40): the order in which the client looks at the slices was not read; here the outer ones come first.
+function WheelOfDestiny.fitPoints(points, total)
+  points = table.copy(points)
+  local order = {}
+  for index = 1, #WheelNodes do
+    order[index] = index
+  end
+  table.sort(order, function(a, b)
+    local first, second = WheelBonus[a - 1].maxPoints, WheelBonus[b - 1].maxPoints
+    if first ~= second then
+      return first > second
+    end
+    return a < b
+  end)
+
+  local over = getSpentPoints(points) - total
+  for _, full in ipairs({ false, true }) do
+    local changed = true
+    while over > 0 and changed do
+      changed = false
+      for _, index in ipairs(order) do
+        local value = points[index] or 0
+        if over > 0 and value > 0 and (value >= WheelBonus[index - 1].maxPoints) == full then
+          local removed = math.min(over, value)
+          points[index] = value - removed
+          if WheelOfDestiny.isValidDistribution(points) then
+            over = over - removed
+            changed = true
+          else
+            points[index] = value
+          end
+        end
+      end
+    end
+  end
+  return points
+end
+
+function WheelOfDestiny.getTotalPoints()
+  return (WheelOfDestiny.points or 0) + (WheelOfDestiny.extraGemPoints or 0) + (WheelOfDestiny.scrollPoints or 0)
 end
 
 function WheelOfDestiny.showNewPreset(createPreset)
@@ -42,98 +234,7 @@ function WheelOfDestiny.showNewPreset(createPreset)
 
   newPresetWindow.contentPanel.presetName:clearText()
   newPresetWindow.contentPanel.presetCode:clearText()
-  newPresetWindow.contentPanel.copyPreset:setText(tr("Copy preset '%s'", WheelOfDestiny.currentPreset.presetName))
-end
-
-function WheelOfDestiny.onImportConfig(base64Data)
-  if not base64Data or base64Data == "" then
-    return {}
-  end
-
-  base64Data = base64Data:gsub("-", "+"):gsub("_", "/")
-  local remainder = #base64Data % 4
-  if remainder > 0 then
-    base64Data = base64Data .. string.rep("=", 4 - remainder)
-  end
-
-  -- Avoid invalid base64 code
-  if not base64.isValidBase64(base64Data) then
-    g_logger.debug(string.format("[WheelOfDestiny.onImportConfig]: Invalid base64 string: %s", base64Data))
-    return {}
-  end
-
-  local decodedData = base64.decode(base64Data)
-  local points = string.unpack_custom("I2", decodedData)
-
-  local pointInvested = {}
-  local equipedGems = {}
-
-  local index = 3
-	local usedPoints = 0
-
-  local totalPoints = WheelOfDestiny.points
-
-  local importMap = {
-    -- TL (Green) - (Top -> Bot)
-    15, 14, 9, 13, 8, 3, 7, 2, 1,
-    -- TR (Red) - (Right -> Top)
-    16, 17, 10, 18, 11, 4, 12, 5, 6,
-    -- BR (Purple) - (Right -> Bot)
-    22, 23, 28, 24, 29, 34, 30, 35, 36,
-    -- BL (Blue) - (Left -> Bot)
-    21, 20, 27, 19, 26, 33, 32, 25, 31
-  }
-
-  local unsortedPoints = {}
-  while index <= #decodedData do
-    local value = string.unpack_custom("I1", decodedData:sub(index, index))
-
-    if totalPoints then
-      if usedPoints + value > totalPoints then
-        value = totalPoints - usedPoints
-        if value < 0 then
-          value = 0
-        end
-      end
-    end
-
-    table.insert(unsortedPoints, value)
-    usedPoints = usedPoints + value 
-    index = index + 1
-
-    if index >= 39 then
-      break
-    end
-  end
-
-  for i = 1, 36 do
-    pointInvested[i] = 0
-  end
-
-  for i, value in ipairs(unsortedPoints) do
-    if importMap[i] then
-      pointInvested[importMap[i]] = value
-    end
-  end
-
-  while index <= #decodedData do
-    local value = string.unpack_custom("I1", decodedData:sub(index, index))
-    -- Convert 255 to -1 (255 means no gem in import format, -1 is used internally)
-    -- Note: Gem ID 0 is valid and should not be converted!
-    if value == 255 then
-      value = -1
-    end
-    table.insert(equipedGems, value)
-    index = index + 1
-  end
-
-  equipedGems = normalizeEquipedGems(equipedGems)
-
-  if usedPoints > points then
-    return {}
-  end
-
-  return { maxPoints = points, usedPoints = usedPoints, pointInvested = pointInvested, equipedGems = equipedGems }
+  newPresetWindow.contentPanel.copyPreset:setText(tr("Copy preset '%s'", WheelOfDestiny.currentPreset.presetName or ""))
 end
 
 function WheelOfDestiny.onImportPreset()
@@ -200,14 +301,13 @@ function WheelOfDestiny.onExportPreset()
       { text=tr('Code'), callback=codeButton },
       { text=tr('URL'), callback=urlButton },
       { text=tr('Cancel'), callback=cancelButton }
-    })
+    }, nil, cancelButton)
 end
 
 -- quick copy button of the footer (SkillWheelDialog.qml requestCopyExportCodeToClipboarClicked): the code of the
 -- wheel as it is now, through the same path as the preset export, so it imports back to the same wheel
 function WheelOfDestiny.onExportConfig()
   local preset = {
-    availablePoints = (WheelOfDestiny.points or 0) + (WheelOfDestiny.extraGemPoints or 0) + (WheelOfDestiny.scrollPoints or 0),
     pointInvested = WheelOfDestiny.pointInvested or {},
     equipedGems = WheelOfDestiny.equipedGems
   }
@@ -226,10 +326,7 @@ function WheelOfDestiny.getExportUrl(preset, vocationId)
   if code == "" then
     return ""
   end
-  -- "+", "/" and "=" of base64 have another meaning in an address
-  return PLANNER_URL .. code:gsub("[^%w%-_%.~]", function(char)
-    return string.format("%%%02X", char:byte())
-  end)
+  return PLANNER_URL .. code
 end
 
 -- vocationId (optional): the wheel vocation (1 to 5) of the code; without it, the local player's
@@ -237,69 +334,14 @@ function WheelOfDestiny.getExportCode(preset, vocationId)
   if not preset or table.empty(preset) then
     return ""
   end
-
-  local points = preset.availablePoints
-  local pointInvested = preset.pointInvested or {}
-  local dataParts = {}
-
-  local packedHeader = string.pack_custom("I2", points)
-  if not packedHeader or packedHeader == "" then
-      return ""
-  end
-
-  table.insert(dataParts, packedHeader)
-  
-  -- Export map: converts internal position to export position
-  -- This is the INVERSE of importMap used in onImportConfig
-  local exportMap = {
-    -- TL (Green) - (Top -> Bot)
-    15, 14, 9, 13, 8, 3, 7, 2, 1,
-    -- TR (Red) - (Right -> Top)
-    16, 17, 10, 18, 11, 4, 12, 5, 6,
-    -- BR (Purple) - (Right -> Bot)
-    22, 23, 28, 24, 29, 34, 30, 35, 36,
-    -- BL (Blue) - (Left -> Bot)
-    21, 20, 27, 19, 26, 33, 32, 25, 31
-  }
-  
-  -- Convert internal pointInvested array to export order
-  local exportPoints = {}
-  for i = 1, 36 do
-    exportPoints[i] = 0
-  end
-  
-  for exportIndex, internalIndex in ipairs(exportMap) do
-    exportPoints[exportIndex] = pointInvested[internalIndex] or 0
-  end
-  
-  -- Pack the points in export order
-  for _, value in ipairs(exportPoints) do
-      local packedValue = string.pack_custom("I1", value)
-      if packedValue and packedValue ~= "" then
-          table.insert(dataParts, packedValue)
-      end
-  end
-
-  -- gem of each vessel; 255 marks an empty one (gem id 0 is valid)
-  for _, gemID in ipairs(normalizeEquipedGems(preset.equipedGems)) do
-    table.insert(dataParts, string.pack_custom("I1", gemID < 0 and 255 or gemID))
-  end
-
-  local data = table.concat(dataParts)
-  if not data or data == "" then
-      return ""
-  end
-
-  local base64Data = base64.encode(data)
-  local currentVocation = (vocationId and vocationId ~= 0) and vocationId or nil
-  if not currentVocation then
+  if not vocationId or vocationId == 0 then
     local player = g_game.getLocalPlayer()
     if not player then
       return ""
     end
-    currentVocation = translateWheelVocation(player:getVocation())
+    vocationId = translateWheelVocation(player:getVocation())
   end
-  return string.format("%s%s", getVocationSt(currentVocation), base64Data)
+  return WheelPresetCodes.encode(vocationId, preset.pointInvested, modsOfGems(preset.equipedGems))
 end
 
 function WheelOfDestiny.onCancelConfig()
@@ -308,28 +350,16 @@ function WheelOfDestiny.onCancelConfig()
   newPresetWindow:hide()
 end
 
+-- error of an export code or address of the planner, "" when it is good
 function WheelOfDestiny.validadeImportCode(code)
-	if not code or code == "" or #code < 3 then
-		return "Export code does not match a valid Wheel of Destiny."
-	end
-
-	local vocationString = code:sub(1, 2)
-	local base64Data = code:sub(3)
-
-	if vocationString ~= getVocationSt(WheelOfDestiny.vocationId) then
-		return "Export code does not match the character's vocation."
-	end
-
-	-- Verify base64Data is not empty
-	if not base64Data or base64Data == "" then
-		return "Export code does not match a valid Wheel of Destiny."
-	end
-
-	local importResult = WheelOfDestiny.onImportConfig(base64Data)
-	if not importResult or table.empty(importResult) then
-		return "Export code does not match a valid Wheel of Destiny."
-	end
-	return ""
+  local data = WheelPresetCodes.decode(code)
+  if data and data.vocation ~= WheelOfDestiny.vocationId then
+    return "Export code does not match the character's vocation."
+  end
+  if not data or not WheelOfDestiny.isValidDistribution(data.points) then
+    return "Export code does not match a valid Wheel of Destiny."
+  end
+  return ""
 end
 
 function WheelOfDestiny.onEditCode(text)
@@ -395,34 +425,30 @@ function WheelOfDestiny.onConfirmCreatePreset()
   if not checkValidName(presetName) then return end
 
   local dataCopy = nil
+  local isOldCode = false
 
   if selectedOption == newPresetWindow.contentPanel.import then
     local presetCode = newPresetWindow.contentPanel.presetCode:getText()
-    local vocationString = presetCode:sub(1, 2)
-    if vocationString ~= getVocationSt(WheelOfDestiny.vocationId) then return end
-
-    local base64Data = presetCode:sub(3)
-    local loadedResult = WheelOfDestiny.onImportConfig(base64Data)
-    if table.empty(loadedResult) then return end
+    if WheelOfDestiny.validadeImportCode(presetCode) ~= "" then return end
+    local imported = WheelPresetCodes.decode(presetCode)
 
     dataCopy = {
       presetName = presetName,
-      availablePoints = loadedResult.maxPoints,
-      usedPoints = loadedResult.usedPoints,
-      pointInvested = loadedResult.pointInvested,
-      equipedGems = loadedResult.equipedGems
+      pointInvested = WheelOfDestiny.fitPoints(imported.points, WheelOfDestiny.getTotalPoints()),
+      equipedGems = imported.gems and existingGems(imported.gems) or gemsOfMods(imported.mods)
     }
+    isOldCode = imported.old
 
   elseif selectedOption == newPresetWindow.contentPanel.copyPreset then
-    dataCopy = table.copy(WheelOfDestiny.currentPreset)
-    dataCopy.presetName = presetName
-
-  elseif selectedOption == newPresetWindow.contentPanel.useEmpty then
-    local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
     dataCopy = {
       presetName = presetName,
-      availablePoints = totalPoints,
-      usedPoints = 0,
+      pointInvested = table.copy(WheelOfDestiny.currentPreset.pointInvested),
+      equipedGems = table.copy(WheelOfDestiny.currentPreset.equipedGems)
+    }
+
+  elseif selectedOption == newPresetWindow.contentPanel.useEmpty then
+    dataCopy = {
+      presetName = presetName,
       pointInvested = table.reserve(36, 0),
       equipedGems = normalizeEquipedGems()
     }
@@ -433,68 +459,33 @@ function WheelOfDestiny.onConfirmCreatePreset()
 
   wheelWindow:show(true)
   newPresetWindow:hide()
-  
-  -- When importing a preset, preserve the character's current gem equipment
-  -- Only the skill point distribution should be imported
-  -- Store current gems before they're cleared by resetWheel
-  local currentEquipedGems = table.copy(WheelOfDestiny.equipedGems)
-  local currentAtelierGems = WheelOfDestiny.atelierGems
-  local currentBasicMods = WheelOfDestiny.basicModsUpgrade
-  local currentSupremeMods = WheelOfDestiny.supremeModsUpgrade
-  
-  -- Replace imported gems with character's actual gems
-  if selectedOption == newPresetWindow.contentPanel.import then
-    dataCopy.equipedGems = currentEquipedGems
-  end
-  
-  -- Create the preset (this sets it as current)
+
   WheelOfDestiny.createPreset(presetName, dataCopy)
-  
-  -- Save to JSON file
   WheelOfDestiny.saveWheelPresets()
-  
-  -- Now apply the preset data exactly like switching presets does
-  -- This ensures proper UI reload
-  local oldPoints = table.copy(dataCopy.pointInvested)
-  local oldGems = table.copy(dataCopy.equipedGems)
+  WheelOfDestiny.showPreset(dataCopy)
 
-  resetWheel(true)
-
-  WheelOfDestiny.currentPreset.pointInvested = oldPoints
-  WheelOfDestiny.currentPreset.equipedGems = oldGems
-  
-  -- Calculate base points from current character
-  local basePoints = WheelOfDestiny.levelPoints or WheelOfDestiny.points or 0
-  local pointsInvested = dataCopy.availablePoints - (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  
-  -- Use basePoints to let create() calculate properly  -- Always use character's actual gem data, never from imported preset
-  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, basePoints, WheelOfDestiny.scrollPoints, dataCopy.pointInvested, WheelOfDestiny.usedPromotionScrolls, dataCopy.equipedGems, currentAtelierGems, currentBasicMods, currentSupremeMods)
-  
-  -- Update gem atelier vessel panel after create() has set the new gems
-  if gemAtelierWindow:isVisible() then
-    GemAtelier.refresh()
-  end
-  
-  -- Update preset label
-  updatePresetLabel(presetName)
-  
-  local presetHotCopy = wheelWindow:recursiveGetChildById("hotCopy")
-  if presetHotCopy then
-    presetHotCopy.onClick = function() 
-      WheelOfDestiny.onExportConfig()
-    end
-  end
-  
-  setPresetButtons(false)
-  
-  -- Switch to manage presets tab to show the new preset in the list
+  -- the list of the Manage Presets tab with the new preset, which is the current one
   toggleTabBarButtons('managePresetsButton')
-  
-  -- Rebuild preset list; the new preset is the current one
   scheduleEvent(function()
     WheelOfDestiny.configurePresets()
   end, 100)
 
+  if isOldCode then
+    displayInfoBox(tr('Info'), tr("You have imported an older Wheel of Destiny configuration. Some values may have changed, so please double-check your configuration!"))
+  end
+end
+
+-- the wheel shows the points and the gems of a preset; nothing is sent before Ok or Apply
+function WheelOfDestiny.showPreset(preset)
+  WheelOfDestiny.currentPreset = preset
+  WheelOfDestiny.rebuildWheel(table.copy(preset.pointInvested), table.copy(preset.equipedGems))
+  updatePresetLabel(preset.presetName)
+  setPresetButtons(false)
+  -- the row of the list, when the preset was not chosen by a click on it
+  local row = wheelWindow:recursiveGetChildById("presetList"):getSelectedRow()
+  if not row or row.presetData ~= preset then
+    WheelOfDestiny.configurePresets()
+  end
 end
 
 function WheelOfDestiny.createPreset(presetName, dataCopy)
@@ -574,10 +565,10 @@ function WheelOfDestiny.onDeletePreset()
   end
 
   local message = tr("Do you really want to delete the preset '%s'?", WheelOfDestiny.currentPreset.presetName)
-  deletePresetWindow = displayGeneralBox(tr("Delete Preset"), message, {
+  deletePresetWindow = displayGeneralBox(tr("Warning"), message, {
     { text=tr("Yes"), callback=yesOption },
     { text=tr("No"), callback=noOption }
-  })
+  }, yesOption, noOption)
 end
 
 function WheelOfDestiny.deletePreset()
@@ -593,15 +584,6 @@ function WheelOfDestiny.deletePreset()
 end
 
 local configuringPresets = false
-
--- points spent by a preset: sum of what it invested in every slice
-local function getSpentPoints(pointInvested)
-	local spent = 0
-	for _, value in pairs(pointInvested or {}) do
-		spent = spent + (tonumber(value) or 0)
-	end
-	return spent
-end
 
 function WheelOfDestiny.configurePresets()
 	if configuringPresets then
@@ -619,11 +601,6 @@ function WheelOfDestiny.configurePresets()
 		if not presetPanel:isVisible() then
 			configuringPresets = false
 			return
-		end
-
-		-- Load presets if not already loaded
-		if table.empty(WheelOfDestiny.internalPreset) then
-			WheelOfDestiny.loadWheelPresets()
 		end
 
 		presetPanel.onSelectionChange = nil
@@ -665,10 +642,7 @@ function WheelOfDestiny.onPreparePresetClick(list, selection, oldSelection)
     return
   end
 
-  local pointsArray = oldSelection.presetData.pointInvested or {}
-	local isEqual = table.compare(pointsArray, WheelOfDestiny.pointInvested)
-
-  if isEqual then
+  if not WheelOfDestiny.isPresetDirty() then
     WheelOfDestiny.onPresetClick(list, selection, oldSelection)
     return
   end
@@ -713,11 +687,11 @@ function WheelOfDestiny.onPreparePresetClick(list, selection, oldSelection)
     return false
   end
 
-  local message = tr("You have not saved the changes you made to preset '%s'.\nDo you want to save your current changes and activate the preset?", WheelOfDestiny.currentPreset.presetName)
+  local message = tr("You have not saved the changes you made to preset '%s'.\nDo you want to save your changes and activate the preset?", WheelOfDestiny.currentPreset.presetName)
   checkSavePresetWindow = displayGeneralBox(tr("Save?"), message, {
     { text=tr("Yes"), callback=yesOption },
     { text=tr("No"), callback=noOption }
-  })
+  }, yesOption, noOption)
 end
 
 function WheelOfDestiny.onPresetClick(list, selection, oldSelection)
@@ -740,70 +714,135 @@ function WheelOfDestiny.onPresetClick(list, selection, oldSelection)
     return
   end
 
-  WheelOfDestiny.currentPreset = presetData
+  WheelOfDestiny.showPreset(presetData)
+end
 
-  updatePresetLabel(presetData.presetName)
+-- ---------------------------------------------------------------- presets and the wheel of the server
 
-  local presetHotCopy = wheelWindow:recursiveGetChildById("hotCopy")
-  presetHotCopy.onClick = function() 
-    WheelOfDestiny.onExportConfig()
-  end
-
-  setPresetButtons(false)
-
-  local oldPoints = table.copy(WheelOfDestiny.currentPreset.pointInvested)
-  local oldGems = table.copy(WheelOfDestiny.currentPreset.equipedGems)
-
-  resetWheel(true)
-
-  WheelOfDestiny.currentPreset.pointInvested = oldPoints
-  WheelOfDestiny.currentPreset.equipedGems = oldGems
-  local pointsInvested = presetData.availablePoints - (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-
-  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, pointsInvested, WheelOfDestiny.scrollPoints, presetData.pointInvested, WheelOfDestiny.usedPromotionScrolls, presetData.equipedGems, WheelOfDestiny.atelierGems, WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade)
-  
-  -- Update gem atelier vessel panel after create() has set the new gems
-  if gemAtelierWindow:isVisible() then
-    GemAtelier.refresh()
+-- before the gems of a new 0x5F replace the old ones: the presets keep their gems by the mods
+function WheelOfDestiny.detachPresetGems()
+  for _, preset in ipairs(WheelOfDestiny.internalPreset) do
+    if not preset.exportString then
+      preset.mods = modsOfGems(preset.equipedGems)
+    end
   end
 end
 
-function WheelOfDestiny.determinateCurrentPreset()
-	local localGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
+-- After a 0x5F (client.exe 1404afe90): presets that are no longer possible go away, points over the total and gems
+-- the player no longer has are taken out. Returns whether something changed.
+local function adjustPresets()
+  local kept, adjusted = {}, false
+  for _, preset in ipairs(WheelOfDestiny.internalPreset) do
+    local gems, complete
+    if preset.exportString then
+      local data = WheelPresetCodes.decode(preset.exportString)
+      if data and data.vocation == WheelOfDestiny.vocationId then
+        preset.pointInvested = data.points
+        if data.gems then
+          gems, complete = existingGems(data.gems)
+        else
+          gems, complete = gemsOfMods(data.mods)
+        end
+      end
+    else
+      gems, complete = gemsOfMods(preset.mods or {})
+    end
 
-	-- the preset in use comes first: two presets can hold the same points (a copy of the current one)
-	local candidates = {}
-	for _, data in ipairs(WheelOfDestiny.internalPreset) do
-		table.insert(candidates, data == WheelOfDestiny.currentPreset and 1 or #candidates + 1, data)
-	end
-	for _, data in ipairs(candidates) do
-		local pointsArray = data.pointInvested
-		local gemsArray = data.equipedGems
+    if gems and #kept < WheelOfDestiny.MAX_PRESETS and WheelOfDestiny.isValidDistribution(preset.pointInvested) then
+      if getSpentPoints(preset.pointInvested) > WheelOfDestiny.getTotalPoints() then
+        preset.pointInvested = WheelOfDestiny.fitPoints(preset.pointInvested, WheelOfDestiny.getTotalPoints())
+        adjusted = true
+      end
+      preset.equipedGems, preset.exportString, preset.mods = gems, nil, nil
+      adjusted = adjusted or not complete
+      table.insert(kept, preset)
+    else
+      adjusted = true
+    end
+  end
+  WheelOfDestiny.internalPreset = kept
+  return adjusted
+end
 
-		if table.compare(pointsArray, WheelOfDestiny.pointInvested) and table.compare(gemsArray, localGems) then
-			WheelOfDestiny.currentPreset = data
-			updatePresetLabel(data.presetName)
+-- The preset the wheel of the server belongs to (client.exe 1404b04a0): the current one when it is the same; else the
+-- nearest one among those that only have points the wheel has too, first by the points and then by the vessels.
+local function findServerPreset()
+  local current = WheelOfDestiny.currentPreset
+  local candidates = {}
+  for _, preset in ipairs(WheelOfDestiny.internalPreset) do
+    table.insert(candidates, preset == current and 1 or #candidates + 1, preset)
+  end
 
-			local presetHotCopy = wheelWindow:recursiveGetChildById("hotCopy")
-			presetHotCopy.onClick = function() 
-				WheelOfDestiny.onExportConfig()
-			end
+  local best, bestPoints, bestGems
+  for _, preset in ipairs(candidates) do
+    local points, fits = 0, true
+    for index = 1, #WheelNodes do
+      local difference = (WheelOfDestiny.pointInvested[index] or 0) - (preset.pointInvested[index] or 0)
+      fits = fits and difference >= 0
+      points = points + difference
+    end
+    if fits then
+      local gems = gemDifferences(preset.equipedGems, WheelOfDestiny.equipedGems)
+      if not best or points < bestPoints or (points == bestPoints and gems < bestGems) then
+        best, bestPoints, bestGems = preset, points, gems
+      end
+    end
+  end
+  return best, best ~= nil and bestPoints == 0 and bestGems == 0
+end
 
-			return
-		end
-	end
+-- No preset fits (client.exe 1404b0980): the wheel goes to "Default-Preset". With the list full and none of that name,
+-- the preset with the fewest points gives its place.
+local function takeDefaultPreset()
+  local fewest
+  for index, preset in ipairs(WheelOfDestiny.internalPreset) do
+    if preset.presetName == WheelOfDestiny.DEFAULT_PRESET then
+      return preset
+    end
+    if not fewest or getSpentPoints(preset.pointInvested) <
+        getSpentPoints(WheelOfDestiny.internalPreset[fewest].pointInvested) then
+      fewest = index
+    end
+  end
+  if #WheelOfDestiny.internalPreset >= WheelOfDestiny.MAX_PRESETS then
+    table.remove(WheelOfDestiny.internalPreset, fewest)
+  end
+  local preset = { presetName = WheelOfDestiny.DEFAULT_PRESET }
+  table.insert(WheelOfDestiny.internalPreset, preset)
+  return preset
+end
 
-	-- If no matching preset found, initialize to first preset
-	if not WheelOfDestiny.currentPreset or table.empty(WheelOfDestiny.currentPreset) then
-		if not table.empty(WheelOfDestiny.internalPreset) then
-			WheelOfDestiny.currentPreset = WheelOfDestiny.internalPreset[1]
-			updatePresetLabel(WheelOfDestiny.currentPreset.presetName)
-		end
-	end
+-- Called for each 0x5F. The presets belong to the local player's own wheel and only follow a wheel with points.
+function WheelOfDestiny.syncPresets()
+  if WheelOfDestiny.isLocalPlayer == false or WheelOfDestiny.getTotalPoints() == 0 then
+    updatePresetLabel(nil)
+    setPresetButtons(false)
+    return
+  end
+
+  local adjusted = adjustPresets()
+  local preset, same = findServerPreset()
+  WheelOfDestiny.currentPreset = preset or takeDefaultPreset()
+  -- also when the wheel can only be looked at (state 0), where updateCurrentPreset does nothing
+  WheelOfDestiny.currentPreset.pointInvested = table.copy(WheelOfDestiny.pointInvested or {})
+  WheelOfDestiny.currentPreset.equipedGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
+  WheelOfDestiny.updateCurrentPreset()
+  updatePresetLabel(WheelOfDestiny.currentPreset.presetName)
+
+  if adjusted or not same then
+    WheelOfDestiny.saveWheelPresets()
+    -- ASSUMED(15.40): said once for each login; a gem reshaped or dismantled later also changes the presets, and a
+    -- message after each of those clicks would be in the way
+    if not WheelOfDestiny.presetsNoticeShown then
+      displayInfoBox(tr('Info'), tr("Your presets for the Wheel of Destiny had to be adjusted."))
+    end
+  end
+  WheelOfDestiny.presetsNoticeShown = true
 end
 
 function WheelOfDestiny.updateCurrentPreset()
-	if not WheelOfDestiny.currentPreset then
+	-- another player's wheel and the preview never reach the presets
+	if not WheelOfDestiny.currentPreset or not WheelOfDestiny.canChange() or WheelOfDestiny.isPreview then
 		return
 	end
 
@@ -815,16 +854,7 @@ function WheelOfDestiny.updateCurrentPreset()
 	-- a copy: the wheel changes its own table while points are added, and the preset only changes when it is saved
 	WheelOfDestiny.currentPreset.pointInvested = table.copy(WheelOfDestiny.pointInvested or {})
 	WheelOfDestiny.currentPreset.equipedGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
-	WheelOfDestiny.currentPreset.usedPoints = WheelOfDestiny.usedPoints or 0
-
-  local points = WheelOfDestiny.points or 0
-  local extraGemPoints = WheelOfDestiny.extraGemPoints or 0
-  local scrollPoints = WheelOfDestiny.scrollPoints or 0
-  local totalPoints = points + (extraGemPoints + scrollPoints)
-	WheelOfDestiny.currentPreset.availablePoints = totalPoints
-
-  WheelOfDestiny.currentPreset.extraGemPoints = extraGemPoints
-  WheelOfDestiny.currentPreset.presetName = WheelOfDestiny.currentPreset.presetName or "Default-Preset"
+	WheelOfDestiny.currentPreset.presetName = WheelOfDestiny.currentPreset.presetName or WheelOfDestiny.DEFAULT_PRESET
 
 	for i, data in pairs(WheelOfDestiny.internalPreset) do
 		if data.presetName == WheelOfDestiny.currentPreset.presetName then
@@ -855,82 +885,46 @@ end
 
 function WheelOfDestiny.checkApplyButton()
 	WheelOfDestiny.refreshActivePresetPoints()
-	local pointsArray = WheelOfDestiny.currentPreset.pointInvested or {}
-	local hasChanges = table.compare(pointsArray, WheelOfDestiny.pointInvested)
-
-	-- Preset buttons
-	setPresetButtons(not hasChanges)
+	setPresetButtons(WheelOfDestiny.isPresetDirty())
 
 	-- Footer buttons
 	WheelOfDestiny.updateFooterButtons()
 end
 
+-- The names and the codes of the file. The codes wait for the wheel of the server (adjustPresets), which brings the
+-- total points and the gems of the player.
 function WheelOfDestiny.loadWheelPresets()
-	WheelOfDestiny.externalPreset = {}
-	WheelOfDestiny.internalPreset = {}
+  WheelOfDestiny.internalPreset = {}
+  WheelOfDestiny.currentPreset = {}
+  WheelOfDestiny.presetsNoticeShown = false
 
-	local player = g_game.getLocalPlayer()
-	if not player then
-		return false
-	end
-
-	local playerVocation = translateWheelVocation(player:getVocation())
-	local defaultData = { presets = {{ exportString = defaultExportString[playerVocation], name = "Default-Preset" }}} -- default data
-
-	local file = "/characterdata/" .. player:getId() .. "/wheelOfDestiny.json"
-	
-	if g_resources.fileExists(file) then
-		local status, result = pcall(function()
-			return json.decode(g_resources.readFileContents(file))
-		end)
-
-		if not status then
-			WheelOfDestiny.externalPreset = defaultData
-			WheelOfDestiny.generateInternalPreset()
-			return false
-		end
-
-    if result["presets"] == nil or #result["presets"] == 0 then
-      WheelOfDestiny.externalPreset = defaultData
-    else
-		  WheelOfDestiny.externalPreset = result
-    end
-	else
-		WheelOfDestiny.externalPreset = defaultData
-	end
-
-	-- Validate preset structure
-	WheelOfDestiny.generateInternalPreset()
-	return true
-end
-
-function WheelOfDestiny.generateInternalPreset()
   local player = g_game.getLocalPlayer()
   if not player then
-    return
+    return false
   end
-  
-  local playerVocation = translateWheelVocation(player:getVocation())
 
-  
-	for k, v in pairs(WheelOfDestiny.externalPreset.presets) do
-		repeat
-		local codeString = v["exportString"]
-		local vocationString = codeString:sub(1, 2)
-		local base64Data = codeString:sub(3)
-		local data = WheelOfDestiny.onImportConfig(base64Data)
-
-		-- Invalid data
-		if table.empty(data) or vocationString ~= getVocationSt(playerVocation) then
-			table.remove(WheelOfDestiny.externalPreset.presets, k)
-      break
-		end
-
-		g_logger.debug(string.format("[WheelPresets] Adding preset '%s' with %d points", v.name, data.maxPoints))
-		table.insert(WheelOfDestiny.internalPreset, { presetName = v.name, availablePoints = data.maxPoints, usedPoints = data.usedPoints, pointInvested = data.pointInvested, equipedGems = data.equipedGems })
-
-    until true
+  local file = "/characterdata/" .. player:getId() .. "/wheelOfDestiny.json"
+  if not g_resources.fileExists(file) then
+    return true
   end
+
+  local status, result = pcall(function()
+    return json.decode(g_resources.readFileContents(file))
+  end)
+  if not status or type(result) ~= "table" then
+    return false
+  end
+
+  for _, data in ipairs(result.presets or {}) do
+    if type(data.name) == "string" and type(data.exportString) == "string" then
+      table.insert(WheelOfDestiny.internalPreset, {
+        presetName = data.name,
+        exportString = data.exportString,
+        pointInvested = table.reserve(36, 0)
+      })
+    end
+  end
+  return true
 end
 
 function WheelOfDestiny.saveWheelPresets()
@@ -947,12 +941,8 @@ function WheelOfDestiny.saveWheelPresets()
   savedData.presets = {}
 
   for _, preset in pairs(WheelOfDestiny.internalPreset) do
-    local exportStr = WheelOfDestiny.getExportCode(preset)
-    if not string.empty(exportStr) and #exportStr < 10 then
-      exportStr = defaultExportString[translateWheelVocation(player:getVocation())]
-    end
-
-    if not string.empty(exportStr) then
+    local exportStr = preset.exportString or WheelOfDestiny.getExportCode(preset)
+    if exportStr ~= "" then
       table.insert(savedData.presets, { exportString = exportStr, name = preset.presetName })
     end
   end
@@ -963,8 +953,7 @@ function WheelOfDestiny.saveWheelPresets()
   
   -- Ensure directory exists
   if not g_resources.directoryExists(directory) then
-    local success = g_resources.makeDir(directory)
-  else
+    g_resources.makeDir(directory)
   end
 
   local status, result = pcall(function() return json.encode(savedData, 2) end)

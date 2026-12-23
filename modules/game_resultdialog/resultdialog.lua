@@ -82,14 +82,17 @@ local function onBoxClosed()
     showNext()
 end
 
+-- caption of the codes that have their own (client.exe); the others use the default of
+-- TibiaMessageDialog.qml (caption: "Message")
+local TITLES = { [Codes.FORGE] = 'Conversion Error', [Codes.BOSS] = 'Free Podium of Vigour' }
+
 -- one box at a time; the next message opens when the current one is closed
 showNext = function()
     if box or #queue == 0 then
         return
     end
     local message = table.remove(queue, 1)
-    -- caption: the default of TibiaMessageDialog.qml (caption: "Message"), 15.40 QML
-    box = displayGeneralBox(tr('Message'), trServerMessage(message), { { text = tr('Ok'), callback = onBoxClosed } }, onBoxClosed,
+    box = displayGeneralBox(tr(message.title or 'Message'), trServerMessage(message.text), { { text = tr('Ok'), callback = onBoxClosed } }, onBoxClosed,
         onBoxClosed)
 end
 
@@ -100,8 +103,8 @@ local function flush()
     for _, message in ipairs(arrived) do
         if handledAll > 0 then
             handledAll = handledAll - 1
-        elseif (handled[message] or 0) > 0 then
-            handled[message] = handled[message] - 1
+        elseif (handled[message.text] or 0) > 0 then
+            handled[message.text] = handled[message.text] - 1
         else
             queue[#queue + 1] = message
         end
@@ -122,7 +125,7 @@ local function onServerError(code, message, extra)
         warnings[#warnings + 1] = { message, tonumber(extra) or 0 }
         return showNextWarning()
     end
-    table.insert(round, message)
+    table.insert(round, { text = message, title = TITLES[code] })
     if not flushEvent then
         flushEvent = addEvent(flush)
     end

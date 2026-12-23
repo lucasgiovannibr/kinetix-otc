@@ -4,7 +4,7 @@ Module
   author: OTClient team
   website: https://github.com/edubart/otclient
   sandboxed: true
-  scripts: [ widgets/uigamemap, widgets/uiitem, widgets/statsbar, widgets/verticalstatsbar, gameinterface ]
+  scripts: [ widgets/uigamemap, widgets/uiitem, widgets/statsbar, widgets/verticalstatsbar, shortcuts, gameinterface ]
   load-later:
     - game_walk
     - game_joystick
@@ -13,6 +13,7 @@ Module
     - game_healthinfo
     - game_inventory
     - game_mainpanel
+    - game_premium
     - game_prey
     - game_imbuing
     - game_imbuementtracker

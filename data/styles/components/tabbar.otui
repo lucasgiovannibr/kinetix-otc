@@ -87,3 +87,14 @@ TibiaDialogTab < TibiaButton
     anchors.fill: parent
     visible: false
 
+  // topRightIcon / topRightTooltip do QML: aviso no canto (margem 1), ligado por bar:setTabNotice
+  UIButton
+    id: notice
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 1
+    image-auto-resize: true
+    focusable: false
+    visible: false
+

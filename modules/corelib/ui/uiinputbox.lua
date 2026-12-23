@@ -163,6 +163,7 @@ function displayInputBox(title, message, okCallback, cancelCallback, defaultText
 
     local lineEdit = inputBox:addLineEdit(nil, defaultText, maxLength)
 
+    inputBox.lineEdit = lineEdit
     inputBox:display()
 
     if lineEdit and lineEdit.focus then

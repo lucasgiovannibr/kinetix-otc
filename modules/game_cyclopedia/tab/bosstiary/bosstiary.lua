@@ -109,6 +109,42 @@ local function getEffectiveBosstiaryTrackerState(raceId, serverState, confirmSer
     return desiredState
 end
 
+-- Track box of the cards: 50 bosses at most (client.exe 1401488c0, canTrackMoreBosses); a tracked one can always be removed
+local BOSS_TRACK_LIMIT = 50
+
+local function updateTrackBoxes()
+    if not UI or UI:isDestroyed() or not UI.ListBase or not UI.ListBase.BossList then
+        return
+    end
+    local canTrackMore = #(Cyclopedia.storedBosstiaryTrackerData or {}) < BOSS_TRACK_LIMIT
+    for _, card in ipairs(UI.ListBase.BossList:getChildren()) do
+        local data = card.bossData
+        if data then
+            local tracked = data.isTrackerActived == 1
+            local callback = card.Track.onCheckChange
+            card.Track.onCheckChange = nil
+            card.Track:setChecked(tracked)
+            card.Track.onCheckChange = callback
+            card.Track:setEnabled(tracked or canTrackMore)
+            card.Track:setTooltip(tr(tracked and "Uncheck this box to stop the tracking of this boss." or
+                "Check this box to track this boss in the Bosstiary Tracker."))
+        end
+    end
+end
+
+local function showTrackBox(card, data)
+    card.bossData = data
+    if data.kills < 1 then
+        return
+    end
+    card.Track:setVisible(true)
+    -- the label and the box are centred together
+    card.KillsLabel:setMarginRight(math.floor((card.Track:getWidth() + card.Track:getMarginLeft()) / 2))
+    card.Track.onCheckChange = function(_, checked)
+        Cyclopedia.setBosstiaryTrackerStatus(data.raceId, checked, true)
+    end
+end
+
 local function updateBosstiaryTrackerState(raceId, checked)
     if not Cyclopedia.Bosstiary then
         return
@@ -285,6 +321,7 @@ function Cyclopedia.setBosstiaryTrackerStatus(raceId, checked, sendToServer)
     end
 
     setBosstiaryTrackerData(trackerData)
+    updateTrackBoxes()
 
     if sendToServer ~= false then
         g_game.sendStatusTrackerBestiary(raceId, checked)
@@ -351,6 +388,7 @@ function Cyclopedia.CreateBosstiaryCreature(data)
     widget.TypeIcon:setImageSource(icons[data.category])
     widget.TypeIcon:setTooltip(Cyclopedia.bossCategoryTooltip(data.category))
     Cyclopedia.setBossProgress(widget, data.category, data.kills)
+    showTrackBox(widget, data)
 
     widget.Sprite:setOutfit(raceData.outfit)
     widget.Sprite:getCreature():setStaticWalking(1000)
@@ -460,6 +498,7 @@ function Cyclopedia.LoadBosstiaryCreature(page)
     for _, data in ipairs(Cyclopedia.Bosstiary.Creatures[page]) do
         Cyclopedia.CreateBosstiaryCreature(data)
     end
+    updateTrackBoxes()
 end
 
 function Cyclopedia.focusBosstiaryRace(raceId)

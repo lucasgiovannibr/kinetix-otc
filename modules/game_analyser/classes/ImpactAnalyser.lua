@@ -183,47 +183,7 @@ function ImpactAnalyser:create()
 		return
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = ImpactAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = ImpactAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = ImpactAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = ImpactAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onImpactExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = ImpactAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(ImpactAnalyser.window, tr('Click here to configure the Impact Analyser.'), onImpactExtra)
 end
 
 function ImpactAnalyser:reset(allTimeDps, allTimeHps)
@@ -454,18 +414,18 @@ function onImpactExtra(mousePosition)
 	menu:addOption(tr('Reset Data'), function() ImpactAnalyser:reset(false) return end)
 	menu:addOption(tr('Reset All-Time High'), function() ImpactAnalyser:setAllTimeHightDps(0);ImpactAnalyser:setAllTimeHightHps(0) end)
 	
-	-- Toggle between "Show Session Values" and "Show Current Values" based on current mode
-	local sessionOptionText = ImpactAnalyser.sessionMode and tr('Show Current Values') or tr('Show Session Values')
+	-- Toggle between "Show Session Values" and "Show Recent Values" based on current mode
+	local sessionOptionText = ImpactAnalyser.sessionMode and tr('Show Recent Values') or tr('Show Session Values')
 	menu:addOption(sessionOptionText, function()
 		ImpactAnalyser:toggleSessionMode()
 	end)
 	
 	menu:addSeparator()
 	menu:addOption(tr('Set DPS target'), function() ImpactAnalyser:openTargetConfig(true) end)
-	menu:addCheckBox(tr('DPS gauge'), dpsGaugeVisible, function()
+	addPremiumCheckBox(menu, tr('DPS gauge'), dpsGaugeVisible, function()
 		ImpactAnalyser:setDPSGauge(not dpsGaugeVisible, true)
 	end)
-	menu:addCheckBox(tr('DPS graph'), dpsGraphVisible, function()
+	addPremiumCheckBox(menu, tr('DPS graph'), dpsGraphVisible, function()
 		ImpactAnalyser:setDPSGraph(not dpsGraphVisible, true)
 	end)
 	menu:addSeparator()
@@ -474,10 +434,10 @@ function onImpactExtra(mousePosition)
 	end)
 	menu:addSeparator()
 	menu:addOption(tr('Set HPS target'), function() ImpactAnalyser:openTargetConfig(false) end)
-	menu:addCheckBox(tr('HPS gauge'), hpsGaugeVisible, function()
+	addPremiumCheckBox(menu, tr('HPS gauge'), hpsGaugeVisible, function()
 		ImpactAnalyser:setHPSGauge(not hpsGaugeVisible, true)
 	end)
-	menu:addCheckBox(tr('HPS graph'), hpsGraphVisible, function()
+	addPremiumCheckBox(menu, tr('HPS graph'), hpsGraphVisible, function()
 		ImpactAnalyser:setHPSGraph(not hpsGraphVisible, true)
 	end)
 	menu:display(mousePosition)
@@ -494,47 +454,23 @@ function ImpactAnalyser:toggleSessionMode()
 end
 
 function ImpactAnalyser:openTargetConfig(isDps)
-	local window = configPopupWindow["impactButton"]
-	window:show()
-	window:setText(tr(isDps and 'Set DPS Target' or 'Set HPS Target'))
-	window.contentPanel.dps.target:setText(ImpactAnalyser.targetDPS)
-	window.contentPanel.hps.target:setText(ImpactAnalyser.targetHPS)
-	window.contentPanel.dps:setVisible(isDps)
-	window.contentPanel.hps:setVisible(not isDps)
-
-	window.onEnter = function()
-		if isDps then
-			local value = window.contentPanel.dps.target:getText()
-			ImpactAnalyser.targetDPS = tonumber(value) or 0
-		else
-			local value = window.contentPanel.hps.target:getText()
-			ImpactAnalyser.targetHPS = tonumber(value) or 0
-		end
-		window:hide()
-	end
-
-	window.contentPanel.ok.onClick = function()
-		if isDps then
-			local value = window.contentPanel.dps.target:getText()
-			ImpactAnalyser.targetDPS = tonumber(value) or 0
-		else
-			local value = window.contentPanel.hps.target:getText()
-			ImpactAnalyser.targetHPS = tonumber(value) or 0
-		end
-		window:hide()
-	end
-	window.contentPanel.cancel.onClick = function()
-		window:hide()
+	if isDps then
+		openAnalyserValueWindow(tr('Set DPS Target'), tr('Set the desired DPS target to compare your current performance with the desired value:'),
+			ImpactAnalyser.targetDPS, function(value) ImpactAnalyser.targetDPS = value end)
+	else
+		openAnalyserValueWindow(tr('Set HPS Target'), tr('Set the desired HPS target to compare your current performance with the desired value:'),
+			ImpactAnalyser.targetHPS, function(value) ImpactAnalyser.targetHPS = value end)
 	end
 end
 
 function ImpactAnalyser:setDPSGauge(value, check)
-	ImpactAnalyser.window.contentsPanel.targetDpsLabel:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.targetDps:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.dpsGauge:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.dpsLabel:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.dps:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.separatorDps:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	ImpactAnalyser.window.contentsPanel.targetDpsLabel:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.targetDps:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.dpsGauge:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.dpsLabel:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.dps:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.separatorDps:setVisible(shown)
 
 	ImpactAnalyser.gaugeDPSVisible = value
 
@@ -544,8 +480,9 @@ function ImpactAnalyser:setDPSGauge(value, check)
 end
 
 function ImpactAnalyser:setDPSGraph(value, check)
-	ImpactAnalyser.window.contentsPanel.graphDpsPanel:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.separatorGraphHorizontalDps:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	ImpactAnalyser.window.contentsPanel.graphDpsPanel:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.separatorGraphHorizontalDps:setVisible(shown)
 
 
 	ImpactAnalyser.graphDPSVisible = value
@@ -569,12 +506,13 @@ function ImpactAnalyser:setDamageType(value, check)
 end
 
 function ImpactAnalyser:setHPSGauge(value, check)
-	ImpactAnalyser.window.contentsPanel.targetHpsLabel:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.targetHps:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.hpsGauge:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.hpsLabelGauge:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.hps:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.separatorHps:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	ImpactAnalyser.window.contentsPanel.targetHpsLabel:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.targetHps:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.hpsGauge:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.hpsLabelGauge:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.hps:setVisible(shown)
+	ImpactAnalyser.window.contentsPanel.separatorHps:setVisible(shown)
 
 	ImpactAnalyser.gaugeHPSVisible = value
 
@@ -584,7 +522,8 @@ function ImpactAnalyser:setHPSGauge(value, check)
 end
 
 function ImpactAnalyser:setHPSGraph(value, check)
-	ImpactAnalyser.window.contentsPanel.graphHealPanel:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	ImpactAnalyser.window.contentsPanel.graphHealPanel:setVisible(shown)
 
 	ImpactAnalyser.graphHPSVisible = value
 

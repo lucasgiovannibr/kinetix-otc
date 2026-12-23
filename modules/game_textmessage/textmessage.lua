@@ -234,12 +234,28 @@ local ScreenOptions = {
 
 messagesPanel = nil
 
+-- a sheet of sprites that does not load: told once a session, as the restart it asks for solves all of them.
+-- The official text goes on to say that the next start repairs the files, which this client does not promise
+local imageFileErrorTold = false
+local function onImageFileError()
+    if imageFileErrorTold or not g_game.isOnline() then
+        return
+    end
+    imageFileErrorTold = true
+    displayLocalMessage(tr('Could not load an image file. Please log out at a safe spot and restart Tibia.'), true)
+end
+
+local function onGameEnd()
+    imageFileErrorTold = false
+    clearMessages()
+end
+
 function init()
     for messageMode, _ in pairs(MessageTypes) do
         registerMessageMode(messageMode, displayMessage)
     end
 
-    connect(g_game, 'onGameEnd', clearMessages)
+    connect(g_game, { onGameEnd = onGameEnd, onImageFileError = onImageFileError })
     g_map.onClearScreenText = clearOldestScreenText
     messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
     messagesPanel.onGeometryChange = placePrivateLabel
@@ -251,7 +267,7 @@ function terminate()
         unregisterMessageMode(messageMode, displayMessage)
     end
 
-    disconnect(g_game, 'onGameEnd', clearMessages)
+    disconnect(g_game, { onGameEnd = onGameEnd, onImageFileError = onImageFileError })
     g_map.onClearScreenText = nil
     clearMessages()
     messagesPanel:destroy()
@@ -499,6 +515,8 @@ function clearMessages()
     end
 end
 
-function LocalPlayer:onAutoWalkFail(player)
-    modules.game_textmessage.displayFailureMessage(tr('There is no way.'))
+-- destination: where the walk would end (an older executable does not hand it over)
+function LocalPlayer:onAutoWalkFail(status, destination)
+    local reason = destination and getAutoWalkRefusal(self:getPosition(), destination)
+    modules.game_textmessage.displayFailureMessage(reason or tr('There is no way.'))
 end

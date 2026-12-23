@@ -43,8 +43,32 @@ HOTKEY_ACTION = {
   USE = 5,
   TEXT = 6,
   TEXT_AUTO = 7,
-  SPELL = 8
+  SPELL = 8,
+  USE_CURSOR = 9,
+  EMPTY = 10 -- the row of "New Action" before anything is chosen for it
 }
+
+-- names an action had before it took the name of the official client: the keys saved with them are kept
+local RENAMED_ACTIONS = {
+  ["Misc_Logout"] = "Misc._Logout",
+  ["Windows_Show/hide skills windows"] = "Windows_Show/hide skills window",
+  ["Windows_Show/Hide kill tracker"] = "Windows_Show/hide Kill Tracker window",
+  ["Windows_Show/hide Task Board"] = "Dialogs_Open Task Board",
+  ["Windows_Show/hide quest Log"] = "Dialogs_Open Questlog",
+  ["Dialogs_Manage Containers"] = "Dialogs_Open Manage Containers"
+}
+
+function Keybind.migrateNames(config)
+  for old, new in pairs(RENAMED_ACTIONS) do
+    local keys = config:getNode(old)
+    if keys then
+      if not config:getNode(new) then
+        config:setNode(new, keys)
+      end
+      config:remove(old)
+    end
+  end
+end
 
 function Keybind.init()
   connect(g_game, { onGameStart = Keybind.online, onGameEnd = Keybind.offline })
@@ -77,6 +101,7 @@ function Keybind.init()
   for _, preset in ipairs(Keybind.presets) do
     Keybind.configs.keybinds[preset] = g_configs.create("/controls/keybinds/" .. preset .. ".otml")
     Keybind.configs.hotkeys[preset] = g_configs.create("/controls/hotkeys/" .. preset .. ".otml")
+    Keybind.migrateNames(Keybind.configs.keybinds[preset])
   end
 
   for preset, config in pairs(Keybind.configs.hotkeys) do
@@ -88,7 +113,7 @@ function Keybind.init()
       if hotkeys then
         local hotkey = hotkeys[tostring(hotkeyId)]
         while hotkey do
-          if hotkey.data.parameter then
+          if hotkey.data and hotkey.data.parameter then
             hotkey.data.parameter = "\"" .. hotkey.data.parameter .. "\"" -- forcing quotes cause OTML is not saving them, just wow
           end
 
@@ -673,6 +698,35 @@ function Keybind.getKeybindKeys(category, action, chatMode, preset, forceDefault
   return keys
 end
 
+-- takes the key from the general and custom hotkeys of the current preset, except from the action or the custom hotkey
+-- that is getting it
+function Keybind.releaseKeyCombo(keyCombo, chatMode, exceptIndex, exceptHotkeyId)
+  if not keyCombo or keyCombo == "" or Keybind.reservedKeys[keyCombo] then
+    return
+  end
+  local preset = Keybind.currentPreset
+
+  for index, keybind in pairs(Keybind.defaultKeybinds) do
+    if index ~= exceptIndex then
+      local keys = Keybind.getKeybindKeys(keybind.category, keybind.action, chatMode, preset)
+      local primary, secondary = keys.primary == keyCombo, keys.secondary == keyCombo
+      if primary then
+        Keybind.setPrimaryActionKey(keybind.category, keybind.action, preset, "", chatMode)
+      end
+      if secondary then
+        Keybind.setSecondaryActionKey(keybind.category, keybind.action, preset, "", chatMode)
+      end
+    end
+  end
+
+  for id, hotkey in ipairs(Keybind.hotkeys[chatMode][preset] or {}) do
+    if id ~= exceptHotkeyId and (hotkey.primary == keyCombo or hotkey.secondary == keyCombo) then
+      Keybind.editHotkeyKeys(id, hotkey.primary ~= keyCombo and hotkey.primary or "",
+        hotkey.secondary ~= keyCombo and hotkey.secondary or "", chatMode)
+    end
+  end
+end
+
 function Keybind.isKeyComboUsed(keyCombo, category, action, chatMode)
   if not chatMode then
     chatMode = Keybind.chatMode
@@ -881,7 +935,9 @@ function Keybind.hotkeyCallback(hotkeyId, chatMode)
   local action = hotkey.action
   local data = hotkey.data
 
-  if action == HOTKEY_ACTION.USE_YOURSELF then
+  if action == HOTKEY_ACTION.EMPTY then
+    return
+  elseif action == HOTKEY_ACTION.USE_YOURSELF then
     g_game.useInventoryItemWith(data.itemId, g_game.getLocalPlayer(), data.subType or -1)
   elseif action == HOTKEY_ACTION.USE_CROSSHAIR then
     local item = Item.create(data.itemId)
@@ -903,6 +959,12 @@ function Keybind.hotkeyCallback(hotkeyId, chatMode)
 
     if attackingCreature:getTile() then
       g_game.useInventoryItemWith(data.itemId, attackingCreature, data.subType or -1)
+    end
+  elseif action == HOTKEY_ACTION.USE_CURSOR then
+    local item = Item.create(data.itemId)
+
+    if item then
+      modules.game_actionbar.useItemAtCursor(item, data.subType or -1)
     end
   elseif action == HOTKEY_ACTION.EQUIP then
     local item = Item.create(data.itemId)

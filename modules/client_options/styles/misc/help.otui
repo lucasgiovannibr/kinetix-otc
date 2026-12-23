@@ -1,7 +1,6 @@
 // Help (OptionsPageHelp.qml): duas molduras TibiaFrame1PixelDown com botoes de buttonWidthWidest e o "i" na ponta da
 // linha. Client Help e Compendium so aparecem em jogo (controller.isInGame); a linha vazia entre eles tambem soma um
-// espacamento. O oficial abre um seletor de arquivo (zip); aqui o Export/Import usa a pasta backup/ do diretorio de
-// gravacao (options.lua). Do projeto: Clear Cache, numa terceira moldura.
+// espacamento. O Export/Import abre o seletor de arquivo do sistema (zip, options.lua). Do projeto: Clear Cache, numa terceira moldura.
 
 HelpButton < TibiaButton
   anchors.left: parent.left

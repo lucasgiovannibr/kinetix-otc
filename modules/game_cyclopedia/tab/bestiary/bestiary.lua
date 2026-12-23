@@ -21,6 +21,11 @@ end
 -- monsters_maximum_tracked_monster in orange when it is disabled
 Cyclopedia.BESTIARY_TRACK_LIMIT = 50
 
+local function updateTrackTooltip(widget)
+    widget:setTooltip(tr(widget:isChecked() and 'Uncheck this box to stop the tracking of this creature.' or
+        'Check this box to track this creature in the Bestiary Tracker.'))
+end
+
 local function setBestiaryTrackCheck(widget, checked)
     local originalCallback = widget.onCheckChange
     widget.onCheckChange = nil
@@ -29,11 +34,9 @@ local function setBestiaryTrackCheck(widget, checked)
     widget.bestiaryTrackerState = checked
     local canTrackMore = #(Cyclopedia.storedTrackerData or {}) < Cyclopedia.BESTIARY_TRACK_LIMIT
     widget:setEnabled(checked or canTrackMore)
-    if checked or canTrackMore then
-        widget:removeTooltip()
-    else
-        widget:setTooltip(tr('You have reached the maximum number of trackable creatures. You have to remove one of your currently tracked creatures before you can add another one.'))
-    end
+    updateTrackTooltip(widget)
+    -- a disabled box shows no tooltip: the reason is in the help icon next to it
+    widget:getParent().TrackLimit:setVisible(not checked and not canTrackMore)
 end
 Cyclopedia.setBestiaryTrackCheck = setBestiaryTrackCheck
 
@@ -103,6 +106,7 @@ function Cyclopedia.onBestiaryTrackCheckChange(widget)
     end
 
     local checked = widget:isChecked()
+    updateTrackTooltip(widget)
     if widget.bestiaryTrackerState == checked then
         return
     end
@@ -306,6 +310,15 @@ function Cyclopedia.SetBestiaryDiamonds(value)
     UI.ListBase.CreatureInfo.DiamondFill:setWidth(value * 11)
 end
 
+-- chance of each group of the loot (monsters_object_rarity_*)
+local RARITIES = {
+    [0] = { "Common", "Drop Chance: More than 25%%" },
+    { "Uncommon", "Drop Chance: Between 5%% and 25%%" },
+    { "Semi-Rare", "Drop Chance: Between 1%% and 5%%" },
+    { "Rare", "Drop Chance: Between 0.5%% and 1%%" },
+    { "Very Rare", "Drop Chance: Less than 0.5%%" }
+}
+
 function Cyclopedia.CreateCreatureItems(data)
     UI.ListBase.CreatureInfo.ItemsBase.Itemlist:destroyChildren()
     local itemsPerRow = 15
@@ -323,17 +336,9 @@ function Cyclopedia.CreateCreatureItems(data)
         widget.Title:setMarginLeft(5)
         widget.Title:setMarginTop(16)
 
-        if index == 0 then
-            widget.Title:setText(tr("Common") .. ":")
-        elseif index == 1 then
-            widget.Title:setText(tr("Uncommon") .. ":")
-        elseif index == 2 then
-            widget.Title:setText(tr("Semi-Rare") .. ":")
-        elseif index == 3 then
-            widget.Title:setText(tr("Rare") .. ":")
-        else
-            widget.Title:setText(tr("Very Rare") .. ":")
-        end
+        widget.Title:setText(tr(RARITIES[index][1]) .. ":")
+        widget.Title:setPhantom(false)
+        widget.Title:setTooltip(tr(RARITIES[index][2]))
 
         local itemRows = {}
         local itemWidgets = {}
@@ -371,7 +376,11 @@ function Cyclopedia.CreateCreatureItems(data)
 
             if itemData.id == 0 then
                 itemWidget.undefinedItem:setVisible(true)
+                itemWidget.undefinedItem:setTooltip(tr(itemData.specialEvent and
+                    "You have not yet unlocked information about the special event loot." or
+                    "You have not yet unlocked information about the loot."))
             end
+            itemWidget.SpecialEvent:setVisible(itemData.specialEvent)
 
             if itemData.id > 0 then
                 if itemData.stackable then
@@ -396,7 +405,8 @@ function Cyclopedia.CreateCreatureItems(data)
                 end
                 if name ~= "" then
                     local article = name:lower():match("^[aeiou]") and "an " or "a "
-                    itemWidget:setTooltip(article .. name)
+                    name = article .. name
+                    itemWidget:setTooltip(itemData.specialEvent and tr("%s (special event loot)", name) or name)
                 end
             end
 
@@ -416,6 +426,7 @@ function Cyclopedia.groupBestiaryLoot(data)
             id = value.itemId,
             type = value.type,
             difficulty = difficulty,
+            specialEvent = (value.specialEvent or 0) ~= 0, -- only drops during an event
             stackable = value.amount == 1
         }
 
@@ -426,6 +437,108 @@ function Cyclopedia.groupBestiaryLoot(data)
         table.insert(lootData[difficulty], loot)
     end
     return lootData
+end
+
+-- charms of the shown creature --------------------------------------------------------------------------
+-- MonstersDialog.qml and client.exe 14043fd10: a click picks the slot; an empty one offers the free charms of its type
+-- (a major one only with the entry completed) and a used one offers the removal
+local charmView = { raceId = nil, level = 0, slot = nil }
+local CHARM_SLOTS = { CharmMajor = "Major Charm Slot", CharmMinor = "Minor Charm Slot" }
+
+local function updateCharmButton()
+    local info = UI.ListBase.CreatureInfo
+    local charm = charmView.slot and Cyclopedia.getAssignedCharms(charmView.raceId)[charmView.slot]
+    local option = info.CharmCombo:getCurrentOption()
+    local button = info.AssignCharm
+    info.ClearPrice:setVisible(charm ~= nil)
+    button:setMarginTop(charm and 135 or 148)
+    button:setText(tr(charm and "Clear Charm" or "Assign Charm"))
+    if charm then
+        local player = g_game.getLocalPlayer()
+        local affordable = player ~= nil and charm.cost <= player:getTotalMoney()
+        info.ClearPrice:setText(comma_value(charm.cost))
+        info.ClearPrice:setTooLowBalance(not affordable)
+        button:setDisabledReason(not affordable and tr("You do not have enough gold to clear this Charm.") or nil)
+        button.onClick = function()
+            Cyclopedia.askClearCharm(charm.id, charm.cost)
+        end
+        return
+    end
+    button:setDisabledReason(nil)
+    button:setEnabled(option ~= nil and option.data ~= nil)
+    button.onClick = function()
+        local chosen = info.CharmCombo:getCurrentOption()
+        if chosen and chosen.data then
+            Cyclopedia.askAssignCharm(chosen.data, charmView.raceId)
+        end
+    end
+end
+
+local function fillCharmCombo()
+    local combo = UI.ListBase.CreatureInfo.CharmCombo
+    combo.onOptionChange = nil
+    combo:clearOptions()
+    combo:setEnabled(false)
+    if charmView.slot and charmView.level >= 3 then
+        local charm = Cyclopedia.getAssignedCharms(charmView.raceId)[charmView.slot]
+        local major = charmView.slot == "CharmMajor"
+        local free = (major and charmView.level < 4) and {} or Cyclopedia.getFreeCharms(charmView.slot)
+        if charm then
+            combo:addOption(charm.name, charm.id)
+        elseif #free > 0 then
+            for _, entry in ipairs(free) do
+                combo:addOption(entry.name, entry.id)
+            end
+        elseif major then
+            combo:addOption(tr(charmView.level >= 4 and "No Major Charms usable" or "Bestiary Stage 3 needed"))
+        else
+            combo:addOption(tr("No Minor Charms usable"))
+        end
+        combo:setEnabled(charm == nil)
+    end
+    combo.onOptionChange = updateCharmButton
+    updateCharmButton()
+end
+
+local renderCharmSlots
+renderCharmSlots = function()
+    local info = UI.ListBase.CreatureInfo
+    local assigned = Cyclopedia.getAssignedCharms(charmView.raceId)
+    for id, slotName in pairs(CHARM_SLOTS) do
+        local charm = assigned[id]
+        local slot = info[id]
+        slot:setOn(charmView.slot == id)
+        slot.Icon:setVisible(charm ~= nil)
+        slot.Grade:setVisible(charm ~= nil and charm.tier > 0)
+        if charm then
+            slot.Icon:setImageClip({ x = charm.id * 32, y = 0, width = 32, height = 32 })
+            if charm.tier > 0 then
+                slot.Grade:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" ..
+                    math.min(charm.tier, 3))
+            end
+        end
+        slot:setTooltip(charm and charm.tooltip or tr(slotName))
+        slot.onClick = function()
+            charmView.slot = charmView.slot ~= id and id or nil
+            renderCharmSlots()
+        end
+        slot.onMouseRelease = function(_, _, button)
+            if charm and button == MouseRightButton then
+                Cyclopedia.Charms.redirect = charm.id
+                SelectWindow("charms", false)
+                return true
+            end
+            return false
+        end
+    end
+    fillCharmCombo()
+end
+
+-- a new list of charms arrived (0xD8), such as the answer to an assignment made here
+function Cyclopedia.refreshBestiaryCharms()
+    if UI and not UI:isDestroyed() and UI.ListBase and UI.ListBase.CreatureInfo and charmView.raceId then
+        renderCharmSlots()
+    end
 end
 
 function Cyclopedia.loadBestiarySelectedCreature(data)
@@ -482,36 +595,8 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         UI.ListBase.CreatureInfo.LeftBase.TrackCheck:disable()
     end ]]
 
-    local info = UI.ListBase.CreatureInfo
-    local reasons = {
-        CharmMajor = tr(data.currentLevel >= 4 and "No Major Charms usable" or "Bestiary Stage 3 needed"),
-        CharmMinor = tr("No Minor Charms usable")
-    }
-    local slotNames = { CharmMajor = "Major Charm Slot", CharmMinor = "Minor Charm Slot" }
-    local assigned = Cyclopedia.getAssignedCharms(data.id)
-    info.CharmCombo:clearOptions()
-    for id, reason in pairs(reasons) do
-        local charm = assigned[id]
-        local slot = info[id]
-        slot:setOn(false)
-        slot.Icon:setVisible(charm ~= nil)
-        slot.Grade:setVisible(charm ~= nil and charm.tier > 0)
-        if charm then
-            slot.Icon:setImageClip({ x = charm.id * 32, y = 0, width = 32, height = 32 })
-            if charm.tier > 0 then
-                slot.Grade:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" ..
-                    math.min(charm.tier, 3))
-            end
-        end
-        slot:setTooltip(charm and charm.tooltip or tr(slotNames[id]))
-        slot.onClick = function()
-            info.CharmMajor:setOn(false)
-            info.CharmMinor:setOn(false)
-            slot:setOn(true)
-            info.CharmCombo:clearOptions()
-            info.CharmCombo:addOption(charm and charm.name or reason)
-        end
-    end
+    charmView.raceId, charmView.level, charmView.slot = data.id, data.currentLevel or 0, nil
+    renderCharmSlots()
 
     Cyclopedia.ensureStoredRaceIDsPopulated()
 
@@ -543,6 +628,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     local attack = data.currentLevel > 1 and attackIcons[data.attackMode] or nil
     UI.ListBase.CreatureInfo.SubTextLabel:setVisible(attack ~= nil)
     UI.ListBase.CreatureInfo.SpellIcon:setVisible(attack ~= nil and attack ~= "noattack")
+    UI.ListBase.CreatureInfo.AttackUnknown:setVisible((data.currentLevel or 0) <= 1)
     if attack then
         UI.ListBase.CreatureInfo.SubTextLabel:setImageSource(icons .. attack)
     end
@@ -566,7 +652,8 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     setInfoTooltip(tr("Occurrence: %s", occurrence and tr(occurrence) or "?"), "DiamondBase",
         "DiamondFill")
     setInfoTooltip(attackTooltips[attack] and tr(attackTooltips[attack]) or "", "SubTextLabel")
-    setInfoTooltip(tr("Creature casts spells or uses spells"), "SpellIcon")
+    setInfoTooltip(tr("Creature casts spells or uses skills"), "SpellIcon")
+    setInfoTooltip(tr("Attack Range: Unknown"), "AttackUnknown")
     setInfoTooltip(tr("Charm Points (if fully unlocked)"), "BonusIcon", "BonusValue")
     for i, text in ipairs({ "Hit Points", "Experience", "Speed", "Armor", "Mitigation" }) do
         setInfoTooltip(tr(text), "Icon" .. i, "Value" .. i)
@@ -789,6 +876,7 @@ function Cyclopedia.CreateBestiaryCreaturesItem(data)
 
     if data.currentLevel >= 4 then
         widget.Finalized:setVisible(true)
+        widget.Finalized:setTooltip(tr("You have unlocked all information about this creature."))
         widget.KillsLabel:setVisible(false)
         widget.Sprite:getCreature():setShader("")
     else

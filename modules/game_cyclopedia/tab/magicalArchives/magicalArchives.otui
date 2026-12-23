@@ -153,6 +153,13 @@ UIWidget
     height: 415
     !text: tr('Spell/Rune Information')
 
+    TibiaText
+      id: hint
+      anchors.centerIn: parent
+      text-auto-resize: true
+      !text: tr('Select a spell to view detailed information.')
+      visible: false
+
     ArchiveRaisedFrame
       id: header
       anchors.top: parent.top

@@ -165,6 +165,22 @@ function UIDialogTabBar:setTabEnabled(tabId, enabled, disabledTooltip)
     end
 end
 
+-- official topRightIcon / topRightTooltip: a notice in the corner of the tab, without an icon it goes away
+function UIDialogTabBar:setTabNotice(tabId, icon, tooltip)
+    local tab = self:getTab(tabId)
+    local notice = tab and tab:getChildById('notice')
+    if not notice then
+        return
+    end
+    notice:setVisible(icon ~= nil)
+    if icon then
+        notice:setImageSource(icon)
+        notice:setTooltip(tooltip or '')
+        -- it covers a corner of the tab: a click there still opens the tab
+        notice.onClick = function() tab:onClick() end
+    end
+end
+
 function UIDialogTabBar:layoutTabs()
     local tabs = self.tabs
     if not tabs or #tabs == 0 then

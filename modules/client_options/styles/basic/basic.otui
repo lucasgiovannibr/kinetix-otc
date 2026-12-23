@@ -170,7 +170,7 @@ OptionPage
         OptionLine
           id: fullscreen
           !text: tr('Full Screen Mode')
-          !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+Shift+F will have the same effect.')
+          !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+F will have the same effect.')
 
     BasicSection
       id: soundSection

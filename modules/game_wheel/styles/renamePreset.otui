@@ -12,7 +12,7 @@ NewMainWindow
 
     TibiaText
       id: presetNameLabel
-      !text: tr('Preset Name:')
+      !text: tr('Preset name:')
       anchors.top: parent.top
       anchors.left: parent.left
       text-auto-resize: true
@@ -23,7 +23,7 @@ NewMainWindow
       anchors.left: prev.right
       margin-left: 6
       margin-top: 2
-      !tooltip: tr('Presets names need to be unique. Also, this field must not be empty.')
+      !tooltip: tr('Preset names need to be unique. Also, this field must not be empty.')
 
     TextEdit
       id: presetName

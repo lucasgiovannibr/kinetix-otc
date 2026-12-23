@@ -203,6 +203,36 @@ local function addLine(rows, kind, text, color, colored)
     return row
 end
 
+-- the coin right after an amount: the text leaves COIN_ROOM for it. prefix: the text up to the amount
+local COIN_ROOM = '    '
+local function addCoin(row, prefix)
+    local measure = g_ui.createWidget('TibiaText', row)
+    measure:hide()
+    measure:setFont(row.text:getFont())
+    measure:setText(prefix)
+    local width = measure:getTextSize().width
+    measure:destroy()
+    if width + 13 > row.text:getWidth() then
+        return
+    end
+    local coin = g_ui.createWidget('CharacterTradeLineCoin', row)
+    coin:setId('coin')
+    coin:setMarginLeft(row.text:getMarginLeft() + width + 1)
+end
+
+-- line with an amount of coins as its last argument
+local function addCoinLine(rows, kind, text, ...)
+    local args, colored = { ... }, {}
+    for i, value in ipairs(args) do
+        colored[i] = white(value)
+    end
+    colored[#colored] = colored[#colored] .. COIN_ROOM
+    local row = addLine(rows, kind, tr(text, unpack(colored)), COLOR_TEXT, true)
+    local amount = args[#args]
+    args[#args] = '\1' -- marks where the amount goes
+    addCoin(row, tr(text, unpack(args)):match('^[^\1]*') .. amount)
+end
+
 local function drawConditions()
     local box = window.conditionsBox
     box.hint:setText(tr(HINT_CONDITIONS))
@@ -336,13 +366,13 @@ local function drawSummary()
         return
     end
 
-    addLine(rows, 'yes', tr('You will be auctioning your character %s with a starting price of %s Tibia Coins.',
-        white(state.base.name), white(comma_value(state.price))), COLOR_TEXT, true)
+    addCoinLine(rows, 'yes', 'You will be auctioning your character %s with a starting price of %s',
+        state.base.name, comma_value(state.price))
     addLine(rows, 'yes', tr('The auction will start at the next server save and end on %s.',
         white(os.date('%Y-%m-%d, %H:%M:%S', state.endTime))), COLOR_TEXT, true)
-    addLine(rows, 'yes', tr(
-        'By confirming the auction, an auction fee of %s Tibia Coins becomes due which will be deducted from your account\'s Tibia Coins balance. Further, 12%% of the auction\'s sales revenue will be kept as commission.',
-        white(comma_value(summary.fee))), COLOR_TEXT, true)
+    addCoinLine(rows, 'yes',
+        'By confirming the auction, an auction fee of %s becomes due which will be deducted from your account\'s Tibia Coins balance. Further, 12%% of the auction\'s sales revenue will be kept as commission.',
+        comma_value(summary.fee))
     addLine(rows, 'warning', tr(
         'The 14 days refund period for certain services purchased in the Store expires by putting this character on auction.'),
         COLOR_TEXT)

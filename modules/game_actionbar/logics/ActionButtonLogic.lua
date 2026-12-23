@@ -291,35 +291,23 @@ local function executeSpecialAction(specialActionId)
     end
 end
 
-local function use_item_at_cursor_position(button)
-    if not button or not button.item then
+-- uses the object on what is under the mouse cursor (buttons and custom hotkeys). With nothing of the map there the
+-- official client only says so in the status line
+function useItemAtCursor(item, subType)
+    local function invalidTarget()
+        modules.game_textmessage.displayStatusMessage(tr('Invalid target.'))
         return false
     end
 
-    local item = button.item:getItem()
-    if not item then
-        return false
-    end
-
-    local subType = button.item:getItemSubType() or -1
-    local function safeStartUseWith()
-        modules.game_interface.startUseWith(item, subType)
-        return false
-    end
-
-    local mapPanel = modules.game_interface and modules.game_interface.getMapPanel and modules.game_interface.getMapPanel()
-    if not mapPanel then
-        return safeStartUseWith()
-    end
-
+    local mapPanel = modules.game_interface.getMapPanel()
     local mousePosition = g_window.getMousePosition()
-    if not mapPanel:containsPoint(mousePosition) then
-        return safeStartUseWith()
+    if not mapPanel or not mapPanel:containsPoint(mousePosition) then
+        return invalidTarget()
     end
 
     local mapPosition = mapPanel:getPosition(mousePosition)
     if not mapPosition then
-        return safeStartUseWith()
+        return invalidTarget()
     end
 
     local localPlayer = g_game.getLocalPlayer()
@@ -332,23 +320,23 @@ local function use_item_at_cursor_position(button)
 
     local tile = g_map.getTile(mapPosition)
     if not tile then
-        return safeStartUseWith()
+        return invalidTarget()
     end
 
-    local useThing = nil
+    local useThing
     if item:isFluidContainer() or item:isMultiUse() then
         useThing = tile:getTopMultiUseThing()
     else
         useThing = tile:getTopUseThing()
     end
-
     if not useThing then
-        return safeStartUseWith()
+        return invalidTarget()
     end
 
     g_game.useWith(item, useThing, subType)
     return true
 end
+
 -- Smart mode (official hotkeys_equip_smart_mode): an object that changes when worn (a ring) is unequipped by the same
 -- action. The worn object points back to the object of the action (appearance flag changedtoexpire).
 local smartModeObjects = nil
@@ -436,7 +424,7 @@ function onExecuteAction(button, isPress)
         end
 
         if action == UseTypes["UseAtCursorPosition"] then
-            use_item_at_cursor_position(button)
+            useItemAtCursor(button.item:getItem(), button.item:getItemSubType() or -1)
         end
 
         if action == UseTypes["UseOnTarget"] then

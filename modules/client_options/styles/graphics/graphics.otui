@@ -46,7 +46,7 @@ OptionPage
       OptionCheck
         id: fullscreen
         !text: tr('Full Screen Mode')
-        !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+Shift+F will have the same effect.')
+        !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+F will have the same effect.')
       OptionCheck
         id: scaleOnlyIntegralMultiples
         !text: tr('Scale Using Only Integral Multiples')
@@ -89,7 +89,7 @@ OptionPage
           margin-left: 17
           !text: tr('Current Frame Rate: %d fps', 0)
         OptionInfo
-          !tooltip: tr('Frames drawn in the last second.')
+          !tooltip: tr('If you are logged into the game, you can see your current frame rate here. Press Alt+F8 to show or hide your current frame rate in the game window.')
       OptionCheck
         id: showFps
         !text: tr('Show Frame Rate')

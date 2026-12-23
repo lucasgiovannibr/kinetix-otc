@@ -1166,7 +1166,6 @@ GemStaticTooltips = {
 	[0] = "You need at least %s gold to reveal gems of this quality.",
 	[1] = "You have no unrevealed gems of this quality.",
 	[2] = "You must be inside a protection zone to reveal gems.",
-	[4] = "You must be inside a protection zone to reshape gems.",
 	[3] = "You can carry a maximum of 600 revealed gems. Destroy some to reveal more."
 }
 

@@ -138,6 +138,17 @@ local function openOverStore(window)
     return window
 end
 
+-- types of 0xE0 and the caption of each one (client.exe 15.40); 0xFE has 0 purchase and 1 transfer
+local STORE_ERROR_PURCHASE_FAILED, STORE_ERROR_PURCHASE_ERROR = 0, 1
+local STORE_ERROR_CAPTIONS = {
+    [STORE_ERROR_PURCHASE_FAILED] = 'Purchase failed',
+    [STORE_ERROR_PURCHASE_ERROR] = 'Purchase failed',
+    [2] = 'Failed to retrieve Coins History',
+    [3] = 'Failure!',
+    [4] = 'Information',
+}
+local STORE_SUCCESS_TRANSFER = 1
+
 -- message of the Store: bold text, as wide as the text needs
 local function showStoreMessage(title, message)
     local box = displayErrorBox(title, message)
@@ -470,7 +481,7 @@ local function renderDescription(panel, text, errorText, product)
     container:destroyChildren()
 
     if errorText then
-        addDescriptionText(container, errorText, true)
+        addDescriptionText(container, errorText .. (text and text ~= "" and "\n" or ""), true) -- and an empty line
     end
 
     if text and text ~= "" then
@@ -794,12 +805,20 @@ end
 
 -- Discount of an offer as "-20%, 3 d left" (saleStringShort of the 15.40 client, FUN_14058fa50/FUN_14058f6d0); nil when
 -- it is not on sale: state SALE, a price below the one before and an end date.
+local function isOnSale(offer)
+    return offer.state == GameStore.States.STATE_SALE and (offer.validUntil or 0) ~= 0 and
+        offer.price < (offer.basePrice or 0)
+end
+
+local function getSalePercent(offer)
+    return math.floor((1 - offer.price / offer.basePrice) * 100 + 0.5)
+end
+
 local function getSaleShort(offer)
-    if offer.state ~= GameStore.States.STATE_SALE or (offer.validUntil or 0) == 0 or
-        offer.price >= (offer.basePrice or 0) then
+    if not isOnSale(offer) then
         return nil
     end
-    local percent = math.floor((1 - offer.price / offer.basePrice) * 100 + 0.5)
+    local percent = getSalePercent(offer)
     local left = offer.validUntil - os.time()
     if left <= 0 then
         return string.format("-%d%%", percent)
@@ -811,6 +830,43 @@ local function getSaleShort(offer)
         time = tr("%d h left", math.floor(left / 3600))
     end
     return string.format("-%d%%, %s", percent, time)
+end
+
+-- time left of a sale written in full, empty when it is over
+local function getSaleTimeLeft(offer)
+    local left = offer.validUntil - os.time()
+    if left <= 0 then
+        return ""
+    end
+    local days, hours = math.floor(left / 86400), math.floor(left / 3600)
+    if days > 0 then
+        return days == 1 and tr("%d day left", days) or tr("%d days left", days)
+    elseif hours > 0 then
+        return hours == 1 and tr("%d hour left", hours) or tr("%d hours left", hours)
+    end
+    return tr("less than one hour left")
+end
+
+local function getCoinAmountText(amount)
+    if amount == 0 then
+        return tr("Free")
+    end
+    return amount == 1 and tr("%s Tibia Coin", 1) or tr("%s Tibia Coins", formatNumberWithCommas(amount))
+end
+
+-- the official client opens the description with every quantity on sale: when it ends and both prices
+-- ASSUMED(15.40): the wording of the amounts; the official language file has no text for them
+local function getSaleDescription(product, offers)
+    local text = ""
+    for _, offer in ipairs(offers) do
+        if isOnSale(offer) then
+            text = text .. tr("Sale for %s %d ends: %s (%s)", trServer(product.name), offer.count or 1,
+                os.date("%Y-%m-%d, %H:%M:%S", offer.validUntil), getSaleTimeLeft(offer)) .. "\n" ..
+                tr("Sale price: %s (-%d%%, original price: %s)", getCoinAmountText(offer.price), getSalePercent(offer),
+                    getCoinAmountText(offer.basePrice)) .. "\n\n"
+        end
+    end
+    return text
 end
 
 -- StoreHighlightState/StoreHighlightImage: text, style (colour) and corner flag of each state
@@ -839,6 +895,7 @@ local function createProductRow(list, product, offers)
 
     local stack = row:getChildById('StackOffers')
     stack:setHeight(#offers * 22 - 2)
+    local available = false
     local highlighted -- the first amount with a state gives the flag and the colour of the name
     for _, offer in ipairs(offers) do
         local highlight = HIGHLIGHTS[offer.state]
@@ -852,9 +909,14 @@ local function createProductRow(list, product, offers)
                 line:getChildById('count'):setStyle(highlight.style)
             end
         end
-        if offer.disabled then
-            row:setOpacity(0.5)
+        available = available or not offer.disabled
+    end
+    -- StoreOfferDisplay.qml: only a product with every quantity blocked is dimmed, under a black cover
+    if not available then
+        for _, id in ipairs({ 'image', 'flag', 'lblName', 'StackOffers' }) do
+            row:getChildById(id):setOpacity(0.5)
         end
+        row:getChildById('cover'):setVisible(true)
     end
 
     if highlighted then
@@ -1368,7 +1430,11 @@ local function showPurchaseSuccess(message)
     window:focus()
 end
 
-function onParseStoreGetPurchaseStatus(purchaseStatus)
+function onParseStoreGetPurchaseStatus(purchaseStatus, successType)
+    if successType == STORE_SUCCESS_TRANSFER then
+        destroyWindow(processingWindow)
+        return showStoreMessage(tr('Success!'), trServer(purchaseStatus))
+    end
     local focused = controllerShop.ui.panelItem.listProduct:getFocusedChild()
     reselectProduct = currentPage.kind ~= "home" and focused and focused.product.name or nil
     destroyWindow({processingWindow, messageBox})
@@ -1377,6 +1443,16 @@ function onParseStoreGetPurchaseStatus(purchaseStatus)
 end
 
 local currentProducts = {}
+
+-- the page is asked again after a refused purchase too, and the same product stays selected
+local function refreshAfterError()
+    if not controllerShop.ui:isVisible() then
+        return
+    end
+    local focused = controllerShop.ui.panelItem.listProduct:getFocusedChild()
+    reselectProduct = currentPage.kind ~= "home" and focused and focused.product.name or nil
+    reloadCurrentPage()
+end
 
 -- the product and the offer (quantity) of an id among the products on screen
 GameStore.findOffer = function(offerId)
@@ -1481,6 +1557,9 @@ function onParseStoreCreateProducts(storeProducts)
     if storeProducts.categoryName == "Search" then
         currentPage = { kind = "search", text = lastSearchText }
         showSearchEntry()
+        if storeProducts.tooManyResults and #(storeProducts.offers or {}) > 0 then
+            showStoreMessage(tr('Information'), tr("Your search for '%s' hit many results and not all are shown.\nYou might consider to repeat your search with a more precise search string.", lastSearchText))
+        end
     else
         currentPage = { kind = "category", name = storeProducts.categoryName }
         showInMenu(storeProducts.categoryName)
@@ -1719,14 +1798,18 @@ function onParseStoreGetCategories(buttons)
     end
 end
 
-function onParseStoreError(errorMessage)
+function onParseStoreError(errorMessage, errorType)
     destroyWindow(processingWindow)
     PurchaseData.onStoreError() -- a "Details" still waiting for 0xCB gets the error instead
     local searched = errorMessage:match('^No results found for "(.*)"%.$')
     if searched then
         return showStoreMessage(tr('Information'), tr("There are no search results for '%s'.", searched))
     end
-    showStoreMessage(controllerShop.ui:getText(), trServer(errorMessage))
+    if errorType == STORE_ERROR_PURCHASE_FAILED or errorType == STORE_ERROR_PURCHASE_ERROR then
+        refreshAfterError() -- before the message, which hides the Store
+    end
+    local caption = STORE_ERROR_CAPTIONS[errorType]
+    showStoreMessage(caption and tr(caption) or controllerShop.ui:getText(), trServer(errorMessage))
 end
 
 -- /*=============================================
@@ -2008,7 +2091,8 @@ local function showPurchaseConfirmation(product, offer, data, accept, useTokens,
 end
 
 -- 0xFC and the "Processing purchase" box, closed by the answer of the server
-GameStore.buyOffer = function(offerId, cosmeticTokens, buyType, name, sex)
+-- configuring: the server answers with a dialog to fill in, and the box has its own texts
+GameStore.buyOffer = function(offerId, cosmeticTokens, buyType, name, sex, configuring)
     PurchaseData.reportViewedOffers()
     fixServerNoSend0xF2()
     g_game.buyStoreOffer(offerId, cosmeticTokens == true, buyType, name or '', sex or 0)
@@ -2016,7 +2100,9 @@ GameStore.buyOffer = function(offerId, cosmeticTokens, buyType, name, sex)
     local function closeWindow()
         destroyWindow(processingWindow)
     end
-    processingWindow = displayGeneralBox(tr('Processing purchase'), tr('Your purchase is being processed.'), {
+    local title = configuring and tr('Processing request') or tr('Processing purchase')
+    local text = configuring and tr('Your request is being processed. Please wait.') or tr('Your purchase is being processed.')
+    processingWindow = displayGeneralBox(title, text, {
         { text = tr('Ok'), callback = closeWindow },
         anchor = 50
     }, closeWindow, closeWindow)
@@ -2068,14 +2154,17 @@ local function wrapTooltipText(text)
     return table.concat(lines, "\n")
 end
 
--- why the offer cannot be bought: the reasons of the server (one per line) and the missing balance
+-- why the offer cannot be bought: the reasons of the server (one per line) or, without them, the missing balance
 local function getUnavailableReasons(offer, product, useTokens)
     local reasons = {}
-    if offer.disabled and offer.reasonIdDisable then
-        local text = reasonCategory[offer.reasonIdDisable + 1]
-        for reason in tostring(text or ""):gmatch("[^\n]+") do
-            reasons[#reasons + 1] = trServer(reason)
+    if offer.disabled then
+        for _, id in ipairs(offer.disabledReasons or { offer.reasonIdDisable }) do
+            local text = reasonCategory[id + 1]
+            for reason in tostring(text or ""):gmatch("[^\n]+") do
+                reasons[#reasons + 1] = trServer(reason)
+            end
         end
+        return reasons
     end
     if useTokens then
         if getTokenBalance() < offer.price then
@@ -2152,6 +2241,8 @@ function chooseOffert(self, focusedChild)
         PurchaseData.requestOfferDescription(subOffers[1].id)
     end
 
+    local offers = not table.empty(subOffers) and subOffers or { product }
+    description = getSaleDescription(product, offers) .. (description or "")
     renderDescription(panel, description, nil, product)
 
     local data = getProductData(product)
@@ -2190,9 +2281,6 @@ function chooseOffert(self, focusedChild)
     local offerStackPanel = panel:getChildById('StackOffers')
     offerStackPanel:destroyChildren()
 
-    local offers = not table.empty(subOffers) and subOffers or { product }
-    local anyAvailable = false
-    local unavailableButton = nil
 
     local function addOfferPanel(offer, useTokens)
         local offerPanel = g_ui.createWidget('StoreOfferPanel', offerStackPanel)
@@ -2228,12 +2316,10 @@ function chooseOffert(self, focusedChild)
         local reasons = getUnavailableReasons(offer, product, useTokens)
         if offer.disabled or #reasons > 0 then
             btnBuy:disable()
-            unavailableButton = configure and "Configure" or "Buy"
             if #reasons > 0 then
                 setUnavailableTooltip(offerPanel, btnBuy, reasons)
             end
         else
-            anyAvailable = true
             btnBuy:setEnabled(true)
         end
 
@@ -2245,7 +2331,8 @@ function chooseOffert(self, focusedChild)
             local function acceptFunc()
                 destroyWindow(acceptWindow)
                 if affordable() then
-                    GameStore.buyOffer(offer.id, useTokens, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
+                    GameStore.buyOffer(offer.id, useTokens, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER, nil, nil,
+                        asksServer)
                 else
                     showStoreMessage(controllerShop.ui:getText(), useTokens and
                         tr("You do not have enough Cosmetic Tokens.") or tr("You don't have enough coins"))
@@ -2274,10 +2361,17 @@ function chooseOffert(self, focusedChild)
         end
     end
 
-    if not anyAvailable and unavailableButton then
-        renderDescription(panel, description, tr(
-            "The product is currently not available for this character. See the %s button tooltip for details.",
-            tr(unavailableButton)), product)
+    -- the red note is only for what the server blocks; missing coins stay in the tooltip of the button
+    local blocked = 0
+    for _, offer in ipairs(offers) do
+        blocked = blocked + (offer.disabled and 1 or 0)
+    end
+    if blocked > 0 then
+        local button = tr(product.configurable and product.name ~= "Hireling Sex Change" and "Configure" or "Buy")
+        renderDescription(panel, description, blocked == #offers and
+            tr("The product is currently not available for this character. See the %s button tooltip for details.", button) or
+            tr("Not all quantities are currently available for this character. See the %s button tooltip for details.", button),
+            product)
     end
 
     layoutBuyArea(panel)
@@ -2346,6 +2440,10 @@ end
 
 function transferPoints()
     destroyWindow(transferPointsWindow)
+    local _, giftable = getCoinsBalance()
+    if giftable < coinPacketSize then
+        return showStoreMessage(tr('Gifting not possible'), tr("You don't have enough coins to gift."))
+    end
     transferPointsWindow = g_ui.displayUI('style/transferpoints')
     transferPointsWindow:show()
     openOverStore(transferPointsWindow)

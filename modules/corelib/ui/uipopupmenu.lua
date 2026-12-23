@@ -126,7 +126,8 @@ function UIPopupMenu:onGeometryChange(newRect, oldRect)
     self:bindRectToParent()
 end
 
-function UIPopupMenu:addOption(optionName, optionCallback, shortcut, disabled)
+-- shortcutStyle: another style for the text at the right end, as the blue "(Store)"
+function UIPopupMenu:addOption(optionName, optionCallback, shortcut, disabled, shortcutStyle)
     local optionWidget = g_ui.createWidget(self:getStyleName() .. 'Button', self)
     optionWidget.onClick = function(widget)
         self:destroy()
@@ -135,7 +136,7 @@ function UIPopupMenu:addOption(optionName, optionCallback, shortcut, disabled)
     optionWidget:setText(optionName)
     local shortcutWidth = 0
     if shortcut then
-        local shortcutLabel = g_ui.createWidget(self:getStyleName() .. 'ShortcutLabel', optionWidget)
+        local shortcutLabel = g_ui.createWidget(shortcutStyle or self:getStyleName() .. 'ShortcutLabel', optionWidget)
         shortcutLabel:setText(shortcut)
         shortcutWidth = shortcutLabel:getTextSize().width
     end
@@ -166,7 +167,8 @@ function UIPopupMenu:addText(text)
     self:setWidth(math.max(self:getWidth(), width))
 end
 
-function UIPopupMenu:addCheckBox(text, checked, callback)
+-- shortcut: text at the right end of the entry, optionally in its own style
+function UIPopupMenu:addCheckBox(text, checked, callback, shortcut, shortcutStyle)
     local checkBox = g_ui.createWidget(self:getStyleName() .. 'CheckBox', self)
     checkBox:setText(text)
     checkBox:setChecked(checked or false)
@@ -175,7 +177,13 @@ function UIPopupMenu:addCheckBox(text, checked, callback)
         self:destroy()
         callback(checkBox, checkBox:isChecked())
     end
-    self:setWidth(math.max(self:getWidth(), self:getEntryWidth(checkBox)))
+    local shortcutWidth = 0
+    if shortcut then
+        local shortcutLabel = g_ui.createWidget(shortcutStyle or self:getStyleName() .. 'ShortcutLabel', checkBox)
+        shortcutLabel:setText(shortcut)
+        shortcutWidth = shortcutLabel:getTextSize().width
+    end
+    self:setWidth(math.max(self:getWidth(), self:getEntryWidth(checkBox, shortcutWidth)))
     return checkBox
 end
 

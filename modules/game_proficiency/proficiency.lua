@@ -367,6 +367,40 @@ function initTopBarProficiency(attempts)
     end, 500) -- 500ms delay
 end
 
+-- progress of the weapon in the hand to its next level; nil without a weapon, zero while the server did not answer
+function getEquippedProgress()
+    local player = g_game.getLocalPlayer()
+    local item = player and player:getInventoryItem(InventorySlotLeft)
+    if not item then
+        return nil
+    end
+    local cacheData = WeaponProficiency.cacheList[item:getId()]
+    local exp = cacheData and cacheData.exp or 0
+    local thingType = item.getThingType and item:getThingType() or nil
+    local level = ProficiencyData:getCurrentLevelByExp(item, exp, false, thingType) or 0
+    local percent = ProficiencyData:getLevelPercent(exp, level + 1, item, thingType) or 0
+    local levelExp = level > 0 and ProficiencyData:getMaxExperienceByLevel(level, item, thingType) or 0
+    local nextLevelExp = ProficiencyData:getMaxExperienceByLevel(level + 1, item, thingType) or 0
+    return {
+        percent = math.min(100, math.max(0, percent)),
+        nextLevelExp = nextLevelExp,
+        tooltip = tr('Proficiency Progress: %s / %s', tostring(exp - levelExp), tostring(nextLevelExp - levelExp))
+    }
+end
+
+function hasPerkToChoose()
+    return WeaponProficiency.hasUnusedPerk == true
+end
+
+-- the tree over the progress bar of the status bars
+function updateProficiencyTree(tree)
+    local available = hasPerkToChoose()
+    tree:setOn(available)
+    -- without a new perk the mouse reaches the progress bar behind it
+    tree:setPhantom(not available)
+    tree:setTooltip(available and tr("New perks are available for your current weapon's Proficiency!") or nil)
+end
+
 -- Update the proficiency progress bar in the top bar
 function updateTopBarProficiency()
     -- Access StatsBar through modules.game_interface
@@ -375,8 +409,15 @@ function updateTopBarProficiency()
         return
     end
 
+    modules.game_interface.VerticalStatsBar.updateProficiency()
+
     local statsBar = StatsBarModule.getCurrentStatsBarWithPosition and StatsBarModule.getCurrentStatsBarWithPosition()
     if not statsBar then
+        local player = g_game.getLocalPlayer()
+        local weapon = player and player:getInventoryItem(InventorySlotLeft)
+        if weapon and not WeaponProficiency.cacheList[weapon:getId()] then
+            g_game.sendWeaponProficiencyAction(0, weapon:getId())
+        end
         return
     end
 
@@ -432,7 +473,7 @@ function updateTopBarProficiency()
                 progressBar:hide()
             end
             if IconTree then
-                IconTree:setImageSource('/images/game/topbar/icon-proficiencytree-off')
+                IconTree:setOn(false)
                 IconTree:hide()
             end
             if label then
@@ -473,35 +514,8 @@ function updateTopBarProficiency()
     if cacheData then
         local exp = cacheData.exp or 0
 
-        -- Get thingType for calculations
-        local thingType = nil
-        if leftSlotItem.getThingType then
-            thingType = leftSlotItem:getThingType()
-        end
-
-        -- Calculate percent for next level (not total)
-        local percent = 0
-        local currentLevel = 0
-        local nextLevelExp = 0
-        local currentLevelExp = 0
-
-        if ProficiencyData and ProficiencyData.getCurrentLevelByExp and ProficiencyData.getLevelPercent then
-            -- Get current level
-            currentLevel = ProficiencyData:getCurrentLevelByExp(leftSlotItem, exp, false, thingType) or 0
-            -- Get percent progress to next level
-            local nextLevel = currentLevel + 1
-            percent = ProficiencyData:getLevelPercent(exp, nextLevel, leftSlotItem, thingType) or 0
-
-            -- Get exp values for tooltip
-            if ProficiencyData.getMaxExperienceByLevel then
-                currentLevelExp = currentLevel > 0 and
-                                      (ProficiencyData:getMaxExperienceByLevel(currentLevel, leftSlotItem, thingType) or
-                                          0) or 0
-                nextLevelExp = ProficiencyData:getMaxExperienceByLevel(nextLevel, leftSlotItem, thingType) or 0
-            end
-        end
-
-        percent = math.min(100, math.max(0, percent))
+        local progress = getEquippedProgress()
+        local percent = progress.percent
 
         local progressBar = profWidget:getChildById('proficiencyProgress')
         local label = profWidget:getChildById('proficiencyLabel') or nil
@@ -517,13 +531,12 @@ function updateTopBarProficiency()
         end
         local iconTree = profWidget:getChildById('proficiencyIconTree') or nil
         if iconTree then
+            updateProficiencyTree(iconTree)
             iconTree:show()
         end
         if bg then
             bg:show()
-            local expInLevel = exp - currentLevelExp
-            local expNeeded = nextLevelExp - currentLevelExp
-            bg:setTooltip(tr("Proficiency Progress: %s / %s", tostring(expInLevel), tostring(expNeeded)))
+            bg:setTooltip(progress.tooltip)
         end
 
         -- Show/hide highlight based on unused perk
@@ -534,7 +547,7 @@ function updateTopBarProficiency()
 
         -- Store for reference
         WeaponProficiency.currentEquippedExp = exp
-        WeaponProficiency.currentEquippedMaxExp = nextLevelExp
+        WeaponProficiency.currentEquippedMaxExp = progress.nextLevelExp
     else
         g_game.sendWeaponProficiencyAction(0, itemId)
     end

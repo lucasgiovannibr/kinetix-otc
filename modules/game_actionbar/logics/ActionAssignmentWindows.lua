@@ -706,7 +706,7 @@ function showCustomObjectWindow(itemId, onAccept, onClose)
         UseOnYourself = item:isMultiUse(),
         UseOnTarget = item:isMultiUse(),
         SelectUseTarget = item:isMultiUse(),
-        UseAtCursorPosition = false, -- not supported by custom hotkeys
+        UseAtCursorPosition = item:isMultiUse(),
         Equip = canEquipItem(item),
         Use = (item:isUsable() and not item:isMultiUse()) or item:isContainer()
     }

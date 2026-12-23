@@ -24,8 +24,10 @@ OptionPage
       !gui-help: tr('Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character.')
     UnavailableOptionLine
       !text: tr('Optimise Connection Stability')
+      !gui-help: tr('If activated, the client keeps trying to optimise your connection. Even though this behaviour can lead to increased traffic, it is highly recommended to keep the box for this option ticked as it will provide you with the best gaming experience possible. Only players who suffer from very serious problems which clearly result from this function should disable it by removing the tick.') .. '\n\n' .. tr('Not available yet.')
     UnavailableOptionLine
       !text: tr('Quick Login')
+      !gui-help: tr('If you tick this box, you enable a quicker client start and login to the game. This can lead to temporary invisible game graphics if your hardware is rather slow. However, this effect should only last a few seconds.') .. '\n\n' .. tr('Not available yet.')
     UnavailableOptionLine
       !text: tr('ExitLag Debug Mode')
     OptionGroup

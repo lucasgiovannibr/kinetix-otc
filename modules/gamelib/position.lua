@@ -103,3 +103,18 @@ function Position.parse(pos)
         z = pos.z
     }
 end
+
+-- fields on each axis from which the official client refuses to walk (client.exe 15.40)
+local AUTO_WALK_RANGE = 111
+
+-- why the character cannot walk to a field by itself, or nil: another floor first, then the distance
+function getAutoWalkRefusal(from, to)
+    if from.z > to.z then
+        return tr('First go upstairs.')
+    elseif from.z < to.z then
+        return tr('First go downstairs.')
+    elseif math.abs(from.x - to.x) >= AUTO_WALK_RANGE or math.abs(from.y - to.y) >= AUTO_WALK_RANGE then
+        return tr('Destination is out of range.')
+    end
+    return nil
+end

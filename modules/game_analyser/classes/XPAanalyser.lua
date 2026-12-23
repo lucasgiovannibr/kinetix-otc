@@ -84,47 +84,7 @@ function XPAnalyser.create()
 		end
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = XPAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = XPAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = XPAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = XPAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onXPExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = XPAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(XPAnalyser.window, tr('Click here to configure the XP Analyser.'), onXPExtra)
 
 	XPAnalyser.launchTime = g_clock.millis()
 	XPAnalyser.session = 0
@@ -415,8 +375,8 @@ function onXPExtra(mousePosition)
 	menu:addCheckBox(tr('Show Raw XP'), rawXpVisible, function() XPAnalyser:setRawXPVisible(not rawXpVisible) end)
 	menu:addSeparator()
 	menu:addOption(tr('Set XP Per Hour Target'), function() XPAnalyser:openTargetConfig() return end)
-	menu:addCheckBox(tr('XP Per Hour Gauge'), gaugeVisible, function() XPAnalyser:setGaugeVisible(not gaugeVisible) end)
-	menu:addCheckBox(tr('XP Per Hour Graph'), graphVisible, function() XPAnalyser:setGraphVisible(not graphVisible) end)
+	addPremiumCheckBox(menu, tr('XP Per Hour Gauge'), gaugeVisible, function() XPAnalyser:setGaugeVisible(not gaugeVisible) end)
+	addPremiumCheckBox(menu, tr('XP Per Hour Graph'), graphVisible, function() XPAnalyser:setGraphVisible(not graphVisible) end)
 	menu:display(mousePosition)
   return true
 end
@@ -471,43 +431,28 @@ function XPAnalyser:setRawXPVisible(value)
 end
 
 function XPAnalyser:setGaugeVisible(value)
-	XPAnalyser.window.contentsPanel.gauge:setVisible(value)
-	XPAnalyser.window.contentsPanel.separatorGauge:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	XPAnalyser.window.contentsPanel.gauge:setVisible(shown)
+	XPAnalyser.window.contentsPanel.separatorGauge:setVisible(shown)
 
 	XPAnalyser.gaugeVisible = value
 	XPAnalyser:checkAnchos()
 end
 
 function XPAnalyser:setGraphVisible(value)
-	XPAnalyser.window.contentsPanel.graphPanel:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	XPAnalyser.window.contentsPanel.graphPanel:setVisible(shown)
 
 	XPAnalyser.graphVisible = value
 	XPAnalyser:checkAnchos()
 end
 
 function XPAnalyser:openTargetConfig()
-	local window = configPopupWindow["xpButton"]
-	window:show()
-	window:setText(tr('Set XP Per Hour Target'))
-	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/xp')
-
-	window.onEnter = function()
-		local value = window.contentPanel.xpTarget:getText()
-		XPAnalyser.target = tonumber(value) or 0
-		XPAnalyser:updateWindow()
-		window:hide()
-	end
-	window.contentPanel.xpTarget:setText(tonumber(XPAnalyser.target) or '0')
-
-	window.contentPanel.ok.onClick = function()
-		local value = window.contentPanel.xpTarget:getText()
-		XPAnalyser.target = tonumber(value) or 0
-		XPAnalyser:updateWindow()
-		window:hide()
-	end
-	window.contentPanel.cancel.onClick = function()
-		window:hide()
-	end
+	openAnalyserValueWindow(tr('Set XP Per Hour Target'), tr('Set the desired XP per Hour target to compare your current performance with the desired value. Only numbers are allowed.'),
+		XPAnalyser.target, function(value)
+			XPAnalyser.target = value
+			XPAnalyser:updateWindow()
+		end)
 end
 
 function XPAnalyser:gaugeIsVisible()

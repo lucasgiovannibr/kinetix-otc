@@ -21,7 +21,6 @@ WheelOfDestiny.supremeModCount = {}
 
 WheelOfDestiny.equipedGemBonuses = {}
 
-WheelOfDestiny.externalPreset = {}
 WheelOfDestiny.internalPreset = {}
 WheelOfDestiny.currentPreset = {}
 
@@ -30,15 +29,6 @@ WheelOfDestiny.mouseIndex = 0
 WheelOfDestiny.revealedGems = {}
 
 local openWheel = nil
-
-local defaultExportString = {
-  [0] = "",
-  [1] = "K0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  [2] = "P0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  [3] = "S0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  [4] = "D0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  [5] = "M0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-}
 
 -- equipedGems holds the gem of each of the eight vessels, -1 for an empty one
 local function normalizeEquipedGems(equipedGems)
@@ -50,7 +40,6 @@ local function normalizeEquipedGems(equipedGems)
   return normalized
 end
 WheelOfDestiny.normalizeEquipedGems = normalizeEquipedGems
-WheelOfDestiny.defaultExportString = defaultExportString
 
 function WheelOfDestiny.getSliceIndex(position)
   local x = centerReferencePoint:getX()
@@ -273,7 +262,8 @@ function WheelOfDestiny.onWheelClick(position)
   wheelPanel.borderSelectedWheel:setImageSource(WheelButtons[index].borderImageBase)
 
   local bonus = WheelBonus[index - 1]
-  wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(tr(ConvictionTooltip))
+  wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(
+    tr(bonus.conviction:find('^spell_') and AugmentationTooltip or ConvictionTooltip))
   wheelOfDestinyWindow.selection.tabContent.information1:parseColoreDisplayToolTip(nil)
 
   WheelOfDestiny.setSliceProgress(pointInvested, bonus.maxPoints)
@@ -393,7 +383,7 @@ function WheelOfDestiny.onLargePerkHover(domain, hovered)
   local content = layoutHoverPanel(true)
   local points, maximum, stage = WheelOfDestiny.getLargePerkProgress(domain)
   WheelOfDestiny.setHoverProgress(points, maximum)
-  content.dedication2:setText(wheelText((getPassiveInfo(domain))))
+  content.dedication2:setText((getPassiveInfo(domain)))
   content.dedication2:setHeight(content.dedication2:getTextSize().height)
   content.dedication2:setOn(points >= 250)
   content.convictionTitle2:setText(tr(stage))
@@ -568,11 +558,26 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
       end
     end
 
-    if not openWheel then
-      openWheel = displayGeneralBox(tr('Info'), tr("To be able to use the Wheel of Destiny, a character must be at least level 51, be promoted and have active\nPremium Time."),
-      { { text=tr('Ok'), callback=cancelFunc }}, cancelFunc)
-      wheelWindow:hide()
+    if openWheel then
+      return
     end
+    wheelWindow:hide()
+    local text = tr("To be able to use the Wheel of Destiny, a character must be at least level 51, be promoted and have active\nPremium Time.")
+    -- Two boxes in client.exe 15.40 (1404a46a0): one with Ok only and one that offers the preview, an empty wheel.
+    -- ASSUMED(15.40): the preview is offered to who already has a vocation, since the wheel is drawn for one.
+    local player = g_game.getLocalPlayer()
+    local vocation = WheelOfDestiny.isLocalPlayer and player and translateWheelVocation(player:getVocation()) or 0
+    if vocation == 0 then
+      openWheel = displayGeneralBox(tr('Info'), text, { { text=tr('Ok'), callback=cancelFunc } }, cancelFunc, cancelFunc)
+      return
+    end
+    local previewFunc = function()
+      cancelFunc()
+      WheelOfDestiny.onDestinyWheel(playerId, 1, 0, vocation, 0, 0, table.reserve(36, 0), {}, {}, {}, {}, {}, 0)
+    end
+    openWheel = displayGeneralBox(tr('Info'), text .. "\n\n" ..
+      tr('Click on "%s" to see a preview of the Wheel of Destiny for your vocation.', tr('Ok')),
+      { { text=tr('Ok'), callback=previewFunc }, { text=tr('Cancel'), callback=cancelFunc } }, previewFunc, cancelFunc)
     return
   end
 
@@ -585,7 +590,9 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
     WheelOfDestiny.resetPassiveFocus()
   end
 
-  resetWheel(true)
+  WheelOfDestiny.ownerName = ownerName
+  WheelOfDestiny.detachPresetGems()
+  resetWheel()
 
   -- moneyPanel and the fragment panels are TibiaCurrentBalanceView: they read the balances by themselves
 
@@ -597,7 +604,12 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
   if wheelWindow then
     wheelWindow:setText(WheelOfDestiny.getCaption(WheelOfDestiny.isLocalPlayer, WheelOfDestiny.isPreview, ownerName))
   end
-  WheelOfDestiny.updateFooterButtons()
+  WheelOfDestiny.syncPresets()
+  WheelOfDestiny.checkApplyButton()
+  WheelOfDestiny.updateTabs()
+  if WheelOfDestiny.mouseIndex == 0 and not WheelOfDestiny.hoveredPerk then
+    showInformationIdle(true)
+  end
 
   if gemAtelierWindow:isVisible() then
     GemAtelier.refresh()
@@ -612,6 +624,8 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
   end
 
   managePresetsButton:setEnabled(presetEnabled)
+  managePresetsButton:setTooltip(presetEnabled and tr('Manage Presets') or
+    tr('You can only customise presets for your own Wheel of Destiny while inside a protection zone.'))
 
   if vocationId == 1 then
     wheelPanel.vocationWheel:setImageSource('/images/game/wheel/wheel-vocations/backdrop_skillwheel_knight')
@@ -649,9 +663,6 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
 
 	WheelOfDestiny.onCreate(vocationId)
 	WheelOfDestiny.checkApplyButton()
-
-	WheelOfDestiny.determinateCurrentPreset()
-	WheelOfDestiny.updateCurrentPreset()
   WheelOfDestiny.configureVessels()
 end
 
@@ -750,7 +761,7 @@ local function setSlicePoints(index, points)
   WheelOfDestiny.configurePassives()
 
   if added and WheelOfDestiny.changeState == 2 then
-    onWheelOfDestinyApply(false, false)
+    onWheelOfDestinyApply(false)
   end
 
   WheelOfDestiny.checkApplyButton()
@@ -815,10 +826,38 @@ end
 
 -- SkillWheelDialog.qml: Ok and Apply only work while there is something to send (skill_wheel_dialog_no_changes), Reset
 -- where points can be removed (canBeDecreased), and the last button is Cancel while there are changes, else Close.
+function WheelOfDestiny.isPremium()
+  local player = g_game.getLocalPlayer()
+  return not player or not player.isPremium or player:isPremium()
+end
+
+-- SkillWheelDialog.qml: Gem Atelier and Fragment Workshop only for the own wheel, and the notice of empty vessels
+function WheelOfDestiny.updateTabs()
+  local own = WheelOfDestiny.canChange()
+  local bar = wheelWindow.optionsTabBar
+  bar:setTabEnabled('gemMenu', own,
+    tr('You can only access the Gem Atelier for your own Wheel of Destiny if you are in a protection zone.'))
+  bar:setTabEnabled('fragmentMenu', own,
+    tr("You cannot access the Fragment Workshop while viewing another player's Wheel of Destiny."))
+  if not own and bar:getActiveTab() ~= 'wheelMenu' then
+    loadMenu('wheelMenu')
+  end
+
+  -- ASSUMED(15.40): the client only gives the name of the rule (showUnusedVesselsNotification); an open vessel without
+  -- a gem is what the text says
+  local unused = false
+  for index = 1, own and GemVessels.unlockedVessels() or 0 do
+    unused = unused or (WheelOfDestiny.equipedGems[index] or -1) < 0
+  end
+  bar:setTabNotice('gemMenu', unused and '/images/game/wheel/banner-attention' or nil,
+    tr('Empty vessel slots are available in the Gem Atelier.'))
+end
+
 function WheelOfDestiny.updateFooterButtons()
   if not wheelWindow then
     return
   end
+  WheelOfDestiny.updateTabs()
   local isLocal = WheelOfDestiny.canChange()
   local allowed = isLocal and (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2)
   local changed = allowed and WheelOfDestiny.hasPendingChanges()
@@ -835,7 +874,8 @@ function WheelOfDestiny.updateFooterButtons()
         button:setTooltip(canDecrease and '' or WheelOfDestiny.getNoReductionText())
       else
         button:setEnabled(changed)
-        button:setTooltip(hint)
+        button:setTooltip(changed and id == 'apply' and
+          tr('Any changes made to the current preset will be saved and the changed preset will be activated.') or hint)
       end
     end
   end
@@ -852,17 +892,9 @@ function WheelOfDestiny.updateFooterButtons()
   end
 end
 
-local function rebuildWheel(points, gems)
-  local preset = WheelOfDestiny.currentPreset
-  local oldPoints = preset and preset.pointInvested and table.copy(preset.pointInvested)
-  local oldGems = preset and preset.equipedGems and table.copy(preset.equipedGems)
-
-  resetWheel(true)
-
-  if preset then
-    preset.pointInvested = oldPoints
-    preset.equipedGems = oldGems
-  end
+-- the wheel with other points and gems, of the same player
+function WheelOfDestiny.rebuildWheel(points, gems)
+  resetWheel()
   WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId,
     WheelOfDestiny.levelPoints or WheelOfDestiny.points or 0, WheelOfDestiny.scrollPoints, points, WheelOfDestiny.usedPromotionScrolls,
     gems, WheelOfDestiny.atelierGems, WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade, WheelOfDestiny.fromAchievementType)
@@ -888,7 +920,7 @@ function resetWheelPage()
       points[index] = 0
     end
   end
-  rebuildWheel(points, gems)
+  WheelOfDestiny.rebuildWheel(points, gems)
 end
 
 -- Closing without saving: back to what the server has, without sending anything.
@@ -897,10 +929,10 @@ function revertWheelChanges()
   if not state or not WheelOfDestiny.hasPendingChanges() then
     return
   end
-  rebuildWheel(table.copy(state.pointInvested), table.copy(state.equipedGems))
+  WheelOfDestiny.rebuildWheel(table.copy(state.pointInvested), table.copy(state.equipedGems))
 end
 
-function resetWheel(ignoreprotocol)
+function resetWheel()
   WheelOfDestiny.passivePoints = table.reserve(4, 0)
 
   for index, connection in ipairs(WheelNodes) do
@@ -939,7 +971,6 @@ function resetWheel(ignoreprotocol)
   WheelOfDestiny.configureConvictionPerk()
   WheelOfDestiny.configureVessels()
   WheelOfDestiny.configureSummary()
-  onWheelOfDestinyApply(false, ignoreprotocol)
 end
 
 function WheelOfDestiny.configureDedication(index)
@@ -1073,7 +1104,8 @@ local function vesselValueText(data)
     return tostring(value)
   end
   local text = string.format("%.2f", math.abs(number)):gsub("0+$", ""):gsub("%.$", "")
-  local percent = data.bonusType == "augment" or data.bonusType == "mitigation" or data.bonusType == "special"
+  local percent = data.bonusType == "augment" or data.bonusType == "mitigation" or
+    data.bonusType == "special" or data.bonusType == "momentum"
   return (number < 0 and "-" or "+") .. text .. (percent and "%" or "")
 end
 
@@ -1341,7 +1373,7 @@ function WheelOfDestiny.configureSummary()
   local bonus = getVesselBonus()
   for _, data in pairs(bonus) do
     repeat
-    if data.bonusType ~= "augment" then
+    if data.bonusType ~= "augment" and data.bonusType ~= "momentum" then
       break
     end
 
@@ -1357,7 +1389,9 @@ function WheelOfDestiny.configureSummary()
     end
 
     local value = tostring(data.value)
-    if not value:match("[+-I]") then
+    if data.bonusType == "momentum" then
+      widget.value:setText(vesselValueText(data))
+    elseif not value:match("[+-I]") then
       if tonumber(data.value) < 15 then
         widget.value:setText("+" .. value .. "%")
       else
@@ -1376,107 +1410,17 @@ function WheelOfDestiny.configureSummary()
   end
 
 
-  local avatarName = "Avatar Of Nature"
-  local spell1, tooltip1 = "Blessing of the Gr...", "Blessing of the Grave"
-  local spell2, tooltip2 = "Blessing of the Gr...", "Blessing of the Grave"
-  local vocation = WheelOfDestiny.vocationId
-  if vocation == KNIGHT then
-    avatarName = "Avatar of Steel"
-    spell1 = "Executioner's T..."
-    tooltip1 = "Executioner's Throw"
-    spell2 = "Combat Mastery"
-    tooltip2 = "Combat Mastery"
-  elseif vocation == PALADIN then
-    avatarName = "Avatar of Light"
-    spell1 = "Divine Grenade"
-    tooltip1 = "Divine Grenade"
-    spell2 = "Divine Empowerment"
-    tooltip2 = "Divine Empowerment"
-  elseif vocation == SORCERER then
-    avatarName = "Avatar of Storm"
-    spell1 = "Beam Mastery"
-    tooltip1 = "Beam Mastery"
-    spell2 = "Lord of Destruction"
-    tooltip2 = "Lord of Destruction"
-  elseif vocation == DRUID then
-    avatarName = "Avatar of Nature"
-    spell1 = "Blessing of the Gr..."
-    tooltip1 = "Blessing of the Grave"
-    spell2 = "Twin Bursts"
-    tooltip2 = "Twin Bursts"
-  elseif vocation == MONK then
-    avatarName = "Avatar of Balance"
-    spell1 = "Spiritual Outburst"
-    tooltip1 = "Spiritual Outburst"
-    spell2 = "Ascetic"
-    tooltip2 = "Ascetic"
+  -- Revelation Perks, with the points of the Revelation Mastery counted in the stage
+  for _, domain in ipairs({ 4, 2, 1, 3 }) do
+    local info, details = getPassiveInfo(domain)
+    local _, _, stage = WheelOfDestiny.getLargePerkProgress(domain)
+    local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
+    widget.value:setText(tr(stage))
+    local nameWidth = math.min(REVELATION_NAME_WIDTH, 200 - 15 - widget.value:getTextSize().width - 2)
+    WheelOfDestiny.setShortText(widget.perk, info:match("^[^\n]+"), nameWidth)
+    widget.info:setVisible(true)
+    setPerkTooltip(widget.info, details)
   end
-
-  local m1, m2 = getPassiveInfo(4)
-  local passive = WheelOfDestiny.passivePoints[4]
-
-  local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-  widget.perk:setText(avatarName)
-  if passive >= 1000 then
-    widget.value:setText(tr("Stage 3"))
-  elseif passive >= 500 then
-    widget.value:setText(tr("Stage 2"))
-  elseif passive >= 250 then
-    widget.value:setText(tr("Stage 1"))
-  else
-    widget.value:setText(tr("Locked"))
-  end
-  setPerkTooltip(widget.info, m2)
-
-  local m1, m2 = getPassiveInfo(2)
-  local passive = WheelOfDestiny.passivePoints[2]
-
-  local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-  widget.perk:setText(spell1)
-  setPerkTooltip(widget.perk, tooltip1)
-  if passive >= 1000 then
-    widget.value:setText(tr("Stage 3"))
-  elseif passive >= 500 then
-    widget.value:setText(tr("Stage 2"))
-  elseif passive >= 250 then
-    widget.value:setText(tr("Stage 1"))
-  else
-    widget.value:setText(tr("Locked"))
-  end
-  setPerkTooltip(widget.info, m2)
-  ------------------
-  local m1, m2 = getPassiveInfo(1)
-  local passive = WheelOfDestiny.passivePoints[1]
-
-  local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-  widget.perk:setText("Gift of Life")
-  if passive >= 1000 then
-    widget.value:setText(tr("Stage 3"))
-  elseif passive >= 500 then
-    widget.value:setText(tr("Stage 2"))
-  elseif passive >= 250 then
-    widget.value:setText(tr("Stage 1"))
-  else
-    widget.value:setText(tr("Locked"))
-  end
-  setPerkTooltip(widget.info, m2)
-  ------------------
-  local m1, m2 = getPassiveInfo(3)
-  local passive = WheelOfDestiny.passivePoints[3]
-
-  local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-  widget.perk:setText(spell2)
-  setPerkTooltip(widget.perk, tooltip2)
-  if passive >= 1000 then
-    widget.value:setText(tr("Stage 3"))
-  elseif passive >= 500 then
-    widget.value:setText(tr("Stage 2"))
-  elseif passive >= 250 then
-    widget.value:setText(tr("Stage 1"))
-  else
-    widget.value:setText(tr("Locked"))
-  end
-  setPerkTooltip(widget.info, m2)
 
   local bonus = getVesselBonus()
   for _, data in pairs(bonus) do
@@ -1725,20 +1669,14 @@ end
 
 
 
-function onWheelOfDestinyApply(close, ignoreprotocol)
+function onWheelOfDestinyApply(close)
   -- SkillWheelDialog.qml onApplyPressedFunction: only the local player's wheel is applied
   if not WheelOfDestiny.canChange() then
     return
   end
-  if not ignoreprotocol then
-    local vessels = normalizeEquipedGems(WheelOfDestiny.equipedGems)
-    if WheelOfDestiny.currentPreset then
-      WheelOfDestiny.currentPreset.equipedGems = table.copy(vessels)
-    end
-    g_game.sendApplyWheelVessels(WheelOfDestiny.pointInvested, vessels)
-    WheelOfDestiny.rememberServerState()
-    WheelOfDestiny.updateFooterButtons()
-  end
+  g_game.sendApplyWheelVessels(WheelOfDestiny.pointInvested, normalizeEquipedGems(WheelOfDestiny.equipedGems))
+  WheelOfDestiny.rememberServerState()
+  WheelOfDestiny.updateFooterButtons()
 
   -- Update and save current preset (only if local player is available)
   local player = g_game.getLocalPlayer()
@@ -1834,7 +1772,7 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
 
   -- SkillWheelLargePerkInformation.qml: name and text as tall as they need, lit from stage 1 on (currentLevel > 0)
   local perkText = wheelOfDestinyWindow.selection.tabContent.dedication
-  perkText:setText(wheelText(m1))
+  perkText:setText(m1)
   perkText:setHeight(perkText:getTextSize().height)
   perkText:setOn(passive >= 250)
   setPerkTooltip(wheelOfDestinyWindow.selection.tabContent.information1, m2)
@@ -1890,7 +1828,7 @@ function WheelOfDestiny.configureRevelationPerks()
     -- the name gives way to the value (a translated stage can be wider than "Locked")
     local nameWidth = math.min(REVELATION_NAME_WIDTH, 200 - 18 - row.value:getTextSize().width - 5)
     WheelOfDestiny.setShortText(row, perk.name, nameWidth)
-    row.info:setTooltip(tr((getPassiveInfo(perk.domain))))
+    setPerkTooltip(row.info, select(2, getPassiveInfo(perk.domain)))
   end
 end
 

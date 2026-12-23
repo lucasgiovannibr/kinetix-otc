@@ -92,6 +92,39 @@ local function placeInlineImages(content)
     end
 end
 
+-- text with inline images in a label "width" wide: the lines are broken here, so the images follow them
+function UIMessageBox.setImageText(label, message, width)
+    label:setTextWrap(false)
+    local marked, images = extractInlineImages(message)
+    addInlineImages(label, marked, images)
+    local info = label.inlineImages
+    local font, index = label:getFont(), 0
+    local lines, shown = { '' }, { '' }
+    for word in marked:gmatch('%S+') do
+        local drawn = word:gsub(SENTINEL, function()
+            index = index + 1
+            return info.gaps[index]
+        end)
+        local last = #lines
+        local first = lines[last] == ''
+        if not first and measureText(font, shown[last] .. ' ' .. drawn) > width then
+            last, first = last + 1, true
+            lines[last], shown[last] = '', ''
+        end
+        lines[last] = lines[last] .. (first and '' or ' ') .. word
+        shown[last] = shown[last] .. (first and '' or ' ') .. drawn
+    end
+    if info then
+        info.marked = table.concat(lines, '\n')
+    end
+    label:setText(table.concat(shown, '\n'))
+    label:setWidth(width)
+    label:resizeToText()
+    placeInlineImages(label)
+end
+
+-- buttons: { text, callback } from left to right, as in the official client (TibiaMessageDialog.qml): the action first,
+-- Cancel or No last
 function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscapeCallback)
     local rootWidth = rootWidget and rootWidget:getWidth() or 956
     local rootHeight = rootWidget and rootWidget:getHeight() or 656
@@ -132,11 +165,11 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
     for i = 1, #buttons do
         local button = messageBox:addButton(buttons[i].text, buttons[i].callback)
         button:addAnchor(AnchorTop, 'parent', AnchorTop)
-        if i == 1 then
+        if i == #buttons then
             button:addAnchor(AnchorRight, 'parent', AnchorRight)
             currentSizes.height = currentSizes.height + button:getHeight() + 22
         else
-            button:addAnchor(AnchorRight, 'prev', AnchorLeft)
+            button:addAnchor(AnchorRight, 'next', AnchorLeft)
             button:setMarginRight(10)
         end
     end

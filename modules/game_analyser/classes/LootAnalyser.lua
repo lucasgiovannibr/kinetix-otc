@@ -96,47 +96,7 @@ function LootAnalyser:create()
 		end
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = LootAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = LootAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = LootAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = LootAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onLootingExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = LootAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(LootAnalyser.window, tr('Click here to configure the Loot Analyser.'), onLootingExtra)
 end
 
 
@@ -154,8 +114,8 @@ function onLootingExtra(mousePosition)
 	menu:addOption(tr('Reset Data'), function() LootAnalyser:reset(); return end)
 	menu:addSeparator()
 	menu:addOption(tr('Set Loot Per Hour Target'), function() LootAnalyser:openTargetConfig() return end)
-	menu:addCheckBox(tr('Loot Per Hour Gauge'), gaugeVisible, function() LootAnalyser:setLootPerHourGauge(not gaugeVisible) end)
-	menu:addCheckBox(tr('Loot Per Hour Graph'), graphVisible, function() LootAnalyser:setLootPerHourGraph(not graphVisible) end)
+	addPremiumCheckBox(menu, tr('Loot Per Hour Gauge'), gaugeVisible, function() LootAnalyser:setLootPerHourGauge(not gaugeVisible) end)
+	addPremiumCheckBox(menu, tr('Loot Per Hour Graph'), graphVisible, function() LootAnalyser:setLootPerHourGraph(not graphVisible) end)
 	menu:display(mousePosition)
   return true
 end
@@ -363,15 +323,16 @@ function LootAnalyser:addLootedItems(item, name)
 end
 
 function LootAnalyser:setLootPerHourGauge(value)
-	LootAnalyser.window.contentsPanel.targetLabel:setVisible(value)
-	LootAnalyser.window.contentsPanel.goldLabelIcon:setVisible(value)
-	LootAnalyser.window.contentsPanel.goldTarget:setVisible(value)
-	LootAnalyser.window.contentsPanel.gauge:setVisible(value)
-	LootAnalyser.window.contentsPanel.separatorGauge:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	LootAnalyser.window.contentsPanel.targetLabel:setVisible(shown)
+	LootAnalyser.window.contentsPanel.goldLabelIcon:setVisible(shown)
+	LootAnalyser.window.contentsPanel.goldTarget:setVisible(shown)
+	LootAnalyser.window.contentsPanel.gauge:setVisible(shown)
+	LootAnalyser.window.contentsPanel.separatorGauge:setVisible(shown)
 
 	LootAnalyser.gaugeVisible = value
 
-	if value then
+	if shown then
 		LootAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
 	else
 		LootAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
@@ -379,7 +340,8 @@ function LootAnalyser:setLootPerHourGauge(value)
 end
 
 function LootAnalyser:setLootPerHourGraph(value)
-	LootAnalyser.window.contentsPanel.graphPanel:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	LootAnalyser.window.contentsPanel.graphPanel:setVisible(shown)
 
 	LootAnalyser.graphVisible = value
 end
@@ -400,24 +362,6 @@ function LootAnalyser:setTarget(value)
 end
 
 function LootAnalyser:openTargetConfig()
-	local window = configPopupWindow["lootButton"]
-	window:show()
-	window:setText(tr('Set Loot Target'))
-	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/loot')
-
-	window.onEnter = function()
-		local value = window.contentPanel.lootTarget:getText()
-		LootAnalyser:setTarget(value)
-		window:hide()
-	end
-	window.contentPanel.lootTarget:setText(tonumber(LootAnalyser.target) or '0')
-
-	window.contentPanel.ok.onClick = function()
-		local value = window.contentPanel.lootTarget:getText()
-		LootAnalyser:setTarget(value)
-		window:hide()
-	end
-	window.contentPanel.cancel.onClick = function()
-		window:hide()
-	end
+	openAnalyserValueWindow(tr('Set Loot Target'), tr('Set the desired loot per hour target to compare your current performance with the desired value. Only numbers are allowed.'),
+		LootAnalyser.target, function(value) LootAnalyser:setTarget(value) end)
 end

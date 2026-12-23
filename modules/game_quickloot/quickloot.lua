@@ -35,8 +35,8 @@ function quickLootController:onInit()
         callback = function() g_game.sendQuickLoot(2) end,
       }
     })
-    Keybind.new("Dialogs", "Manage Containers", "", "")
-    Keybind.bind("Dialogs", "Manage Containers", {
+    Keybind.new("Dialogs", "Open Manage Containers", "", "")
+    Keybind.bind("Dialogs", "Open Manage Containers", {
       {
         type = KEY_DOWN,
         callback = function()
@@ -51,7 +51,7 @@ end
 
 function quickLootController:onTerminate()
     Keybind.delete("Loot", "Quick Loot Nearby Corpses")
-    Keybind.delete("Dialogs", "Manage Containers")
+    Keybind.delete("Dialogs", "Open Manage Containers")
     if QuickLoot.closeClearConfirm then
         QuickLoot.closeClearConfirm()
     end
@@ -254,10 +254,9 @@ function QuickLoot.Define()
         local cancel = function()
             QuickLoot.closeClearConfirm()
         end
-        -- the first button sits on the right: Cancel right, Ok left of it (TibiaMessageDialog)
         QuickLoot.clearConfirm = displayGeneralBox(tr(texts.caption), tr(texts.text), {
-            { text = tr('Cancel'), callback = cancel },
-            { text = tr('Ok'), callback = accept }
+            { text = tr('Ok'), callback = accept },
+            { text = tr('Cancel'), callback = cancel }
         }, accept, cancel)
         return QuickLoot.clearConfirm
     end

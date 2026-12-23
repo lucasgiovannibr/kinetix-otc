@@ -326,6 +326,17 @@ function getContainerOptionState(optionId)
     return false
 end
 
+-- game action ToggleManualSortMode
+function toggleManualSortMode()
+    if not containerSettings then
+        return false
+    end
+    containerSettings['useManualSortMode'] = containerSettings['useManualSortMode'] == 1 and 0 or 1
+    g_settings.setNode('containers', containerSettings)
+    updateTitleColors()
+    return true
+end
+
 local function applySort(actionId)
     local container = menuContainerId and g_game.getContainer(menuContainerId)
     if not container then
@@ -544,6 +555,7 @@ local function setSlotItem(itemWidget, item)
     ItemsDatabase.setTier(itemWidget, item)
     itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
     itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
+    itemWidget:setShowExpiryOnUnused(modules.client_options.getOption('showExpiryOnUnusedItems'))
     updateSlotMarker(itemWidget, item)
 end
 

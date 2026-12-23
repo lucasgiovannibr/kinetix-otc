@@ -419,6 +419,17 @@ CharAppearance < UIWidget
     anchors.bottom: parent.bottom
     margin-bottom: 18
 
+  // bought in the Store
+  UIWidget
+    id: Store
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 5
+    image-source: /images/icons/icon-tibiastore
+    image-auto-resize: true
+    visible: false
+
 CharAchievement < CharTitledBox
   text:
   margin: 5 5 0 4
@@ -509,6 +520,56 @@ CharStoreSection < CharTitledBox
     phantom: true
     layout:
       type: verticalBox
+
+// purchased house items, two in a row (storePurchasesComponent of CharacterInfoDialog.qml: 78 px cells)
+CharHouseItem < TibiaFrame2PixelUpFilled
+  size: 228 74
+  visible: false
+
+  TibiaFrame1PixelDown
+    id: Frame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 4
+    margin-left: 4
+    size: 66 66
+
+    UIItem
+      id: Item
+      anchors.fill: parent
+      margin: 1
+      virtual: true
+      phantom: true
+
+  CharLabel
+    id: Name
+    anchors.top: parent.top
+    anchors.left: Frame.right
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 5
+    margin-right: 4
+    height: 66
+    text-auto-resize: false
+    text-wrap: true
+    text-align: topLeft
+
+CharHouseItemRow < UIWidget
+  height: 78
+
+  CharHouseItem
+    id: left
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 2
+
+  CharHouseItem
+    id: right
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 2
+    margin-right: 2
 
 // ---- the tab ---------------------------------------------------------------------------------------
 UIWidget
@@ -1164,6 +1225,14 @@ UIWidget
         // no active title
         $on !disabled:
           color: $text-caption
+
+      TibiaGuiHelpOrange
+        id: locked
+        anchors.right: clear.left
+        anchors.verticalCenter: clear.verticalCenter
+        margin-right: 5
+        !tooltip: tr('You need to unlock this character title in order to use it.')
+        visible: false
 
       // only with a title in use
       TibiaButton

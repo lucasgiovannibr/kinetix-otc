@@ -12,13 +12,13 @@ local STATES = { "All States", "Auctioned", "Rented" }
 local SORTS = { "Sort by name", "Sort by size", "Sort by rent", "Sort by bid", "Sort by auction end" }
 
 -- Why an action is not possible, by the code of the server (0 = it is possible). The three lists and their order are
--- the ones of client.exe 15.40 (houses_error_message_*). The official texts 4, 12 and 13 of the bid also say until when
--- and how many houses, which may come in the packet 0xC6 (read by the map): here they are without the numbers.
+-- the ones of client.exe 15.40 (houses_error_message_*). The texts 4, 12 and 13 of the bid also say until when and how
+-- many houses: the numbers come in the packet 0xC6 (read by the map).
 local BID_ERRORS = {
     [1] = "Incorrect character name or password.",
     [2] = "Your character does not live on this game world.",
     [3] = "Characters on the beginner's island are not allowed to rent houses.",
-    [4] = "You have been excluded from any auction because you still owe your old landlord the rent for the last month.",
+    [4] = "You have been excluded from any auction until %s because you still owe your old landlord the rent for the last month.",
     [5] = "Houses can only be rented by characters on Premium accounts.",
     [6] = "A guildhall may only be rented by a leader of an active guild.",
     [7] = "You cannot bid for a house as long as one of your characters has still an open house transfer.",
@@ -26,8 +26,8 @@ local BID_ERRORS = {
     [9] = "Auction has already ended.",
     [10] = "Your bid limit must be higher than the current highest bid.",
     [11] = "A character of your account already holds the highest bid for another house. You may only bid for one house at the same time.",
-    [12] = "The characters of your account may not own more houses.",
-    [13] = "The characters of your account may not own more houses on this world.",
+    [12] = "The characters of your account already own %s. You may only own %s at the same time.",
+    [13] = "The characters of your account already own %s on this world. You may only own %s on each world at the same time.",
     [14] = "A character of your account already owns a guildhall. You cannot own more than one guildhall per account.",
     [15] = "A character of your account already owns a guildhall. You cannot own more than one guildhall per account.",
     [16] = "You may not raise bids while you are online. Please log out first.",
@@ -99,6 +99,24 @@ local function reasonOf(errors, code)
         return nil
     end
     return tr(errors[code] or INTERNAL_ERROR)
+end
+
+local function houseAmount(count)
+    return string.format("%d %s", count, tr(count == 1 and "house" or "houses"))
+end
+
+local function bidReason(code, guildhall)
+    local limits = Cyclopedia.houseLimits or {}
+    local text = BID_ERRORS[code]
+    if code == 4 then
+        return tr(text, ServerTime.format(limits.excludedUntil or 0))
+    elseif code == 12 then
+        return tr(text, houseAmount(guildhall and limits.ownedGuildhalls or limits.ownedHouses or 0),
+            houseAmount(guildhall and limits.maxGuildhalls or limits.maxHouses or 0))
+    elseif code == 13 then
+        return tr(text, houseAmount(limits.ownedWorld or 0), houseAmount(limits.maxWorld or 0))
+    end
+    return reasonOf(BID_ERRORS, code)
 end
 
 local data = nil          -- fixed data from the assets
@@ -206,16 +224,16 @@ local function readHouseList(protocol, msg)
     Cyclopedia.loadHouseList(list)
 end
 
--- success and failure of each action, and the list of reasons of the failure
+-- success and failure of each action ("successfullly" is how client.en.qm writes it), and the list of reasons of the failure
 local RESULTS = {
     [ACTION_BID] = { "Your bid was successful. You are currently holding the highest bid.", "Bid failed.", BID_ERRORS },
     [ACTION_MOVEOUT] = { "You have successfully initiated your move out.", "Setting up your move out failed.",
         OWN_HOUSE_ERRORS },
     [ACTION_TRANSFER] = { "You have successfully initiated the transfer of your house.",
         "Setting up a house transfer failed.", OWN_HOUSE_ERRORS },
-    [ACTION_CANCEL_MOVEOUT] = { "You have successfully cancelled your move out. You will keep the house.",
+    [ACTION_CANCEL_MOVEOUT] = { "You have successfullly cancelled your move out. You will keep the house.",
         "Cancelling your move out failed.", OWN_HOUSE_ERRORS },
-    [ACTION_CANCEL_TRANSFER] = { "You have successfully cancelled the transfer. You will keep the house.",
+    [ACTION_CANCEL_TRANSFER] = { "You have successfullly cancelled the transfer. You will keep the house.",
         "Cancelling the transfer failed.", OWN_HOUSE_ERRORS },
     [ACTION_ACCEPT_TRANSFER] = { "You have successfully accepted the transfer.", "Accepting the transfer failed.",
         INCOMING_TRANSFER_ERRORS },
@@ -225,12 +243,22 @@ local RESULTS = {
 local OUTBID = "You have successfully placed a bid but you are not holding the highest bid. Another character's bid limit was higher than your maximum."
 
 -- outbid: the bid was accepted, but the limit of another character is higher
-function Cyclopedia.houseActionResult(action, code, outbid)
+function Cyclopedia.houseActionResult(action, code, outbid, houseId)
     local result = RESULTS[action]
     if result then
         local text
         if code ~= 0 then
-            text = tr(result[2]) .. "\n" .. reasonOf(result[3], code)
+            local reason
+            if action == ACTION_BID then
+                local guildhall = false
+                for _, entry in ipairs(entries) do
+                    guildhall = guildhall or entry.id == houseId and entry.static.guildhall == true
+                end
+                reason = bidReason(code, guildhall)
+            else
+                reason = reasonOf(result[3], code)
+            end
+            text = tr(result[2]) .. "\n" .. reason
         else
             text = tr(outbid and OUTBID or result[1])
         end
@@ -240,12 +268,12 @@ function Cyclopedia.houseActionResult(action, code, outbid)
 end
 
 local function readAuctionMessage(protocol, msg)
-    msg:getU32() -- house id
+    local houseId = msg:getU32()
     local action = msg:getU8()
     local code = msg:getU8()
     -- only a successful bid has one more byte
     local outbid = action == ACTION_BID and code == 0 and msg:getU8() ~= 0
-    Cyclopedia.houseActionResult(action, code, outbid)
+    Cyclopedia.houseActionResult(action, code, outbid, houseId)
 end
 
 local function registerPackets()
@@ -623,10 +651,14 @@ local function showDetails(entry)
             end
         end
         addButton(tr("Bid"), BUTTON_BROAD, function() openBid(entry) end,
-            reasonOf(BID_ERRORS, entry.bidError))
+            bidReason(entry.bidError, entry.static.guildhall))
     elseif entry.state == STATE_UNOCCUPIED then
         base.DetailTitle:setText(tr("Unrentable"))
         addText(details, tr("The house is currently not rentable. It will either be regularly put up to auction at the next server save or it will be manually assigned to a renter by the CipSoft Team."))
+    elseif entry.state ~= STATE_RENTED and entry.state ~= STATE_TRANSFER and entry.state ~= STATE_MOVEOUT then
+        -- unknownComponent of the QML: a state this client does not know
+        base.DetailTitle:setVisible(false)
+        addText(details, tr("No house information available.\nYou might need to use the \"%s\" button to fix this.", tr("Refresh")))
     else
         base.DetailTitle:setText(tr("Rental Details"))
         addRentRows(details, entry)

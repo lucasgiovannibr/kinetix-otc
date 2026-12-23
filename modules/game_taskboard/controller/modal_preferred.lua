@@ -472,7 +472,10 @@ function TaskBoardController:refreshPreferredButtons()
         local unlock = widget:getChildById('unlock')
         if unlock then
             -- the server always unlocks the next slot in order
-            unlock:setEnabled(unlock.isNextSlot == true and balance >= (unlock.cost or 0))
+            local affordable = balance >= (unlock.cost or 0)
+            unlock:setEnabled(unlock.isNextSlot == true and affordable)
+            unlock:setTooltip(not unlock.isNextSlot and tr('You must unlock the previous slots first.') or
+                not affordable and tr('You do not have enough Bounty Points.') or '')
         end
     end
 end

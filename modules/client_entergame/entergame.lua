@@ -984,6 +984,7 @@ function EnterGame.loginFailed(requestId, msg, result, errorBody)
         local ok, decoded = pcall(json.decode, errorBody)
         if ok and type(decoded) == 'table' then
             body = decoded
+            body.errorCode = body.errorCode or result
         end
     end
     local kind = LoginDialogs.classifyError(result, body)
@@ -995,7 +996,7 @@ function EnterGame.loginFailed(requestId, msg, result, errorBody)
             loadBox = nil
         end
         if kind == 'loginConfirmation' then
-            LoginDialogs.showLoginConfirmation(body)
+            LoginDialogs.showLoginConfirmation(body, extra.loginConfirmationCode ~= nil)
         elseif kind == 'email' then
             local info = ''
             if extra.emailCodeRequest then
@@ -1003,7 +1004,7 @@ function EnterGame.loginFailed(requestId, msg, result, errorBody)
             elseif extra.emailCode then
                 info = tostring(body.errorMessage or msg)
             end
-            LoginDialogs.showCode('email', { additionalInfo = info, showResend = body.showresendbutton ~= false })
+            LoginDialogs.showCode('email', { additionalInfo = info, showResend = LoginDialogs.canResend(body) })
         elseif kind == 'device' then
             LoginDialogs.showCode('device', {
                 additionalInfo = extra.deviceVerificationCode and tostring(body.errorMessage or msg) or ''

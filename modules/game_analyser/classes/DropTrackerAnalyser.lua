@@ -53,47 +53,7 @@ function DropTrackerAnalyser:create()
 		return
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = DropTrackerAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = DropTrackerAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = DropTrackerAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = DropTrackerAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onDropTrackerExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = DropTrackerAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(DropTrackerAnalyser.window, tr('Click here to configure the Drop Tracker.'), onDropTrackerExtra)
 
 	DropTrackerAnalyser.launchTime = g_clock.millis()
 	DropTrackerAnalyser.session = 0
@@ -133,7 +93,7 @@ end
 function DropTrackerAnalyser:checkTracker()
 	local needUpdate = false
 	for itemId, config in pairs(DropTrackerAnalyser.trackedItems) do
-		if not config.persistent and (os.time() - config.recordStartTimestamp > 120) then
+		if not config.persistent and (os.time() - (config.lastDropTime or config.recordStartTimestamp) > 120) then
 			DropTrackerAnalyser.trackedItems[itemId] = nil
 			needUpdate = true
 		else
@@ -170,6 +130,29 @@ function DropTrackerAnalyser:reset(isLogin)
 	DropTrackerAnalyser:updateWindow(true)
 end
 
+local function formatDropTime(time)
+	return os.date('%Y-%m-%d, %H:%M:%S', time)
+end
+
+-- automatic tracking by value is a Premium feature (loottracker_valueinput_description)
+local function hasPremium()
+	local player = g_game.getLocalPlayer()
+	return player ~= nil and player:isPremium()
+end
+
+local function updateDropLabel(widget, config)
+	widget.drops:setText(tr('Loot Drops: %s', formatMoney(config.dropCount, ",")))
+	widget.drops:setTooltip(tr('Tracked since: %s', formatDropTime(config.recordStartTimestamp)))
+end
+
+local function createMonsterPanel(widget, monsterDrop)
+	local panel = g_ui.createWidget('MonsterPanel', widget.dropMonster)
+	panel.monster:setOutfit(monsterDrop.outfit)
+	panel.name:setText(string.format('%s (%s)', string.capitalize(monsterDrop.monsterName), formatMoney(monsterDrop.count, ",")))
+	panel.name:setTooltip(tr('Drop time: %s', formatDropTime(monsterDrop.time)))
+	return panel
+end
+
 function DropTrackerAnalyser:updateWindow(ignoreVisible)
 	if not DropTrackerAnalyser.window:isVisible() and not ignoreVisible then
 		return
@@ -192,8 +175,9 @@ function DropTrackerAnalyser:updateWindow(ignoreVisible)
 			widget = g_ui.createWidget('ItemPanel', contentsPanel.dropItems)
 			widget:setId("ItemPanel_" .. itemId)
 			widget.itemSlot:setItemId(itemId)
-			widget.itemName:setText(string.capitalize(short_text(getItemServerName(itemId), 13)))
-			widget.drops:setText(formatMoney(config.dropCount, ","))
+			widget.itemTooltip:setTooltip(tr('Item value: %sgp', formatMoney(ItemsDatabase.getLootValue(itemId), ",")))
+			widget.itemName:setText(string.capitalize(getItemServerName(itemId)))
+			updateDropLabel(widget, config)
 
 			-- Add right-click context menu
 			widget.onMousePress = function(self, mousePos, mouseButton)
@@ -205,19 +189,14 @@ function DropTrackerAnalyser:updateWindow(ignoreVisible)
 			end
 
 			for _, monsterDrop in ipairs(config.monsterDrop) do
-				local monsterWidget = g_ui.createWidget('MonsterPanel', widget.dropMonster)
-				monsterWidget.monster:setOutfit(monsterDrop.outfit)
-				local capitalizedName = string.capitalize(monsterDrop.monsterName)
-				monsterWidget.name:setText(capitalizedName)
-				monsterWidget.drops:setText("(" ..formatMoney(monsterDrop.count, ",") .. ")")
-				monsterDrop.widget = monsterWidget
+				monsterDrop.widget = createMonsterPanel(widget, monsterDrop)
 			end
 
 			widget:updateItemPanelSize()
 		else
 			-- if we found the item, and applied updates to it, must must
 			-- check it to not be removed
-			widget.drops:setText(formatMoney(config.dropCount, ","))
+			updateDropLabel(widget, config)
 			widget.toBeRemoved = nil
 
 			-- Ensure right-click context menu is available
@@ -236,13 +215,8 @@ function DropTrackerAnalyser:updateWindow(ignoreVisible)
 				local monsterWidget = monsterDrop.widget
 				if not monsterWidget then
 					-- if there is no monsterWidget set, then we need to create it
-					local monsterWidget = g_ui.createWidget('MonsterPanel', widget.dropMonster)
-					monsterWidget.monster:setOutfit(monsterDrop.outfit)
-					local capitalizedName = string.capitalize(monsterDrop.monsterName)
-					monsterWidget.name:setText(capitalizedName)
-					monsterWidget.drops:setText("(" ..formatMoney(monsterDrop.count, ",") .. ")")
 					-- we also save the reference for later on use
-					monsterDrop.widget = monsterWidget
+					monsterDrop.widget = createMonsterPanel(widget, monsterDrop)
 				else
 					-- if the monsterWidget is already set, then we must check
 					-- if it needs to be removed (time > 45s)
@@ -318,20 +292,20 @@ function DropTrackerAnalyser:tryAddingMonsterDrop(item, monsterName, monsterOutf
 		-- Item is explicitly being tracked
 		dropedItems[#dropedItems + 1] = itemId
 		tracker.dropCount = tracker.dropCount + item:getCount()
-		tracker.recordStartTimestamp = os.time()
+		tracker.lastDropTime = os.time()
 		tracker.monsterDrop[#tracker.monsterDrop + 1] = {monsterName = monsterName, outfit = monsterOutfit, time = os.time(), count = item:getCount()}
 		return
 	end
 	
 	-- Check if item should be auto-tracked based on value
-	if DropTrackerAnalyser.autoTrackAboveValue > 0 and itemPrice >= DropTrackerAnalyser.autoTrackAboveValue then
+	if DropTrackerAnalyser.autoTrackAboveValue > 0 and itemPrice > DropTrackerAnalyser.autoTrackAboveValue and hasPremium() then
 		-- Auto-track this valuable item (non-persistent)
 		DropTrackerAnalyser.trackedItems[itemId] = {monsterDrop = {}, recordStartTimestamp = os.time(), dropCount = 0, persistent = false}
 		tracker = DropTrackerAnalyser.trackedItems[itemId]
 		
 		dropedItems[#dropedItems + 1] = itemId
 		tracker.dropCount = tracker.dropCount + item:getCount()
-		tracker.recordStartTimestamp = os.time()
+		tracker.lastDropTime = os.time()
 		tracker.monsterDrop[#tracker.monsterDrop + 1] = {monsterName = monsterName, outfit = monsterOutfit, time = os.time(), count = item:getCount()}
 	end
 end
@@ -448,7 +422,7 @@ end
 function DropTrackerAnalyser:showItemContextMenu(widget, mousePos, itemId)
 	local menu = g_ui.createWidget('PopupMenu')
 	
-	menu:addOption('Remove', function()
+	menu:addOption(tr('Remove'), function()
 		DropTrackerAnalyser:removeItem(itemId)
 	end)
 	
@@ -460,26 +434,8 @@ function DropTrackerAnalyser:showItemContextMenu(widget, mousePos, itemId)
 end
 
 function onDropTrackerExtra(mousePosition)
-	local window = configPopupWindow["dropButton"]
-	window:show()
-	window:setText(tr('Drop Tracker Configuration'))
-	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/loot-track')
-
-	window.onEnter = function()
-		local value = window.contentPanel.target:getText()
-		DropTrackerAnalyser.autoTrackAboveValue = tonumber(value)
-		window:hide()
-	end
-	window.contentPanel.target:setText(tonumber(DropTrackerAnalyser.autoTrackAboveValue) or '0')
-
-	window.contentPanel.ok.onClick = function()
-		local value = window.contentPanel.target:getText()
-		DropTrackerAnalyser.autoTrackAboveValue = tonumber(value)
-		window:hide()
-	end
-	window.contentPanel.cancel.onClick = function()
-		window:hide()
-	end
+	openAnalyserValueWindow(tr('Drop Tracker Configuration'), tr('Enter a value in gold here. If you have a Premium account, all item drops that exceed this value will automatically appear in the tracking window.\n\nEnter "0" to disable automatic tracking. You will need to select items to track in the Item Information dialog.'),
+		DropTrackerAnalyser.autoTrackAboveValue, function(value) DropTrackerAnalyser.autoTrackAboveValue = value end)
 end
 
 

@@ -348,7 +348,7 @@ function Workshop.onSelectChild(list, selected)
         fragmentWidget:setVisible(false)
         goldWidget:setVisible(false)
         enhanceButton:setVisible(false)
-        enhanceButton:getParent():setTooltip('')
+        enhanceButton:getParent():setTooltip(tr('This mod cannot be enhanced further.'))
         return true
     end
 
@@ -381,6 +381,10 @@ function Workshop.onSelectChild(list, selected)
         table.insert(reasons, tr(isSupreme and "You need at least %s greater fragments to enhance mods of this quality." or
             "You need at least %s lesser fragments to enhance mods of this quality.", fragmentCost))
         fragmentWidget:setTooLowBalance(true)
+    end
+
+    if not WheelOfDestiny.isPremium() then
+        table.insert(reasons, tr("Your account must be Premium to enhance mods."))
     end
 
     if WheelOfDestiny.changeState ~= 1 then

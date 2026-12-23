@@ -25,7 +25,7 @@ NewMainWindow
       anchors.left: prev.right
       margin-left: 6
       margin-top: 2
-      !tooltip: tr('Preset names must be unique. Also, this field must not be empty.')
+      !tooltip: tr('Preset names need to be unique. Also, this field must not be empty.')
 
     TextEdit
       id: presetName

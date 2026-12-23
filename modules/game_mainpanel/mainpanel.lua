@@ -37,7 +37,7 @@ local CONTROL_BUTTON_NAMES = {
     imbuementTrackerButton = 'Imbuement Tracker',
     ForgeButton = 'Exaltation Forge',
     ProficiencyButton = 'Weapon Proficiency',
-    controButtons = 'Manage Control Buttons',
+    controButtons = 'Manage Shortcuts',
     highscore = 'Highscores',
     -- client.en.qm optionsmenu_buttonbar_button_lenshelp / _player_guide
     lensHelpButton = 'Lenshelp',
@@ -162,7 +162,8 @@ local function optionsPanelHeight(panel)
 end
 
 -- Order of the blocks (TibiaSidebarPanel), which the user changes by dragging them
-local PANEL_ORDER = { 'mainmappanel', 'mainhealthmanapanel', 'maininventorypanel', 'mainoptionspanel' }
+local PANEL_ORDER = { 'mainmappanel', 'mainhealthmanapanel', 'maininventorypanel', 'mainoptionspanel',
+    'mainpremiumpanel' } -- ASSUMED(15.40): the Premium panel starts as the last one
 
 local function savePanelOrder(container)
     local order = {}
@@ -196,7 +197,8 @@ local function applyPanelOrder(container)
     end
 end
 
-function reloadMainPanelSizes()
+-- shrinkOnly: the mini windows below give height to the panel, but none is closed
+function reloadMainPanelSizes(shrinkOnly)
     local main_panel = modules.game_interface.getMainRightPanel()
     local right_panel = modules.game_interface.getRightPanel()
     if not main_panel or not right_panel then
@@ -220,7 +222,7 @@ function reloadMainPanelSizes()
         end
     end
     main_panel:setHeight(total_height)
-    right_panel:fitAll()
+    right_panel:fitAll(nil, shrinkOnly)
 end
 
 -- Official client: the menu button gets the golden frame while the control buttons are hidden and one of
@@ -249,6 +251,7 @@ local function refreshOptionsSizes()
     local ui = optionsController.ui
     ui:setOn(not optionsShrink)
     ui.onPanel.resizer:setOn(not optionsShrink)
+    ui.onPanel.resizer:setTooltip(optionsShrink and tr('Show shortcuts') or tr('Hide shortcuts'))
     ui.onPanel.options:setVisible(not optionsShrink)
     ui.onPanel.specials:setVisible(not optionsShrink)
     ui.onPanel.separator:setVisible(not optionsShrink)
@@ -629,7 +632,7 @@ function optionsController:onGameStart()
     modules.client_options.setupOptionsMainButton()
     refreshButtons()
     if not controlButton1400 then
-        controlButton1400 = modules.game_mainpanel.addToggleButton('controButtons', tr('Manage control buttons'),
+        controlButton1400 = modules.game_mainpanel.addToggleButton('controButtons', tr('Manage Shortcuts'),
         '/images/options/button_control', function() modules.client_options.openOptionsCategory("Interface", "Control Buttons") end, false, 1)
         controlButton1400:setOn(false)
     end

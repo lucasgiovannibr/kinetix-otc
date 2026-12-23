@@ -245,10 +245,14 @@ function TaskBoardController:renderWeeklySummary()
     local soulseals = tonumber(header.soulsealsEarned) or 0
     local experience = self.weeklyDifficultyPending and 0 or tonumber(header.maxExperience) or 0
 
-    if experience > 0 then
+    local deliveryExperience = tonumber(header.maxDeliveryExperience) or 0
+
+    if experience > 0 and experience == deliveryExperience then
+        panel.experience:setText(tr('Each task rewards you with %s XP.', comma_value(experience)))
+    elseif experience > 0 then
         panel.experience:setText(tr(
             'Each kill task will reward you with %s XP and each delivery task will reward you with %s XP.',
-            comma_value(experience), comma_value(tonumber(header.maxDeliveryExperience) or 0)))
+            comma_value(experience), comma_value(deliveryExperience)))
     else
         panel.experience:setText('')
     end

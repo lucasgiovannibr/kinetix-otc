@@ -18,14 +18,14 @@ ImbuingTitle < ImbuingText
 
 // the official frame with its caption: panel.title is the frame's own title
 ImbuingPanel < TibiaFrame2PixelUpFilledWithCaption
-  width: 668
+  width: 710
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 15
 
 // Hatched area shown while a step is not available yet.
 ImbuingBlockedPanel < UIWidget
-  width: 668
+  width: 710
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 15
@@ -261,7 +261,7 @@ ImbuingActionCost < ImbuingCost
 NewMainWindow
   id: imbuingWindow
   !text: tr('Imbuement Shrine')
-  size: 698 390
+  size: 740 390
   padding-top: 0
   padding-left: 0
   padding-right: 0
@@ -292,6 +292,13 @@ NewMainWindow
       anchors.top: pickItem.top
       anchors.right: parent.right
       margin-top: -1
+
+    ImbuingText
+      id: selectSlot
+      anchors.verticalCenter: item.verticalCenter
+      anchors.right: parent.right
+      text-auto-resize: true
+      !text: tr('Select Slot:')
 
     UIItem
       id: item
@@ -400,22 +407,13 @@ NewMainWindow
     height: 141
     margin-top: 330
 
-    ImbuingText
-      anchors.top: parent.top
-      anchors.left: timeBar.left
-      anchors.right: timeBar.right
-      margin-top: 34
-      height: 14
-      text-align: center
-      !text: tr('Time Remaining')
-
     TibiaProgressBar
       id: timeBar
       width: 279
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 52
-      margin-left: 124
+      margin-top: 61
+      margin-left: 103
 
       // not "value": a child id is also a field of the widget and would hide the bar's own value
       ImbuingText

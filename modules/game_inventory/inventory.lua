@@ -241,6 +241,7 @@ local function inventoryEvent(player, slot, item, oldItem)
     
     slotPanel.item:setShowDuration(modules.client_options.getOption('showExpiryInInvetory'))
     slotPanel.item:setShowCharges(modules.client_options.getOption('showExpiryInInvetory'))
+    slotPanel.item:setShowExpiryOnUnused(modules.client_options.getOption('showExpiryOnUnusedItems'))
     ItemsDatabase.setTier(slotPanel.item, item)
 
     if slot == InventorySlotLeft then

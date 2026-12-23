@@ -646,7 +646,7 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
     local perkType = perkData.Type
     local data = PerkTextData[perkType]
     local value = self:formatFloatValue(perkData.Value, false, perkType)
-    local bonusName = tr(data and data.name or "Empty")
+    local bonusName = tr(data and data.name or "(Unknown perk)")
 
     -- shaped "highest combat skill" perks reuse a perk type that has its own text
     if perkData.TextName then
@@ -654,7 +654,7 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
     end
 
     if not data then
-        return bonusName, tr("Empty")
+        return bonusName, tr("(unknown)")
     end
 
     if perkType == PERK_SPELL_AUGMENT then
@@ -662,16 +662,18 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
         local augmentData = AugmentPerkIcons[perkData.AugmentType]
 
         if spellData and augmentData then
-            if perkData.AugmentType == AUGMENT_COOLDOWN then
-                value = (perkData.Value or 0) / 1000
+            if perkData.AugmentType == AUGMENT_COOLDOWN or perkData.AugmentType == AUGMENT_CHAIN_LENGTH then
+                -- seconds or targets as they are in the data file, with the sign
+                local amount = perkData.Value or 0
+                value = (amount < 0 and "" or "+") .. tostring(math.floor(amount * 100 + 0.5) / 100)
             else
                 value = self:formatFloatValue(perkData.Value, true, perkType)
             end
 
             local description = tr(augmentData.desc, value, spellData.name)
-            return bonusName, description
+            return spellData.rune and tr("Rune Augment") or bonusName, description
         end
-        return bonusName, tr("Unknown spell augment")
+        return bonusName, tr("(unknown)")
     end
 
     if perkType == PERK_BESTIARY_DAMAGE then

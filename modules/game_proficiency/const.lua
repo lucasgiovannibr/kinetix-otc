@@ -156,7 +156,7 @@ SpellAugmentIcons = {
     [2]   = {name = "Intense Healing"},
     [13]  = {name = "Energy Wave"},
     [19]  = {name = "Fire Wave"},
-    [21]  = {name = "Sudden Death Rune"},
+    [21]  = {name = "Sudden Death Rune", rune = true},
     [22]  = {name = "Energy Beam"},
     [23]  = {name = "Great Energy Beam"},
     [24]  = {name = "Hell's Core"},
@@ -200,7 +200,7 @@ SpellAugmentIcons = {
     [240] = {name = "Great Fire Wave"},
     [258] = {name = "Divine Grenade"},
     [260] = {name = "Great Death Beam"},
-    [261] = {name = "Executioner Throw"},
+    [261] = {name = "Executioner's Throw"},
     [263] = {name = "Ice Burst"},
     [262] = {name = "Terra Burst"},
     [264] = {name = "Avatar of Steel"},
@@ -232,7 +232,8 @@ SpellAugmentIcons = {
 -- Augment Perk Icons
 AugmentPerkIcons = {
     [AUGMENT_HEALING]         = {desc = "+%s%% healing for %s", imageOffset = "96 0"},
-    [AUGMENT_COOLDOWN]        = {desc = "%ds cooldown for %s", imageOffset = "80 0"},
+    [AUGMENT_CHAIN_LENGTH]    = {desc = "%s chain length for %s", imageOffset = "160 0"},
+    [AUGMENT_COOLDOWN]        = {desc = "%ss cooldown for %s", imageOffset = "80 0"},
     [AUGMENT_BASE_BASE]       = {desc = "+%s%% base damage for %s", imageOffset = "96 0"},
     [AUGMENT_LIFE_LEECH]      = {desc = "+%s%% life leech for %s", imageOffset = "176 0"},
     [AUGMENT_MANA_LEECH]      = {desc = "+%s%% mana leech for %s", imageOffset = "192 0"},

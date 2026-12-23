@@ -780,6 +780,16 @@ function getRestingAreaText()
     return tr('Active Resting Area Bonuses: \nDouble Hit Points Regeneration,\nDouble Mana Points Regeneration,\nStamina Points Regeneration,\nSoul Points Regeneration.')
 end
 
+-- official client: a character that is not on the main continent gets this box instead of the wall
+local function canOpen()
+    if modules.game_premium.hasReachedMain() then
+        return true
+    end
+    showInfoBox(tr('No Daily Rewards Available'),
+        tr('Characters who have not reached the main continent cannot claim daily rewards.'))
+    return false
+end
+
 function toggle()
     if not window then
         return
@@ -790,13 +800,13 @@ function toggle()
 
     if window:isVisible() then
         closeWindow()
-    else
+    elseif canOpen() then
         requestRewardWall()
     end
 end
 
 function show()
-    if window and not window:isVisible() then
+    if window and not window:isVisible() and canOpen() then
         requestRewardWall()
     end
 end

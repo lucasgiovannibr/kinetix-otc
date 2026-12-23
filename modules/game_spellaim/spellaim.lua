@@ -152,6 +152,7 @@ function castSpell(text, option)
         local tile = mapPanel and mapPanel:getTile(g_window.getMousePosition())
         if not tile then
             -- as the official client: with no tile under the cursor nothing is cast
+            modules.game_textmessage.displayStatusMessage(tr('Invalid target.'))
             return
         end
         sendCast(words, AimOption.Cursor, tile:getPosition())

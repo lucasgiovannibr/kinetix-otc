@@ -72,6 +72,7 @@ TibiaSidebarPanel
     UIButton
       id: changeSize
       image-source: /images/inventory/min_button_small
+      !tooltip: tr('Minimise inventory')
       image-clip: 0 0 12 12
       anchors.top: parent.top
       anchors.left: parent.left
@@ -222,13 +223,13 @@ TibiaSidebarPanel
     MainPanelButton
       id: stop
       !text: tr('Stop')
+      !tooltip: tr('Stop current action (Esc)')
       anchors.left: standPosture.left
       anchors.top: changeSize.top
       margin-top: 144
       size: 42 13
-      @onClick: |
-        g_game.stop()
-        g_game.getLocalPlayer():stopAutoWalk()
+      // same action as Esc: stops fighting, following and walking (inventory_stop_lenshelp)
+      @onClick: g_game.cancelAttackAndFollow()
 
     Panel
       id: icons
@@ -318,6 +319,7 @@ TibiaSidebarPanel
     // inventory.qml soulOrCapacityComponent: caption and value are TibiaText in styleType InventoryOverlay
     UIWidget
       id: soulPanel
+      !tooltip: tr('Soul Points: Needed to cast spells that create items such as runes, food or ammunition. They can be regained by killing monsters, sleeping in a bed, or in resting areas provided you have reached the needed reward streak.')
       image-source: /images/inventory/containerslot
       image-border: 3
       phantom: false
@@ -348,6 +350,7 @@ TibiaSidebarPanel
 
     UIWidget
       id: capacityPanel
+      !tooltip: tr('Capacity: The amount of weight you are able to carry.')
       image-source: /images/inventory/containerslot
       image-border: 3
       phantom: false
@@ -385,6 +388,7 @@ TibiaSidebarPanel
     UIButton
       id: changeSize
       image-source: /images/inventory/max_button_small
+      !tooltip: tr('Maximise inventory')
       image-clip: 0 0 12 12
       anchors.top: parent.top
       anchors.left: parent.left
@@ -555,10 +559,10 @@ TibiaSidebarPanel
     MainPanelButton
       id: stop
       !text: tr('Stop')
+      !tooltip: tr('Stop current action (Esc)')
       anchors.right: parent.right
       margin-right: 7
       anchors.bottom: icons.bottom
       size: 44 13
-      @onClick: |
-        g_game.stop()
-        g_game.getLocalPlayer():stopAutoWalk()
+      // same action as Esc: stops fighting, following and walking (inventory_stop_lenshelp)
+      @onClick: g_game.cancelAttackAndFollow()

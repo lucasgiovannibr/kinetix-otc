@@ -284,10 +284,10 @@ local function setQuestFlag(kind, questId, value)
 end
 
 local sortFunctions = {
-    ["Alphabetically (A-Z)"] = function(a, b)
+    ["Sort by Name (A-Z)"] = function(a, b)
         return a:getText() < b:getText()
     end,
-    ["Alphabetically (Z-A)"] = function(a, b)
+    ["Sort by Name (Z-A)"] = function(a, b)
         return a:getText() > b:getText()
     end,
     ["Completed on Top"] = function(a, b)
@@ -579,12 +579,52 @@ local function sortQuestList(questList, sortOrder)
 end
 
 
+local function refreshQuestIconTooltips(item)
+    item.iconShow:setTooltip(item.isHiddenQuestLog and tr('Always show this quest line in this list.') or
+        tr('Hide this quest line from this list.'))
+    item.iconPin:setTooltip(item.isPinned and tr('Remove pin from this quest line.') or
+        tr('Pin this quest line to always show it at the top of the list.'))
+end
+
+local selectedQuestId
+
+local function clearQuestSelection()
+    selectedQuestId = nil
+    UITextList.questLogLine:destroyChildren()
+    UITextList.questLogInfo:setText('')
+    questLogController.ui.panelQuestLineSelected:setText(tr('No quest line selected'))
+    refreshTrackLimitState()
+end
+
+-- the chosen quest line stays chosen when the list changes; once it is no longer listed, the first one takes its place
+local function ensureQuestSelection()
+    if not questLogController.ui:isVisible() then
+        return
+    end
+    local target
+    for _, item in ipairs(questLogCache.items) do
+        if item:isVisible() then
+            if item:getId() == selectedQuestId then
+                target = item
+                break
+            end
+            target = target or item
+        end
+    end
+    if not target then
+        clearQuestSelection()
+    elseif not target:isChecked() then
+        target:onClick()
+    end
+end
+
 local function setupQuestItemClickHandler(item, isQuestList)
     function item:onClick()
         local list = isQuestList and UITextList.questLogList or UITextList.questLogLine
         resetItemCategorySelection(list)
         self:setChecked(true)
         if isQuestList then
+            selectedQuestId = self:getId()
             g_game.requestQuestLine(self:getId())
             self.iconShow:setVisible(true)
             self.iconPin:setVisible(true)
@@ -621,7 +661,11 @@ local function setupQuestItemClickHandler(item, isQuestList)
     if isQuestList then
         function item.iconPin:onClick(mousePos)
             local parent = self:getParent()
+            if not parent:isChecked() then
+                parent:onClick()
+            end
             parent.isPinned = not parent.isPinned
+            refreshQuestIconTooltips(parent)
             setQuestFlag("pinned", parent:getId(), parent.isPinned)
             if parent.isPinned then
                 self:setOn(true)
@@ -634,15 +678,18 @@ local function setupQuestItemClickHandler(item, isQuestList)
                 recolorVisibleItems()
             else
                 self:setOn(false)
-                self:setVisible(false)
-                sortQuestList(UITextList.questLogList, questLogController.currentSortOrder or "Alphabetically (A-Z)")
+                sortQuestList(UITextList.questLogList, questLogController.currentSortOrder or "Sort by Name (A-Z)")
             end
             return true
         end
 
         function item.iconShow:onClick(mousePos, mouseButton)
             local parent = self:getParent()
+            if not parent:isChecked() then
+                parent:onClick()
+            end
             parent.isHiddenQuestLog = not parent.isHiddenQuestLog
+            refreshQuestIconTooltips(parent)
             setQuestFlag("hidden", parent:getId(), parent.isHiddenQuestLog)
             questLogCache.hidden = questLogCache.hidden + (parent.isHiddenQuestLog and 1 or -1)
             self:setIcon(parent.isHiddenQuestLog and '/game_questlog/images/icon-show-small-off' or
@@ -923,10 +970,11 @@ local function onQuestLog(questList)
             itemCat.iconPin:setOn(true)
             itemCat.iconPin:setVisible(true)
         end
+        refreshQuestIconTooltips(itemCat)
         alternate = not alternate
     end
     -- keep the order and the filters the player chose
-    sortQuestList(UITextList.questLogList, questLogController.currentSortOrder or "Alphabetically (A-Z)")
+    sortQuestList(UITextList.questLogList, questLogController.currentSortOrder or "Sort by Name (A-Z)")
     filterQuestList()
     updateQuestCounter()
 end
@@ -1090,6 +1138,7 @@ function filterQuestList(searchText)
         end
     end
     recolorVisibleItems()
+    ensureQuestSelection()
 end
 
 function questLogController:onCheckChangeQuestTracker(event)
@@ -1370,7 +1419,7 @@ end
 local function setupWindow()
     local ui = questLogController.ui
     local filter = ui:recursiveGetChildById('comboBoxFilter')
-    for _, option in ipairs({ 'Alphabetically (A-Z)', 'Alphabetically (Z-A)', 'Completed on Top', 'Completed on Bottom' }) do
+    for _, option in ipairs({ 'Sort by Name (A-Z)', 'Sort by Name (Z-A)', 'Completed on Top', 'Completed on Bottom' }) do
         filter:addOption(tr(option), option)
     end
     filter.onOptionChange = function(_, _, option)
@@ -1436,8 +1485,8 @@ function questLogController:onInit()
         '/images/options/button_questlog', function()
             toggle()
         end, false, 1000)
-    Keybind.new("Windows", "Show/hide quest Log", "", "")
-    Keybind.bind("Windows", "Show/hide quest Log", {{
+    Keybind.new("Dialogs", "Open Questlog", "Ctrl+U", "")
+    Keybind.bind("Dialogs", "Open Questlog", {{
         type = KEY_DOWN,
         callback = function()
             show()
@@ -1448,7 +1497,7 @@ end
 function questLogController:onTerminate()
     questLogButton, trackerMiniWindow, buttonQuestLogTrackerButton = destroyWindows(
         {questLogButton, trackerMiniWindow, buttonQuestLogTrackerButton})
-    Keybind.delete("Windows", "Show/hide quest Log")
+    Keybind.delete("Dialogs", "Open Questlog")
 end
 
 function questLogController:onGameStart()
@@ -1473,6 +1522,9 @@ end
 function questLogController:onGameEnd()
     save()
     hide()
+    UITextList.questLogList:destroyChildren()
+    questLogCache.items = {}
+    clearQuestSelection()
     if trackerMiniWindow then
         trackerMiniWindow:setParent(nil, true)
     end

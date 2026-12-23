@@ -347,13 +347,27 @@ local function showPrice(box, amount, affordable)
     box:setTooLowBalance(not affordable)
 end
 
+-- why the button is disabled (client.exe texts monster_bonus_effects_tooltip_*); nil enables it
+local function selectButtonReason(assigned, tier)
+    if assigned then
+        return tr("This Charm is already assigned to a creature.")
+    elseif tier == 0 then
+        return tr("This Charm must be unlocked first.")
+    elseif modern.slots == 0 then
+        return tr("There are no Charms left to assign.")
+    elseif not modern.creature then
+        return tr("You must select a creature first.")
+    end
+    return nil
+end
+
 local function selectCreatureEntry(info, entry)
     for _, child in ipairs(info.CreaturesBase.CreatureList:getChildren()) do
         child:setChecked(child == entry)
     end
     modern.creature = entry.raceId
     showCreature(info.CreatureBox, entry.raceId)
-    info.SelectButton:setEnabled(true)
+    info.SelectButton:setDisabledReason(nil)
 end
 
 local function fillCreatureList(info, raceIds, enabled)
@@ -433,14 +447,27 @@ local function selectModernCharm(card)
     else
         info.UpgradeButton:setText(tr("Upgrade to %s%%", entry.chance[tier + 1]))
     end
-    info.UpgradeButton:setEnabled(cost ~= nil and cost <= balance)
+    local upgradeReason
+    if not cost then
+        upgradeReason = tr("This Charm is already fully unlocked.")
+    elseif cost > balance then
+        upgradeReason = tr(major and "You do not have enough Charm Points." or
+            "You do not have enough Minor Charm Echoes.")
+    end
+    info.UpgradeButton:setDisabledReason(upgradeReason)
     info.PointsPrice:setIconId(major and "MonsterBonusPoints" or "MinorCharmEchoes")
     showPrice(info.PointsPrice, cost or 0, not cost or cost <= balance)
 
     -- removal
     local removeCost = assigned and data.removeRuneCost or 0
     local canRemove = removeCost <= player:getTotalMoney()
-    info.ClearButton:setEnabled(assigned and canRemove)
+    local clearReason
+    if not canRemove then
+        clearReason = tr("You do not have enough gold.")
+    elseif not assigned then
+        clearReason = tr("This Charm is not assigned to any creature.")
+    end
+    info.ClearButton:setDisabledReason(clearReason)
     showPrice(info.GoldPrice, removeCost, canRemove)
 
     -- creature
@@ -448,7 +475,7 @@ local function selectModernCharm(card)
     local canAssign = tier > 0 and not assigned and modern.slots > 0
     info.SearchEdit:setText("")
     info.SearchEdit:setEnabled(canAssign)
-    info.SelectButton:setEnabled(false)
+    info.SelectButton:setDisabledReason(selectButtonReason(assigned, tier))
     showCreature(info.CreatureBox, assigned and data.raceId or nil)
     if assigned then
         fillCreatureList(info, { data.raceId }, false)
@@ -514,9 +541,12 @@ local function updateCharmStore(panel, player)
     else
         panel.AssignLabel:setColoredText(tr("You can assign\n%s more Charms", "[color=#D33C3C]0[/color]"))
     end
-    panel.InfoIcon:setTooltip(player:isPremium() and
+    -- two lines, client.exe 1404361b0
+    local remaining = modern.slots > 0 and tr('You can assign %s more Charms to creatures.', modern.slots) or
+        tr('You cannot assign more Charms to creatures.')
+    panel.InfoIcon:setTooltip(remaining .. '\n' .. (player:isPremium() and
         tr('Buy a "Charm Expansion" to assign your unlocked Charms to creatures nearly unlimitedly and to get a 25%% discount whenever you are removing a Charm.') or
-        tr('Buy Premium Time to assign more Charms to creatures.'))
+        tr('Buy Premium Time to assign more Charms to creatures.')))
 end
 
 function Cyclopedia.openCharmStore()
@@ -539,7 +569,19 @@ local function loadModernCharms(charmsData, formattedData)
     updateCharmStore(panel, player)
     local canReset = charmsData.resetAllCharmsCost <= player:getTotalMoney()
     showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, canReset)
-    panel.resetAllButton:setEnabled(canReset)
+    local unlocked = 0
+    for _, data in ipairs(formattedData) do
+        if (data.tier or 0) > 0 then
+            unlocked = unlocked + 1
+        end
+    end
+    local resetReason
+    if unlocked == 0 then
+        resetReason = tr("You haven't unlocked any Charms yet.")
+    elseif not canReset then
+        resetReason = tr("You don't have enough gold to reset all Charms.")
+    end
+    panel.resetAllButton:setDisabledReason(resetReason)
 
     table.sort(formattedData, function(a, b)
         local tierA, tierB = a.tier or 0, b.tier or 0
@@ -630,12 +672,31 @@ function Cyclopedia.upgradeCharm()
         return
     end
     local locked = (data.tier or 0) == 0
-    confirmCharmAction(tr("Confirm Unlocking of Charm"),
-        tr(locked and "Do you want to unlock the Charm %s? This will cost you %s %s." or
-            "Do you want to upgrade the Charm %s? This will cost you %s %s.", entry.name, comma_value(cost),
+    confirmCharmAction(tr(locked and "Confirm Unlocking of Charm" or "Confirm Upgrading of Charm"),
+        tr(locked and "Do you want to unlock the Charm %s? This will cost you %s %s?" or
+            "Do you want to upgrade the Charm %s? This will cost you %s %s?", entry.name, comma_value(cost),
             tr(entry.category == charmCategory_t.CHARM_MAJOR and "Charm Points" or "Minor Charm Echoes")), function()
             Cyclopedia.Charms.redirect = data.id
             g_game.BuyCharmRune(0, data.id, 0)
+        end)
+end
+
+-- also used by the details of the Bestiary
+function Cyclopedia.askAssignCharm(charmId, raceId, onConfirm)
+    confirmCharmAction(tr("Confirm Selected Charm"),
+        tr("Do you want to use the Charm %s for this creature?", charms[charmId].name), function()
+            if onConfirm then
+                onConfirm()
+            end
+            g_game.BuyCharmRune(1, charmId, raceId)
+        end)
+end
+
+function Cyclopedia.askClearCharm(charmId, cost)
+    confirmCharmAction(tr("Confirm Charm Removal"),
+        tr("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
+            charms[charmId].name, comma_value(cost)), function()
+            g_game.BuyCharmRune(2, charmId, 0)
         end)
 end
 
@@ -645,11 +706,9 @@ function Cyclopedia.assignCharm()
     if not data or not raceId then
         return
     end
-    confirmCharmAction(tr("Confirm Selected Charm"),
-        tr("Do you want to use the Charm %s for this creature?", charms[data.id].name), function()
-            Cyclopedia.Charms.redirect = data.id
-            g_game.BuyCharmRune(1, data.id, raceId)
-        end)
+    Cyclopedia.askAssignCharm(data.id, raceId, function()
+        Cyclopedia.Charms.redirect = data.id
+    end)
 end
 
 function showCharms()
@@ -662,6 +721,7 @@ function showCharms()
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
     controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
     modern.selected = nil
+    UI.InformationBase.UpgradeButton:setDisabledReason(tr("You must select a Charm first."))
     local types = UI.mainPanelCharmsType.typeCharmPanel
     TypeCharmRadioGroup = UIRadioGroup.create()
     TypeCharmRadioGroup:addWidget(types.MajorCharms)
@@ -704,10 +764,26 @@ function Cyclopedia.getAssignedCharms(raceId)
             if not description or description == "" then
                 description = charmDescription(charm.id, tier)
             end
-            assigned[slot] = { id = charm.id, tier = tier, name = info.name, tooltip = info.name .. ": " .. description }
+            assigned[slot] = { id = charm.id, tier = tier, name = info.name, cost = charm.removeRuneCost or 0,
+                tooltip = info.name .. ": " .. description }
         end
     end
     return assigned
+end
+
+-- unlocked charms without a creature, for a slot of the Bestiary detail screen
+function Cyclopedia.getFreeCharms(slot)
+    local category = slot == "CharmMinor" and charmCategory_t.CHARM_MINOR or charmCategory_t.CHARM_MAJOR
+    local free = {}
+    local data = Cyclopedia.Charms.Data
+    for _, charm in pairs(data and data.charms or {}) do
+        local info = charms[charm.id]
+        if info and info.category == category and (charm.tier or 0) > 0 and (charm.raceId or 0) == 0 then
+            table.insert(free, { id = charm.id, name = info.name })
+        end
+    end
+    table.sort(free, function(a, b) return a.id < b.id end)
+    return free
 end
 
 -- 0xD8 of 15.40 (client.exe) ends with u16 n {u16 raceId, bool, bool, [u8]}. The Lua keeps a plain list of
@@ -730,6 +806,7 @@ end
 function Cyclopedia.loadCharms(charmsData)
     -- kept even when the Charms tab is closed: the Bestiary shows the assigned charms
     Cyclopedia.Charms.Data = charmsData
+    Cyclopedia.refreshBestiaryCharms()
     if not UI or UI:isDestroyed() then
         return
     end
@@ -781,46 +858,9 @@ function Cyclopedia.loadCharms(charmsData)
 end
 
 function Cyclopedia.clearCharm()
-    local confirmWindow
     local data = UI.InformationBase.data
-    if not data then
-        return
-    end
-
-    local charm = charms[data.id]
-    if not charm then
-        return
-    end
-
-    local function yesCallback()
-        g_game.BuyCharmRune(2, data.id, 0)
-        if confirmWindow then
-            confirmWindow:destroy()
-            confirmWindow = nil
-        end
-    end
-
-    local function noCallback()
-        if confirmWindow then
-            confirmWindow:destroy()
-            confirmWindow = nil
-        end
-    end
-
-    if not confirmWindow then
-        confirmWindow = displayGeneralBox(tr("Confirm Charm Removal"),
-            tr("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
-                charm.name, comma_value(data.removeRuneCost)), {
-                {
-                    text = tr("Yes"),
-                    callback = yesCallback
-                },
-                {
-                    text = tr("No"),
-                    callback = noCallback
-                },
-                anchor = AnchorHorizontalCenter
-            }, yesCallback, noCallback)
+    if data and charms[data.id] then
+        Cyclopedia.askClearCharm(data.id, data.removeRuneCost or 0)
     end
 end
 

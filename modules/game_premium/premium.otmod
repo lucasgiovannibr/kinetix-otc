@@ -1,0 +1,9 @@
+Module
+  name: game_premium
+  description: Premium Features panel of the main right panel
+  author: OTClient team
+  website: https://github.com/edubart/otclient
+  sandboxed: true
+  scripts: [ premium ]
+  @onLoad: premiumController:init()
+  @onUnload: premiumController:terminate()

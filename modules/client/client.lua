@@ -38,6 +38,13 @@ function startup()
             'No graphics card detected, everything will be drawn using the CPU,\nthus the performance will be really bad.\nPlease update your graphics driver to have a better performance.')
     end
 
+    -- init.lua found a config.otml it could not read (official caption and text, 15.40)
+    if not errmsg and CONFIGURATION_INVALID then
+        errtitle = tr('Loading configuration failed')
+        errmsg = tr('Tibia could not load the configuration file.\n\nAll settings in the options menu such as your\nhotkeys have been reset.')
+        CONFIGURATION_INVALID = nil
+    end
+
     -- Show entergame
     if errmsg or errtitle then
         local msgbox = displayErrorBox(errtitle, errmsg)

@@ -993,6 +993,35 @@ TaskBoardShopCard < TitledBox
     margin-left: 255
     size: 44 29
 
+// question before a purchase; tab_shop.lua sets the texts, the height and the width of the buttons
+TaskBoardPurchaseBox < MessageBoxWindow
+  width: 380
+
+  TaskBoardPreview
+    id: preview
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 39
+
+  UIWidget
+    id: buttons
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 14
+    size: 91 20
+
+    QtButton
+      id: buy
+      anchors.left: parent.left
+      anchors.top: parent.top
+      size: 43 20
+
+    QtButton
+      id: cancel
+      anchors.right: parent.right
+      anchors.top: parent.top
+      size: 43 20
+
 TaskBoardShopPanel < UIWidget
   TaskBoardWell
     anchors.top: parent.top

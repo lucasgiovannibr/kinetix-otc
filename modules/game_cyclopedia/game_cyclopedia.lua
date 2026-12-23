@@ -393,6 +393,14 @@ function Cyclopedia.openTab(tabName)
     return true
 end
 
+-- game actions "Open Cyclopedia - ...": the window comes to the front with this page
+function openPage(tabName)
+    if not controllerCyclopedia.ui or UIDialogStack.bringToFront(controllerCyclopedia.ui) then
+        return false
+    end
+    return Cyclopedia.openTab(tabName)
+end
+
 function toggleBack()
     local previousTab = table.remove(tabStack, #tabStack)
     if #tabStack < 1 then

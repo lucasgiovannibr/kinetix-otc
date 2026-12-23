@@ -9,6 +9,8 @@ WheelPointItemTooltip = "   - %s (%s points)"
 WheelPointHuntingTaskTooltip = "\n- You purchased %s bonus promotion point(s) in the Hunting Task Shop."
 
 ConvictionTooltip = "The Conviction Perk is unlocked when the maximum number of\npromotion points for this slice has been assigned.\n\nMost Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up."
+-- the slices that augment a spell explain bonus I and II instead
+AugmentationTooltip = "The Conviction Perk is unlocked when the maximum number of\npromotion points for this slice has been assigned.\n\nThere are always two identical Augmentations within the\nWheel of Destiny. Regardless of the order of unlocking, bonus I\nwill always be available before bonus II."
 
 -- colored text as { text, color, text, color, ... }: coloredPerkText and setPerkTooltip (perks.lua) draw it. Local,
 -- because the global of this name (gamelib/util.lua) does nothing and left these texts empty
@@ -1421,259 +1423,174 @@ function getConvictionPerks()
   return convictions
 end
 
-function getPassiveInfo(domain)
-	local extraPoints = WheelOfDestiny.extraPassivePoints[domain] or 0
-	local passive = WheelOfDestiny.passivePoints[domain] + extraPoints
-	local message = {}
+-- Revelation Perks: texts and values of each stage as client.exe 15.40 builds them. A value is the same in every stage
+-- (string) or one per stage (list of three).
+local AVATAR = {
+	short = "Transforms you into a powerful form that reduces damage taken and increases damage dealt.",
+	text = "This spell transforms yourself into a powerful avatar for %s seconds.\nWhile in this form, you benefit from %s damage reduction and all your attacks are critical hits with %s critical extra damage.\n\nCooldown: %s minutes",
+	values = {"15", {"5%", "10%", "15%"}, {"5%", "10%", "15%"}, {"120", "90", "60"}}
+}
 
-	local function currentUnlocked(i)
-		if passive >= 1000 and i == 3 then
-			return true
-		elseif passive >= 500 and passive < 1000 and i == 2 then
-			return true
-		elseif passive >= 250 and passive < 500 and i == 1 then
-			return true
+local function avatar(name)
+	return {name = name, short = AVATAR.short, text = AVATAR.text, values = AVATAR.values}
+end
+
+local GIFT_OF_LIFE = {"20%", "25%", "30%"}
+
+-- by domain, then by vocation (1 Knight, 2 Paladin, 3 Sorcerer, 4 Druid, 5 Monk)
+local REVELATION_PERKS = {
+	[1] = {
+		name = "Gift of Life",
+		short = "Allows you to survive an otherwise fatal blow.",
+		text = "If an attack (except with agony damage) were to kill you but the overkill damage amounts to less than %s of your maximum hit points, you will heal yourself for %s of your maximum hit points. Only after that is the damage applied.\nIn addition, all your spell cooldowns are reduced by %s seconds, and %s of your maximum mana is restored.\n\nCooldown: %s\nThe cooldown is only reduced while the character has a battle sign.",
+		values = {GIFT_OF_LIFE, GIFT_OF_LIFE, "60", GIFT_OF_LIFE, {"30h", "20h", "10h"}}
+	},
+	[2] = {
+		[1] = {
+			name = "Executioner's Throw",
+			short = "Throwing attack that deals massive damage to enemies with low hit points.",
+			text = "This spell throws your weapon on your target and jumps on %s nearby enemies. Deals %s additional damage to targets with less than %s of their hit points.\nCooldown: %s seconds",
+			values = {{"2", "3", "4"}, {"100%", "125%", "150%"}, "30%", {"18", "14", "10"}}
+		},
+		[2] = {
+			name = "Divine Grenade",
+			short = "Deploy a powerful delayed effect that deals holy damage.",
+			text = "This spell plants a marker at the feet of your target that explodes after 3 seconds, dealing holy damage. +16%% base damage per additional stage.\n\nCooldown: %s seconds",
+			values = {{"26", "20", "14"}}
+		},
+		[3] = {
+			name = "Beam Mastery",
+			short = "Boosts all of your beam spells.",
+			text = "Your beams now also hit tiles adjacent to the main beam, dealing %s of the initial damage.\nIn addition, for each target hit by a beam spell, the cooldown of all other spells is reduced by %s sec (up to a maximum of %s sec) and the damage of beam spells is increased by %s (up to a maximum of %s).",
+			values = {{"25%", "40%", "70%"}, "1", "3", {"10%", "12%", "14%"}, {"30%", "36%", "42%"}}
+		},
+		[4] = {
+			name = "Blessing of the Grove",
+			short = "Allows your healing spells to achieve critical hits and increases your healing if the target's missing hit points is below certain thresholds.",
+			text = "Your healing spells can achieve critical hits.\nAdditionally, your healing is increased by %s against targets below 60%% hit points. This effect is doubled against targets below 30%% hit points.",
+			values = {{"5%", "7.5%", "10%"}}
+		},
+		[5] = {
+			name = "Spiritual Outburst",
+			short = "A powerful spell that consumes Harmony to release a massive chain attack.",
+			text = "This spell consumes your Harmony. Releases a massive attack chaining to 7 additional enemies. When used with full Harmony, repeats after 1 second for %s of its original damage.\nCooldown: %s seconds.",
+			values = {{"37.5%", "50%", "62.5%"}, {"24", "20", "16"}}
+		}
+	},
+	[3] = {
+		[1] = {
+			name = "Combat Mastery",
+			short = "Improve your combat prowess based on the equipment you use.",
+			text = "Take less damage the lower your life is (1%% reduced damage taken per %s missing hp). This bonus is doubled while wielding a shield.\nDeal more damage the lower your targets life is (1%% increased damage per %s missing hp). This bonus is doubled while wielding a two-handed weapon.",
+			values = {{"14%", "12%", "10%"}, {"14%", "12%", "10%"}}
+		},
+		[2] = {
+			name = "Divine Empowerment",
+			short = "This support spell creates a field that increases your dealt damage.",
+			text = "This support spell creates a field of holy energy around your feet for 5 seconds. As long as you stand in this field, your dealt damage increases by %s.\n\nCooldown: %s seconds",
+			values = {{"8%", "10%", "12%"}, {"32", "28", "24"}}
+		},
+		[3] = {
+			name = "Lord of Destruction",
+			short = "Improve damage, critical hit chance and critical damage for spells with the damage type of your elemental stance.",
+			text = "Grants %s more fire damage for Master of Flames, %s more critical hit chance for Master of Thunder and %s more critical damage for Master of Decay.",
+			values = {{"2.00%", "3.00%", "4.00%"}, {"2.00%", "3.00%", "4.00%"}, {"15.00%", "25.50%", "30.00%"}}
+		},
+		[4] = {
+			name = "Twin Bursts",
+			short = "Powerful ring spell that deals ice or earth damage that is enhanced against targets with high hit points.",
+			text = "Decide wisely whether you want to cast ice or earth damage in a small area around you, as these two ring spells share the same cooldown. Both spells deal %s additional damage to targets with more than %s of their hit points.\nCooldown: %s seconds",
+			values = {{"20%", "40%", "60%"}, "60%", {"22", "18", "14"}}
+		},
+		[5] = {
+			name = "Ascetic",
+			short = "Improve all spenders and allows mantra to improve the damage of your attacks.",
+			text = "Increases the Harmony base bonus by %s and your autoattacks deal additional damage equal to %s of your mantra.",
+			values = {{"1%", "2%", "3%"}, {"100%", "200%", "300%"}}
+		}
+	},
+	[4] = {
+		[1] = avatar("Avatar of Steel"),
+		[2] = avatar("Avatar of Light"),
+		[3] = avatar("Avatar of Storm"),
+		[4] = avatar("Avatar of Nature"),
+		[5] = avatar("Avatar of Balance")
+	}
+}
+
+local REVELATION_TOOLTIP_WIDTH = 58 -- characters: below the width where the tooltip breaks lines by itself
+
+-- the spaces where a line would pass the width become line breaks: the length, and so the colored ranges, stay the same
+local function breakLines(text, width)
+	local out, lineStart, lastSpace = {}, 1, nil
+	for i = 1, #text do
+		local char = text:sub(i, i)
+		out[i] = char
+		if char == "\n" then
+			lineStart, lastSpace = i + 1, nil
 		else
-			return false
+			if char == " " then
+				lastSpace = i
+			end
+			if i - lineStart >= width and lastSpace then
+				out[lastSpace] = "\n"
+				lineStart, lastSpace = lastSpace + 1, nil
+			end
 		end
 	end
+	return table.concat(out)
+end
 
-	local m1 = ""
-	local m2 = ""
-	local vocation = WheelOfDestiny.vocationId
-	if domain == 1 then
-		setStringColor(message, "If an attack (except with agony damage) were to kill you but the\noverkill damage amounts to less than ", "#3F3F3F")
-		setStringColor(message, "20%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "25%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "30% ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "of your\nmaximum hit points, you will heal yourself for ", "#3F3F3F")
-		setStringColor(message, "20%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "25%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "30%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, " of\nyour maximum hit points. Only after that is the damage applied.\nIn addition, all your spell cooldowns are reduced by 60 seconds.\n\nCooldown: ", "#3F3F3F")
-		setStringColor(message, "30h", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "20h", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "10h ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-		m1 = "Gift of Life\nAllows you to survive an\notherwise fatal blow."
-		m2 = message
-	elseif domain == 2 then
-		if vocation == KNIGHT then
-			m1 = "Executioner's Throw\nThrowing attack that deals\nmassive damage to enemies\nwith low hit points."
-			setStringColor(message, "This spell throws your weapon on your target and jumps on ", "#3F3F3F")
-			setStringColor(message, "2", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "3", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "4\n", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "nearby enemies. Deals ", "#3F3F3F")
-			setStringColor(message, "100%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "125%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "150% ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "additional damage to\ntargets with less than 30% of their hit points.\nCooldown: ", "#3F3F3F")
-			setStringColor(message, "18", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "14", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "10", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " seconds", "#3F3F3F")
-			m2 = message
-		elseif vocation == PALADIN then
-			setStringColor(message, "This spell plants a marker at the feet of your target that explodes\nafter 3 seconds, dealing holy damage. +16% Base Damage with\nhigher spell stages.\n\nCooldown: ", "#3F3F3F")
-			setStringColor(message, "26", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "20", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "14", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " seconds", "#3F3F3F")
-			m1 = "Divine Grenade\nDeploy a powerful delayed\neffect that deals holy damage."
-			m2 = message
-		elseif vocation == SORCERER then
-			setStringColor(message, "This beam spell deals death damage. Damage and length increase\nwith higher spell stages.\nCooldown: ", "#3F3F3F")
-			setStringColor(message, "10", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "8", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "6", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " seconds\n\nIn addition, for each target hit by a beam spell, the cooldown of all\nother spells is reduced by 1 sec (up to a maximum of 3 sec) and\nthe damage of beam spells is increased by ", "#3F3F3F")
-			setStringColor(message, "10%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "12%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "14%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " (up to\na maximum of ", "#3F3F3F")
-			setStringColor(message, "30%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "36%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "42%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, ").", "#3F3F3F")
-			m1 = "Beam Mastery\nBoosts all of your beam spells\nand unlocks a beam spell that\ndeals death damage."
-			m2 = message
-		elseif vocation == DRUID then
-				setStringColor(message, "Healing spells can critically hit. Your healing is increased by\n", "#3F3F3F")
-				setStringColor(message, "5%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "7.5%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "10%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, " if the target has less\nthan 60% of their hit points, doubled if the target has less\nthan 30% of their hit points.", "#3F3F3F")
-			m1 = "Blessing of the Grove\nIncreases your healing if the target's\nmissing hit points is below certain \nthresholds."
-			m2 = message
-		elseif vocation == MONK then
-			setStringColor(message, "This spell consumes your Harmony. Releases a massive attack\nchaining to ", "#3F3F3F")
-			setStringColor(message, "7", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " additional enemies. When used with full Harmony,\n", "#3F3F3F")
-			setStringColor(message, "repeats after 1 second for ", "#3F3F3F")
-			setStringColor(message, "37.5%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "50%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "62.5%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " of its original\ndamage. Cooldown: ", "#3F3F3F")
-			setStringColor(message, "24", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "20", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "16", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " seconds.", "#3F3F3F")
-			m1 = "Spiritual Outburst\nA powerful spell that consumes\nHarmony to release a massive\nchain attack."
-			m2 = message
+-- detailed text, already in the language of the client, as colored parts: the value of the current stage is white
+local function revelationTooltip(perk, stage)
+	local plain, ranges = "", {}
+	local marks = {}
+	for i = 1, #perk.values do
+		marks[i] = "\1" .. i .. "\2"
+	end
+	local text, position = tr(perk.text, unpack(marks)), 1
+	while true do
+		local first, last, index = text:find("\1(%d+)\2", position)
+		plain = plain .. text:sub(position, (first or 0) - 1)
+		if not first then
+			break
 		end
-	elseif domain == 3 then
-		if vocation == KNIGHT then
-				setStringColor(message, "You take 1% less damage for every ", "#3F3F3F")
-				setStringColor(message, "14%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "12%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "10%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, " of missing\nhit points (doubled while wielding a shield).\nYou deal 1% more damage for every ", "#3F3F3F")
-				setStringColor(message, "14%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "12%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "10%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, " of missing hit\npoints of your target (doubled while wielding a two-handed weapon).", "#3F3F3F")
-				m1 = "Combat Mastery\nImprove your combat\nprowess based on your\nand your target's health."
-			m2 = message
-		elseif vocation == PALADIN then
-			setStringColor(message, "This support spell creates a field of holy energy around your feet\nfor 5 seconds. As long as you stand in this field, your dealt damage\nincreases by ", "#3F3F3F")
-			setStringColor(message, "8%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "10%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "12%.\n\n", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "Cooldown: ", "#3F3F3F")
-			setStringColor(message, "32", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "28", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "24", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " seconds", "#3F3F3F")
-			m1 = "Divine Empowerment\nThis support spell creates a\nfield that increases your dealt\ndamage."
-			m2 = message
-		elseif vocation == SORCERER then
-				setStringColor(message, "Grants ", "#3F3F3F")
-				setStringColor(message, "2.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "3.00%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "4.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, " more fire damage for Master of Flames,\n", "#3F3F3F")
-				setStringColor(message, "2.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "3.00%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "4.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, " more critical hit chance for Master of Thunder and\n", "#3F3F3F")
-				setStringColor(message, "15.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "25.50%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, "/", "#3F3F3F")
-				setStringColor(message, "30.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-				setStringColor(message, " more critical damage for Master of Decay.", "#3F3F3F")
-				m1 = "Lord of Destruction\nImproves damage, critical chance\nand critical damage for spells\nof your elemental stance."
-			m2 = message
-		elseif vocation == DRUID then
-			setStringColor(message, "Decide wisely whether you want to cast ice or earth damage in a\nsmall area around you, as these two ring spells share the same\ncooldown. Both spells deal ", "#3F3F3F")
-			setStringColor(message, "20%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "40%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "60%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " additional damage to\ntargets with more than 60% of their hit points.\nCooldown: ", "#3F3F3F")
-			setStringColor(message, "22", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "18", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "14", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " seconds", "#3F3F3F")
-			m1 = "Twin Bursts\nPowerful ring spell that deals\nice or earth damage that is\nenhanced against targets with\nhigh hit points."
-			m2 = message
-		elseif vocation == MONK then
-			setStringColor(message, "Increases the Harmony base bonus by ", "#3F3F3F")
-			setStringColor(message, "1%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "2%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "3%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " and your\nautoattacks deal additional damage equal to ", "#3F3F3F")
-			setStringColor(message, "100%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "200%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "300%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " of\nyour mantra.", "#3F3F3F")
-			m1 = "Ascetic\nImprove all spenders and allows\nmantra to improve the damage\nof your attacks."
-			m2 = message
+		local value = perk.values[tonumber(index)]
+		for i, stageValue in ipairs(type(value) == "table" and value or {value}) do
+			if i > 1 then
+				plain = plain .. "/"
+			end
+			if type(value) == "table" and i == stage then
+				ranges[#ranges + 1] = {#plain + 1, #plain + #stageValue}
+			end
+			plain = plain .. stageValue
 		end
-	elseif domain == 4 then
-		setStringColor(message, "This spell transforms yourself into a powerful avatar for 15 \nseconds.\nWhile in this form, you benefit from ", "#3F3F3F")
-		setStringColor(message, "5%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "10%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "15%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, " damage \nreduction and all your attacks are critical hits with ", "#3F3F3F")
-		setStringColor(message, "5%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "10%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "15%\n", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "critical extra damage.\nCooldown: ", "#3F3F3F")
-		setStringColor(message, "120", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "90", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "60", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-		setStringColor(message, " minutes", "#3F3F3F")
-		if vocation == KNIGHT then
-			m1 = "Avatar of Steel\nTransforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt."
-			m2 = message
-		elseif vocation == PALADIN then
-			m1 = "Avatar of Light\nTransforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt."
-			m2 = message
-		elseif vocation == SORCERER then
-			m1 = "Avatar of Storm\nTransforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt."
-			m2 = message
-		elseif vocation == DRUID then
-			m1 = "Avatar of Nature\nTransforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt."
-			m2 = message
-		elseif vocation == MONK then
-			m1 = "Avatar of Balance\nTransforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt."
-			m2 = message
-		end
+		position = last + 1
 	end
 
-	return m1, m2
+	plain = breakLines(plain, REVELATION_TOOLTIP_WIDTH)
+	local message, from = {translated = true}, 1
+	for _, range in ipairs(ranges) do
+		setStringColor(message, plain:sub(from, range[1] - 1), "#3F3F3F")
+		setStringColor(message, plain:sub(range[1], range[2]), "#ffffff")
+		from = range[2] + 1
+	end
+	if from <= #plain then
+		setStringColor(message, plain:sub(from), "#3F3F3F")
+	end
+	return message
+end
+
+-- name and short text of the Revelation Perk of a domain (the label wraps it), and its detailed text for setPerkTooltip
+function getPassiveInfo(domain)
+	local perks = REVELATION_PERKS[domain]
+	local perk = perks and (perks.name and perks or perks[WheelOfDestiny.vocationId])
+	if not perk then
+		return "", ""
+	end
+	local passive = WheelOfDestiny.passivePoints[domain] + (WheelOfDestiny.extraPassivePoints[domain] or 0)
+	local stage = passive >= 1000 and 3 or passive >= 500 and 2 or passive >= 250 and 1 or 0
+	return perk.name .. "\n" .. tr(perk.short), revelationTooltip(perk, stage)
 end
 
 function getBonusValueUpgrade(currentBonusID, gemID, supreme, firstBonus)
@@ -1715,6 +1632,7 @@ end
 function getVesselBonus()
 	local bonuses = {}
 	local defenses = {}
+	local momentum = 0
 
 	local function findBonusByText(text)
 		for i, b in ipairs(bonuses) do
@@ -1837,6 +1755,12 @@ function getVesselBonus()
 				local number = getBonusValueUpgrade(k.bonusID, k.gemID, k.supreme, true)
 				local tooltip = bonus.tooltip
 				bonusName = bonusName:gsub("Aug. ", "")
+				-- the grades of a cooldown mod give Momentum: 0.33%, 0.66% and 1%
+				local mod = Workshop.getDataByBonus(k.bonusID, true)
+				if mod and mod.type == "cooldown" then
+					local grade = GemAtelier.getEffectiveLevel(nil, k.bonusID, true)
+					momentum = momentum + (grade == 3 and math.round(mod.baseII * 3) or mod.baseII * grade)
+				end
 				local existingBonus = findBonusByText(bonusName)
 
 				if existingBonus then
@@ -1858,6 +1782,11 @@ function getVesselBonus()
 		end
 
 		until true
+	end
+
+	if momentum > 0 then
+		table.insert(bonuses, {bonusType = "momentum", text = "Momentum", value = tonumber(string.format("%.2f", momentum)),
+			tooltip = tr("Increasing the mod grade of cooldown augmentations does not further reduce the cooldown of spells, but adds a chance to gain Momentum that is additive to other chances of gaining Momentum.")})
 	end
 
 	if #defenses > 0 then

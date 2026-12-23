@@ -15,6 +15,11 @@ local function getUsedHotkeyButton(key)
     return nil
 end
 
+-- the key belongs to a button of the bars on the screen
+function isActionBarHotkey(key)
+    return getUsedHotkeyButton(key) ~= nil
+end
+
 local function invalidateHotkeyButtonCache()
     if clearHotkeyCache then
         clearHotkeyCache()
@@ -111,12 +116,7 @@ local function isHotkeyUsedByKeybinds(keyCombo)
     end
 
     if Keybind and Keybind.isKeyComboUsed then
-        if Keybind.isKeyComboUsed(keyCombo, nil, nil, CHAT_MODE.ON) then
-            return true
-        end
-        if Keybind.isKeyComboUsed(keyCombo, nil, nil, CHAT_MODE.OFF) then
-            return true
-        end
+        return Keybind.isKeyComboUsed(keyCombo, nil, nil, Keybind.chatMode)
     end
 
     return false
@@ -140,7 +140,7 @@ end
 -- =            Edit Hotkey                      =
 -- =============================================*/
 -- RecordKeyboardShortcutDialog: the window of the Options (client_options/styles/controls/key_edit.otui). A key used by
--- another button or by game_hotkeys is taken from it on Ok; a fixed key of the client cannot be used.
+-- another button or by a hotkey is taken from it on Ok; a fixed key of the client cannot be used.
 local BAR_SIDES = { 'Bottom', 'Left', 'Right' }
 
 function assignHotkey(button)
@@ -194,9 +194,9 @@ function assignHotkey(button)
         keyCombo:setText(combo == "HalfQuote" and "'" or combo)
         keyCombo.combo = combo
         warn(nil)
-        if isHotkeyUsedByKeybinds(combo) or table.contains(blockedKeys, combo) then
+        if table.contains(blockedKeys, combo) then
             warn(tr('This hotkey is already in use and cannot be overwritten.'), true)
-        elseif isHotkeyUsed(combo) or isHotkeyUsedByGameHotkeys(combo) then
+        elseif isHotkeyUsed(combo) or isHotkeyUsedByGameHotkeys(combo) or isHotkeyUsedByKeybinds(combo) then
             warn(tr('This hotkey is already in use and will be overwritten.'))
         end
         return true
@@ -218,6 +218,7 @@ function assignHotkey(button)
         end
 
         ApiJson.clearHotkey(hotkey)
+        Keybind.releaseKeyCombo(hotkey, Keybind.chatMode)
         if isHotkeyUsedByGameHotkeys(hotkey) then
             removeHotkeyFromGameHotkeys(hotkey)
         end
@@ -290,6 +291,16 @@ function getActionBarHotkeys(setName, chatMode)
         end
     end
     return result
+end
+
+-- Takes a key from the buttons of a hotkey set, when an action or a custom hotkey gets it in the Options.
+function releaseActionBarHotkey(setName, chatMode, key)
+    for id, used in pairs(getActionBarHotkeys(setName, chatMode)) do
+        if used == key then
+            local barId, buttonId = id:match('^(%d+)%.(%d+)$')
+            setActionBarHotkey(chatMode, tonumber(barId), tonumber(buttonId), '')
+        end
+    end
 end
 
 -- Assigns (or clears, with an empty key) the hotkey of one button in the current set.

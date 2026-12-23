@@ -301,6 +301,7 @@ UIWidget
 
             TibiaText
               id: RespawnLabel
+              phantom: false
               margin-top: -3
               height: 29
               font: $font-default-lines

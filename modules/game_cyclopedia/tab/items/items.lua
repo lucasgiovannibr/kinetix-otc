@@ -68,6 +68,28 @@ local function updateOwnValueHint()
     end
 end
 
+local function addDetailRow(key, value)
+    local row = g_ui.createWidget("ItemsDetailRow", UI.InfoBase.DetailsBase.List)
+    row.key:setText(tr(key) .. ":")
+    row.value:setText(value)
+    local height = math.max(15, row.value:getTextSize().height)
+    row.value:setHeight(height)
+    row:setHeight(height + 5)
+end
+
+-- client.exe 14016f580 (canBlackWhitelistAdditionalItems): the Loot List takes 500 items
+local LOOT_LIST_LIMIT = 500
+
+local function updateLootListLimit()
+    local quickLoot = modules.game_quickloot.QuickLoot
+    local list = quickLoot.data.loots[quickLoot.data.filter] or {}
+    local check = UI.InfoBase.quickLootCheck
+    local allowed = check:isChecked() or #list < LOOT_LIST_LIMIT
+    check:setEnabled(allowed)
+    UI.InfoBase.lootListLimit:setVisible(not allowed)
+    check:setMarginRight(allowed and 0 or 17) -- the help icon stays on the right of the text
+end
+
 -- typing an own loot value is a premium feature: free accounts see the store button instead
 local function updatePremiumPrice()
     local info = UI and UI.InfoBase
@@ -988,6 +1010,9 @@ function Cyclopedia.internalCreateItem(data)
         end
 
         Cyclopedia.Items.currentItemId = itemId
+        -- until the answer of the server (client.exe 1404155e0)
+        UI.InfoBase.DetailsBase.List:destroyChildren()
+        addDetailRow("Status", tr("Loading, please wait..."))
         g_game.inspectionObject(InspectObjectTypes.INSPECT_CYCLOPEDIA, itemId)
 
         if not lootValue:isVisible() then
@@ -1024,14 +1049,17 @@ function Cyclopedia.internalCreateItem(data)
         else
             UI.InfoBase.quickLootCheck:setText(tr('Skip when Quick Looting'))
         end
+        UI.InfoBase.quickLootCheck.onCheckChange = nil
+        UI.InfoBase.quickLootCheck:setChecked(modules.game_quickloot.QuickLoot.lootExists(data:getId(), modules.game_quickloot.QuickLoot.data.filter))
+        updateLootListLimit()
         UI.InfoBase.quickLootCheck.onCheckChange = function(self, checked)
             if checked then
                 modules.game_quickloot.QuickLoot.addLootList(data:getId(), modules.game_quickloot.QuickLoot.data.filter)
             else
                 modules.game_quickloot.QuickLoot.removeLootList(data:getId(), modules.game_quickloot.QuickLoot.data.filter)
             end
+            updateLootListLimit()
         end
-        UI.InfoBase.quickLootCheck:setChecked(modules.game_quickloot.QuickLoot.lootExists(data:getId(), modules.game_quickloot.QuickLoot.data.filter))
 
         -- Setup drop tracker if available
         if UI.InfoBase.TrackCheck then
@@ -1264,21 +1292,12 @@ function Cyclopedia.loadItemDetail(data)
     local internalData = g_things.getThingType(itemId, ThingCategoryItem)
     local classification = internalData:getClassification()
 
-    local function addRow(key, value)
-        local row = g_ui.createWidget("ItemsDetailRow", UI.InfoBase.DetailsBase.List)
-        row.key:setText(tr(key) .. ":")
-        row.value:setText(value)
-        local height = math.max(15, row.value:getTextSize().height)
-        row.value:setHeight(height)
-        row:setHeight(height + 5)
-    end
-
     for _, description in ipairs(data.descriptions) do
-        addRow(description.key, tostring(description.value))
+        addDetailRow(description.key, tostring(description.value))
     end
 
     if classification > 0 then
-        addRow("Classification", tostring(classification))
+        addDetailRow("Classification", tostring(classification))
     end
 end
 

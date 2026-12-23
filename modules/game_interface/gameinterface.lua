@@ -323,8 +323,8 @@ function bindKeys()
         }
     }, gameRootPanel)
 
-    Keybind.new("Misc", "Logout", "Ctrl+L", "Ctrl+Q")
-    Keybind.bind("Misc", "Logout", {
+    Keybind.new("Misc.", "Logout", "Ctrl+L", "Ctrl+Q")
+    Keybind.bind("Misc.", "Logout", {
         {
             type = KEY_PRESS,
             callback = function() tryLogout(false) end,
@@ -341,6 +341,7 @@ function bindKeys()
     }, gameRootPanel)
 
     g_keyboard.bindKeyDown('Ctrl+.', nextViewMode, gameRootPanel)
+    registerShortcuts()
 end
 
 function terminate()
@@ -374,9 +375,10 @@ function terminate()
         })
     end
 
+    unregisterShortcuts()
     gameRootPanel:destroy()
     Keybind.delete("Movement", "Stop All Actions")
-    Keybind.delete("Misc", "Logout")
+    Keybind.delete("Misc.", "Logout")
     Keybind.delete("Misc.", "Clear oldest message from Game Window")
 end
 
@@ -542,33 +544,35 @@ function tryExit()
 
     local tutorial = modules.game_tutorial
     if tutorial and tutorial.isSessionActive and tutorial.isSessionActive() then
-        exitWindow = displayGeneralBox(tr('Exit'),
+        exitWindow = displayGeneralBox(tr('Warning'),
             tr('If you "Exit" the client now, you will have to restart the tutorial later.') .. '\n' ..
             tr('Click on "Cancel" to stay in Tibia and to continue the tutorial.'), {
-                { text = tr('Cancel'), callback = cancelFunc },
                 { text = tr('Exit'), callback = exitFunc },
+                { text = tr('Cancel'), callback = cancelFunc },
                 anchor = AnchorHorizontalCenter
             }, cancelFunc, cancelFunc)
         return true
     end
 
-    exitWindow = displayGeneralBox(tr('Exit'), tr(
-            'If you shut down the program, your character might stay in the game.\nClick on \'Logout\' to ensure that you character leaves the game properly.\nClick on \'Exit\' if you want to exit the program without logging out your character.'),
+    -- official caption and order on the screen: Exit (key E), Logout (default), Cancel
+    exitWindow = displayGeneralBox(tr('Warning'), tr(
+            'If you shut down the program, your character might stay in the game.\nClick on "Logout" to ensure your character leaves the game properly.\nClick on "Exit" if you want to exit the program without logging out your character.'),
         {
             {
-                text = tr('Cancel'),
-                callback = cancelFunc
+                text = tr('Exit'),
+                callback = exitFunc
             },
             {
                 text = tr('Logout'),
                 callback = logoutFunc
             },
             {
-                text = tr('Force Exit'),
-                callback = exitFunc
+                text = tr('Cancel'),
+                callback = cancelFunc
             },
             anchor = AnchorHorizontalCenter
         }, logoutFunc, cancelFunc)
+    g_keyboard.bindKeyDown('E', exitFunc, exitWindow)
 
     return true
 end
@@ -599,7 +603,8 @@ function tryLogout(prompt)
             end
         end
     else
-        msg = 'Are you sure you want to logout?'
+        -- official text of the button of the side bar (15.40)
+        msg = 'Are you sure you want to leave Tibia?'
 
         yesCallback = function()
             g_game.safeLogout()
@@ -616,14 +621,14 @@ function tryLogout(prompt)
     end
 
     if prompt then
-        logoutWindow = displayGeneralBox(tr('Logout'), tr(msg), {
-            {
-                text = tr('No'),
-                callback = noCallback
-            },
+        logoutWindow = displayGeneralBox(tr('Warning'), tr(msg), {
             {
                 text = tr('Yes'),
                 callback = yesCallback
+            },
+            {
+                text = tr('No'),
+                callback = noCallback
             },
             anchor = AnchorHorizontalCenter
         }, yesCallback, noCallback)
@@ -747,13 +752,15 @@ function startTradeWith(thing)
     if not thing then
         return
     end
-    TargetSelection.start(function(target)
-        if not target or target.kind == 'item' then
+    TargetSelection.start(function(target, status)
+        if status == 'cancelled' then
             return
         end
-        local creature = target.creature or target.tile:getTopCreature()
-        if creature then
+        local creature = target and target.kind ~= 'item' and (target.creature or target.tile:getTopCreature())
+        if creature and creature:isPlayer() and not creature:isLocalPlayer() then
             g_game.requestTrade(thing, creature)
+        else
+            modules.game_textmessage.displayFailureMessage(tr('Select a player to trade with.'))
         end
     end)
 end
@@ -861,9 +868,28 @@ local function fitThingMenu(menu)
     menu:setWidth(textWidth + shortcutWidth + 14)
 end
 
+local NPC_TALK_RANGE = 3
+
+-- the Look gesture: a field of the map with nothing to look at has its own answer (client.exe 15.40)
+local function lookAt(lookThing)
+    if lookThing then
+        g_game.look(lookThing)
+    else
+        modules.game_textmessage.displayMessage(MessageModes.Look, tr("You can't see anything."))
+    end
+end
+
 -- 'Talk' and Alt+click on an NPC: 15.40 (client.exe) sends GREET (0xEE, u32 creature id), not "hi" in the chat
 function greetNpc(npc)
     if not npc then
+        return
+    end
+    -- the official client asks for the same floor and at most 3 fields on each axis, and sends nothing otherwise
+    local player = g_game.getLocalPlayer()
+    local from, to = player and player:getPosition(), npc:getPosition()
+    if from and to and (from.z ~= to.z or math.abs(from.x - to.x) > NPC_TALK_RANGE or
+        math.abs(from.y - to.y) > NPC_TALK_RANGE) then
+        modules.game_textmessage.displayStatusMessage(tr('You are too far away.'))
         return
     end
     if g_game.npcGreet then
@@ -1283,6 +1309,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 menu:addOption(tr('Report Name'), function()
                     modules.game_bugreport.showHirelingReport(targetName, creatureId)
                 end)
+                -- opens the Store at the Extra Services (client.exe 15.40, category deeplink 7)
+                menu:addOption(tr('Change Name/Sex'), function()
+                    modules.game_store.openCategoryLink(StoreCategoryLink.ExtraServices)
+                end, tr('(Store)'), false, 'TibiaContextMenuPremium')
             end
         end
 
@@ -1575,9 +1605,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         if keyboardModifiers == KeyboardNoModifier and mouseButton == MouseRightButton then
             createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             return true
-        elseif lookThing and keyboardModifiers == KeyboardShiftModifier and
+        elseif (lookThing or autoWalkPos) and keyboardModifiers == KeyboardShiftModifier and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
-            g_game.look(lookThing)
+            lookAt(lookThing)
             return true
         elseif useThing and g_keyboard.isPrimaryModifierOnly(keyboardModifiers) and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
@@ -1865,13 +1895,13 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
             g_game.open(useThing)
             return true
-        elseif lookThing and keyboardModifiers == KeyboardShiftModifier and
+        elseif (lookThing or autoWalkPos) and keyboardModifiers == KeyboardShiftModifier and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
-            g_game.look(lookThing)
+            lookAt(lookThing)
             return true
-        elseif lookThing and ((g_mouse.isPressed(MouseLeftButton) and mouseButton == MouseRightButton) or
+        elseif (lookThing or autoWalkPos) and ((g_mouse.isPressed(MouseLeftButton) and mouseButton == MouseRightButton) or
                 (g_mouse.isPressed(MouseRightButton) and mouseButton == MouseLeftButton)) then
-            g_game.look(lookThing)
+            lookAt(lookThing)
             return true
         elseif useThing and g_keyboard.isPrimaryModifierOnly(keyboardModifiers) and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then

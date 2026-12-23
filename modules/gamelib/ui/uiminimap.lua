@@ -125,8 +125,9 @@ end
 local function onFlagMouseRelease(widget, pos, button)
     if button == MouseLeftButton then
         local player = g_game.getLocalPlayer()
-        if Position.distance(player:getPosition(), widget.pos) > 250 then
-            modules.game_textmessage.displayStatusMessage(tr('Destination is out of range.'))
+        local refusal = getAutoWalkRefusal(player:getPosition(), widget.pos)
+        if refusal then
+            modules.game_textmessage.displayStatusMessage(refusal)
             return false
         end
 
@@ -365,8 +366,9 @@ function UIMinimap:onMouseRelease(pos, button)
         if g_keyboard.isCtrlPressed() and g_keyboard.isShiftPressed() then
             return g_game.sendGmTeleport(mapPos)
         end
-        if Position.distance(player:getPosition(), mapPos) > 250 then
-            modules.game_textmessage.displayStatusMessage(tr('Destination is out of range.'))
+        local refusal = getAutoWalkRefusal(player:getPosition(), mapPos)
+        if refusal then
+            modules.game_textmessage.displayStatusMessage(refusal)
             return false
         end
 

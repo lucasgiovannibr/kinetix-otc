@@ -297,6 +297,7 @@ function g_keyboard.unbindKeyDown(keyComboDesc, arg1, arg2)
     end
     local keyComboDesc = retranslateKeyComboDesc(keyComboDesc)
     disconnect(widget.boundKeyDownCombos, keyComboDesc, callback)
+    disconnect(widget.boundAloneKeyDownCombos, keyComboDesc, callback)
 end
 
 function g_keyboard.unbindKeyUp(keyComboDesc, arg1, arg2)
@@ -306,6 +307,7 @@ function g_keyboard.unbindKeyUp(keyComboDesc, arg1, arg2)
     end
     local keyComboDesc = retranslateKeyComboDesc(keyComboDesc)
     disconnect(widget.boundKeyUpCombos, keyComboDesc, callback)
+    disconnect(widget.boundAloneKeyUpCombos, keyComboDesc, callback)
 end
 
 function g_keyboard.unbindKeyPress(keyComboDesc, arg1, arg2)

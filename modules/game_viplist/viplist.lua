@@ -32,7 +32,7 @@ local STATE_NAMES = {
     [VipState.Offline] = 'Offline',
     [VipState.Online] = 'Online',
     [VipState.Pending] = 'Pending',
-    [VipState.Training] = 'Training'
+    [VipState.Training] = 'Exercise Dummy Training'
 }
 -- order of "sort by status": the lower the number, the higher in the list
 local STATE_RANK = {

@@ -1,0 +1,87 @@
+// PremiumPanel.qml: a row with the icon, the title and the button; below it, while maximised, the list of messages.
+// The heights follow the wrapped texts (premium.lua).
+PremiumMessage < UIWidget
+  phantom: true
+
+  TibiaHorizontalSeparator
+    id: separator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: $margin-narrow
+    size: 20 20
+    image-source: /images/game/premium/premium-icons-20x20
+    phantom: true
+
+  TibiaText
+    id: message
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 24
+    text-wrap: true
+    text-align: left
+    phantom: true
+
+TibiaSidebarPanel
+  id: mainpremiumpanel
+  &panelHeight: 18
+  height: 18
+  visible: false
+
+  UIWidget
+    id: icon
+    image-source: /images/icons/pic-premium
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 3
+    size: 12 12
+    phantom: true
+
+  TibiaText
+    id: caption
+    !text: tr('Premium Features')
+    anchors.left: icon.right
+    anchors.right: minButton.left
+    anchors.verticalCenter: icon.verticalCenter
+    margin-left: 4
+    margin-right: 4
+    height: 14
+    text-align: left
+    phantom: true
+
+  TibiaIconButton
+    id: minButton
+    anchors.right: parent.right
+    anchors.verticalCenter: icon.verticalCenter
+    margin-right: 8
+    size: $widget-button-box
+    source: /images/ui/miniwindow/min-button-small
+    !tooltip: tr('Hide Premium features')
+    visible: false
+
+  TibiaIconButton
+    id: maxButton
+    anchors.right: parent.right
+    anchors.verticalCenter: icon.verticalCenter
+    margin-right: 8
+    size: $widget-button-box
+    source: /images/ui/miniwindow/max-button-small
+    !tooltip: tr('Show Premium features')
+
+  TibiaFrame1PixelDown
+    id: list
+    anchors.top: icon.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    margin-left: 8
+    margin-right: 8
+    height: 0
+    phantom: true
+    visible: false

@@ -554,6 +554,16 @@ local function syncStatsBarSelectors()
     end
 end
 
+-- the whole bar tells about its menu, except where something has a tooltip of its own
+function StatsBar.applyMenuTooltip(widget)
+    if not widget:isPhantom() and not widget.tooltip and widget:getClassName() ~= 'UIButton' then
+        widget:setTooltip(tr('Right-click for more options'))
+    end
+    for _, child in ipairs(widget:getChildren()) do
+        StatsBar.applyMenuTooltip(child)
+    end
+end
+
 function constructStatsBar(dimension, placement)
     local dimensionString = dimension:gsub("^%u", string.lower)
     StatsBar.updateCurrentStats(dimensionString, placement)
@@ -588,6 +598,7 @@ function constructStatsBar(dimension, placement)
         syncStatsBarSelectors()
 
         StatsBar.initProficiencyTopBar()
+        StatsBar.applyMenuTooltip(statsBar)
     else
         print("No stats bar found for:", dimensionOnPlacement .. " on constructStatsBar()")
     end
@@ -833,7 +844,8 @@ end
 -- condition icons centered as one group. Without a weapon (and always on the
 -- compact bar) only the small button is left.
 local PROFICIENCY_BUTTON_WIDTH = 13
-local PROFICIENCY_BAR_WIDTH = 113
+local PROFICIENCY_BAR_WIDTH = 115 -- button, 2, progress of 100
+local PROFICIENCY_BAR_GAP = 10 -- to the conditions: the tree goes 4 px over the end of the progress
 
 function StatsBar.layoutProficiency(hasWeapon)
     for _, bar in ipairs(StatsBar.getAllStatsBarWithPosition()) do
@@ -844,6 +856,7 @@ function StatsBar.layoutProficiency(hasWeapon)
             local wide = hasWeapon and not name:find('^compact')
             local width = wide and PROFICIENCY_BAR_WIDTH or PROFICIENCY_BUTTON_WIDTH
             widget:setWidth(width)
+            widget:setMarginRight(wide and PROFICIENCY_BAR_GAP or 1)
             icons:setMarginLeft(math.floor((width + widget:getMarginRight()) / 2) + 1)
         end
     end
@@ -871,7 +884,7 @@ function StatsBar.initProficiencyTopBar()
     local player = g_game.getLocalPlayer()
     StatsBar.layoutProficiency(player and player:getInventoryItem(InventorySlotLeft) ~= nil)
 
-    if enabled and currentBar and modules.game_proficiency then
+    if modules.game_proficiency then
         modules.game_proficiency.updateTopBarProficiency()
     end
 end

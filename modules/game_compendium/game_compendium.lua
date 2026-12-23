@@ -12,14 +12,21 @@ local MAX_GUIDE_ENTRIES = 3
 local OTC_REDEMPTION_TITLE = "OTC Redemption"
 local OTC_REDEMPTION_URL = "https://raw.githubusercontent.com/opentibiabr/otclient/refs/heads/main/docs/game_compendium.html"
 
--- Display order and presentation of the known news categories.
+-- Tabs in the order of the official NewsDialog.qml, with its captions and tooltips.
 local CATEGORIES = {
-    { id = "MAJOR UPDATES", text = "Major Updates", icon = "icon-news-major-updates" },
-    { id = "PLAYER GUIDE", text = "Player Guide", icon = "icon-news-player-guide" },
-    { id = "CLIENT FEATURES", text = "Client Features", icon = "icon-news-client-features" },
-    { id = "USEFUL INFO", text = "Useful Info", icon = "icon-news-useful-info" },
-    { id = "SUPPORT", text = "Support", icon = "icon-news-support" }
+    { id = "PLAYER GUIDE", text = "Player Guide", icon = "icon-news-player-guide",
+        tooltip = "Info on player Guide and gameplay features." },
+    { id = "CLIENT FEATURES", text = "Client Features", icon = "icon-news-client-features",
+        tooltip = "Info on client customisation and other interface options." },
+    { id = "USEFUL INFO", text = "Useful Info", icon = "icon-news-useful-info",
+        tooltip = "Various hints and useful info about Tibia." },
+    { id = "MAJOR UPDATES", text = "Major Updates", icon = "icon-news-major-updates",
+        tooltip = "Short overviews of major game updates." },
+    { id = "SUPPORT", text = "Support", icon = "icon-news-support",
+        tooltip = "Info on support related topics." }
 }
+-- Ctrl+F5 asks the website again, once in ten seconds (ctrlF5Timer of the official dialog)
+local REFRESH_INTERVAL = 10 * 1000
 local DEFAULT_CATEGORY_ICON = "icon-news-player-guide"
 local CATEGORY_BUTTON_HEIGHT = 36
 local CATEGORY_BUTTON_SPACING = 1 -- must match the #categoryPanel layout spacing
@@ -32,6 +39,7 @@ local categoryRadioGroup = nil
 local newsData = nil
 local needsRebuild = true
 local newsRequestId = nil
+local lastRefresh = nil
 local otcRequestId = nil
 local otcPageCache = nil
 local contentToken = 0
@@ -309,7 +317,7 @@ local function renderContent(token, title, message)
 
     local contentPanel = compendiumController:findWidget("#contentPanel")
     if contentPanel then
-        contentPanel:setTitle(title or "")
+        contentPanel:setText(title or "")
     end
 
     local contentArea = compendiumController:findWidget("#contentArea")
@@ -407,11 +415,14 @@ local function destroyCategoryButtons()
     end
 end
 
-local function createCategoryButton(parent, id, text, icon)
+local function createCategoryButton(parent, id, text, icon, tooltip)
     local button = g_ui.createWidget("ButtonTibia14", parent)
     button:setId((id:gsub("%s", "_")))
     button.categoryId = id
     button:setText(text)
+    if tooltip then
+        button:setTooltip(tooltip)
+    end
     button:setHeight(CATEGORY_BUTTON_HEIGHT)
     button.icon:setImageSource(icon)
     button.icon:setImageSize("32 32")
@@ -492,7 +503,8 @@ local function createCategoryButtons(presentCategories)
 
     categoryRadioGroup = UIRadioGroup.create()
     for _, info in ipairs(ordered) do
-        local button = createCategoryButton(categoryPanel, info.id, info.text, IMAGES_PATH .. info.icon)
+        local button = createCategoryButton(categoryPanel, info.id, tr(info.text), IMAGES_PATH .. info.icon,
+            info.tooltip and tr(info.tooltip))
         categoryRadioGroup:addWidget(button)
     end
 
@@ -594,6 +606,13 @@ end
 -- =            HTTP                  =
 -- =============================================*/
 
+-- status line of the official client when the news query fails
+local function showNewsError()
+    if g_game.isOnline() and modules.game_textmessage then
+        modules.game_textmessage.displayStatusMessage(tr("Could not retrieve game compendium."))
+    end
+end
+
 local function requestRemoteNews()
     if newsRequestId or not Services or type(Services.status) ~= "string" or Services.status == "" then
         return
@@ -603,6 +622,7 @@ local function requestRemoteNews()
         newsRequestId = nil
         if err then
             g_logger.warning("[Compendium] News request failed: " .. tostring(err))
+            showNewsError()
             return
         end
 
@@ -757,6 +777,17 @@ function showEntry(id)
     return true
 end
 
+function refresh()
+    local now = g_clock.millis()
+    if lastRefresh and now - lastRefresh < REFRESH_INTERVAL then
+        return false
+    end
+    lastRefresh = now
+    newsRequestId = cancelRequest(newsRequestId)
+    requestRemoteNews()
+    return true
+end
+
 function toggle()
     if not isUiAlive() then
         return
@@ -790,6 +821,7 @@ end
 function compendiumController:onInit()
     self:loadHtml("game_compendium.html")
     self.ui:hide()
+    g_keyboard.bindKeyDown("Ctrl+F5", refresh, self.ui)
     self:findWidget("#closeButton"):getFirstChild():setText(tr("Close"))
 
     local entryList = self:findWidget("#entryList")
@@ -851,6 +883,7 @@ function compendiumController:onTerminate()
 
     newsData = nil
     otcPageCache = nil
+    lastRefresh = nil
     needsRebuild = true
 end
 

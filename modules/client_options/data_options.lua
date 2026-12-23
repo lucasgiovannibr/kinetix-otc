@@ -154,6 +154,12 @@ local function sendAlwaysTurn(value)
 end
 
 -- the default of each option is the factory value of client.exe (table filled by 1400f9420)
+-- "Show Expiry On Unused Items" only makes sense with the expiry shown somewhere
+local function updateExpiryOnUnused(options, panels)
+    panels.interface:recursiveGetChildById('showExpiryOnUnusedItems'):setEnabled(options.showExpiryInInvetory.value or
+        options.showExpiryInContainers.value)
+end
+
 return {
     allowAllToInspectPlayer           = {
         value = false,
@@ -631,6 +637,13 @@ return {
             panels.gameMapPanel:setCursorAnimations(value)
         end
     },
+    -- the same cursors two times larger; the cursor of the system keeps its size
+    showBigCursor       = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            g_mouse.setBigCursor(value)
+        end
+    },
     showDragIcon        = {
         value = true,
     },
@@ -855,7 +868,8 @@ return {
         value = true,
         event = nil,
         action = function(value, options, controller, panels, extraWidgets)
-            if options.showExpiryInContainers.event ~= nil then
+            updateExpiryOnUnused(options, panels)
+            if options.showExpiryInInvetory.event ~= nil then
                 removeEvent(options.showExpiryInInvetory.event)
             end
             options.showExpiryInInvetory.event = scheduleEvent(function()
@@ -868,6 +882,7 @@ return {
         value = false,
         event = nil,
         action = function(value, options, controller, panels, extraWidgets)
+            updateExpiryOnUnused(options, panels)
             if options.showExpiryInContainers.event ~= nil then
                 removeEvent(options.showExpiryInContainers.event)
             end
@@ -877,7 +892,18 @@ return {
             end, 100)
         end
     },
-    showExpiryOnUnusedItems           = true,
+    showExpiryOnUnusedItems           = {
+        value = true,
+        event = nil,
+        action = function(value, options, controller, panels, extraWidgets)
+            removeEvent(options.showExpiryOnUnusedItems.event)
+            options.showExpiryOnUnusedItems.event = scheduleEvent(function()
+                modules.game_inventory.reloadInventory()
+                modules.game_containers.reloadContainers()
+                options.showExpiryOnUnusedItems.event = nil
+            end, 100)
+        end
+    },
     framesRarity                      = {
         value = 'frames',
         event = nil,

@@ -290,6 +290,21 @@ BugReportWindow < MainWindow
     margin-top: 271
     width: 268
 
+  ReportLabel
+    id: notAllowed
+    margin-top: 285
+    width: 140
+    height: 14
+    color: $text-message-warning
+    text-auto-resize: true
+    !text: tr('Currently not available')
+
+  TibiaGuiHelpOrange
+    id: notAllowedHelp
+    anchors.verticalCenter: notAllowed.verticalCenter
+    anchors.left: notAllowed.right
+    margin-left: 5
+
   ReportButton
     id: send
     margin-top: 282

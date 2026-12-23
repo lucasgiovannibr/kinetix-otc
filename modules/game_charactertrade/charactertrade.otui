@@ -73,6 +73,14 @@ CharacterTradeLine < UIWidget
     text-auto-resize: true
     text-align: topleft
 
+CharacterTradeLineCoin < UIWidget
+  size: 12 12
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 1
+  image-source: /images/icons/icon-tibiacointransferable
+  phantom: true
+
 // the 12x12 buttons of the dialog (add, edit, remove)
 CharacterTradeSmallButton < Button
   size: 12 12

@@ -61,17 +61,17 @@ end
 -- Why an offer cannot be bought, or nil when it can
 local function getBlockReason(item, balance)
     if item.bought then
-        return tr('You already own this offer.')
+        return tr('You have already purchased this offer.')
     end
     if item.status == SHOP_STATUS_REQUIRES_OUTFIT then
-        return tr('You need the base outfit first.')
+        return tr('Requires the base outfit.')
     end
     if item.status == SHOP_STATUS_NOT_AVAILABLE then
-        return tr('This offer is not available.')
+        return tr('Not available.')
     end
     -- The balance may have changed since the list was sent
     if balance < item.price then
-        return item.elite and tr('Not enough Elite Bounty Points.') or tr('Not enough Hunting Task Points.')
+        return item.elite and tr('Not enough Elite Bounty Points.') or tr("You don't have enough Hunting Task Points.")
     end
     return nil
 end
@@ -215,21 +215,53 @@ function TaskBoardController:buyItem(itemId)
         return
     end
 
-    if item.elite then
-        self:confirm(tr('Confirm Purchase'),
-            tr("Do you really want to buy '%s' for %s Elite Bounty Points?", item.title, comma_value(item.price)),
-            function()
-                self:sendEliteRequest('buy|' .. item.elite)
-            end)
-        return
+    self:confirmPurchase(item, function()
+        if item.elite then
+            self:sendEliteRequest('buy|' .. item.elite)
+            return
+        end
+        self.pendingPurchase = { balance = self:getBalance(ResourceTypes.TASK_HUNTING) }
+        g_game.taskHuntingShopPurchase(item.id)
+    end)
+end
+
+-- HuntingTaskRewardPurchaseConfirmationDialog.qml: the preview of the offer (80px high), the question with the icon of
+-- the currency, a line and the two buttons in the middle
+function TaskBoardController:confirmPurchase(item, onBuy)
+    self:closeConfirmation()
+    local function cancel()
+        self:closeConfirmation()
+    end
+    local function buy()
+        self:closeConfirmation()
+        onBuy()
     end
 
-    self:confirm(tr('Confirm Purchase'),
-        tr("Do you really want to buy '%s' for %s Hunting Task Points?", item.title, comma_value(item.price)),
-        function()
-            self.pendingPurchase = { balance = self:getBalance(ResourceTypes.TASK_HUNTING) }
-            g_game.taskHuntingShopPurchase(item.id)
-        end)
+    local box = g_ui.createWidget('TaskBoardPurchaseBox', g_ui.getRootWidget())
+    self.confirmBox = box
+    box:getChildById('title'):setText(tr('Confirm'))
+    drawPreview(self, box.preview, item)
+
+    local content = box:getChildById('content')
+    local icon = item.elite and 'icon-currency-elite-bountypoints' or 'task-tokens'
+    UIMessageBox.setImageText(content, tr('Would you like to buy "%s" for %s?', item.title,
+        comma_value(item.price) .. "<img src='/game_taskboard/assets/images/" .. icon .. "'>"), box:getWidth() - 32)
+
+    box.buttons.buy:setText(tr('Buy'))
+    box.buttons.cancel:setText(tr('Cancel'))
+    local width = 5
+    for _, button in ipairs({ box.buttons.buy, box.buttons.cancel }) do
+        button:setWidth(math.max(43, button:getTextSize().width + 12))
+        button.onClick = button == box.buttons.buy and buy or cancel
+        width = width + button:getWidth()
+    end
+    box.buttons:setWidth(width)
+    -- title bar and margin (32), the 80px of the preview and the space before the text
+    content:setMarginTop(122)
+    box:setHeight(content:getMarginTop() + content:getHeight() + 63)
+    connect(box, { onEnter = buy, onEscape = cancel })
+    box:raise()
+    box:focus()
 end
 
 -- The server refuses without any message: it only sends the list again, followed by the

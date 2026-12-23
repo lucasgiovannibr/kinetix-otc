@@ -140,7 +140,11 @@ g_resources.setupUserWriteDir(('%s/'):format(g_app.getCompactName()))
 g_resources.searchAndAddPackages('/', '.otpkg', true)
 
 -- load settings
-g_configs.loadSettings('/config.otml')
+-- a file that exists and cannot be read: keep a copy before the client writes a new one over it (startup tells the user)
+if not g_configs.loadSettings('/config.otml') and g_resources.fileExists('/config.otml') then
+    CONFIGURATION_INVALID = true
+    g_resources.writeFileContents('/config.broken.otml', g_resources.readFileContents('/config.otml'))
+end
 
 g_modules.discoverModules()
 

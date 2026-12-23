@@ -159,6 +159,7 @@ Panel
 
       Creature
         id: creature
+        phantom: true
         size: 64 64
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
@@ -169,6 +170,7 @@ Panel
 
       UIWidget
         id: monsterImage
+        phantom: true
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         visible: false
@@ -185,6 +187,7 @@ Panel
 
       Creature
         id: boss
+        phantom: true
         size: 64 64
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
@@ -195,6 +198,7 @@ Panel
         
       UIWidget
         id: bossImage
+        phantom: true
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         visible: false

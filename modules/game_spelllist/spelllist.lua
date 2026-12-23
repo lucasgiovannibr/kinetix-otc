@@ -119,6 +119,13 @@ local function fitTwoLines(first, second, text, width)
     Spells.fitText(second, table.concat(rest, ' '), width)
 end
 
+-- captions explained by a tooltip (spelllistwidget.qml)
+local CAPTION_TOOLTIPS = {
+    group = 'Spell Group',
+    cooldown = 'Spell / Primary Spell Group / Secondary Spell Group',
+    mana = 'Mana / Soul Points'
+}
+
 local function updateInfo(spellName)
     local info = SpellInfo[PROFILE][spellName]
     if not info then
@@ -152,6 +159,7 @@ local function updateInfo(spellName)
     for id, data in pairs(rows) do
         local caption = panel:getChildById(id):getChildById('caption')
         caption:setText(data[1] .. ':')
+        caption:setTooltip(CAPTION_TOOLTIPS[id] and tr(CAPTION_TOOLTIPS[id]) or '')
         captionWidth = math.max(captionWidth, caption:getTextSize().width + 2)
     end
     local valueWidth = panel:getWidth() - captionWidth - 10

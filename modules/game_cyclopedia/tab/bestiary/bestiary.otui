@@ -107,6 +107,14 @@ UIWidget
           !text: tr('Track Kills')
           @onCheckChange: modules.game_cyclopedia.Cyclopedia.onBestiaryTrackCheckChange(self)
 
+        // the limit of tracked creatures was reached
+        TibiaGuiHelpOrange
+          id: TrackLimit
+          anchors.top: TrackCheck.top
+          anchors.right: Sprite.right
+          visible: false
+          !tooltip: tr('You have reached the maximum number of trackable creatures. You have to remove one of your currently tracked creatures before you can add another one.')
+
       BestiaryText
         id: TotalLabel
         anchors.top: parent.top
@@ -199,6 +207,16 @@ UIWidget
         margin-top: 92
         margin-left: 143
         size: 9 9
+
+      BestiaryText
+        id: AttackUnknown
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 90
+        margin-left: 143
+        size: 9 13
+        text: ?
+        visible: false
 
       UIWidget
         id: SpellIcon
@@ -350,6 +368,17 @@ UIWidget
         size: 90 20
         !text: tr('Assign Charm')
         enabled: false
+
+      // what the removal costs, under the button
+      TibiaCurrencyView
+        id: ClearPrice
+        icon-id: GoldCoin
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 161
+        margin-left: 243
+        size: 90 20
+        visible: false
 
       QtComboBox
         id: CharmCombo

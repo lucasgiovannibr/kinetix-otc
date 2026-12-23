@@ -4,6 +4,7 @@ local BLANK_SCROLL_ID = 51442
 local IMAGES = '/game_imbuing/new_design/images/'
 
 local PANEL_GAP = 10
+local PANEL_WIDTH = 710
 local ICONS_PER_ROW = 9
 local ICON_PITCH = 70
 
@@ -23,11 +24,8 @@ end
 -- Imbuements that wear off while equipped instead of while fighting.
 local EQUIPPED_ICONS = { [73] = true, [76] = true, [79] = true }
 
-local MESSAGE_IMBUING_STATION_NOT_FOUND = 3
-
 local window = nil
 local confirmWindow = nil
-local messageWindow = nil
 
 -- mode: 'choice' | 'item' | 'scroll'
 local state = { mode = 'choice' }
@@ -148,10 +146,6 @@ local function destroyDialogs()
         confirmWindow:destroy()
         confirmWindow = nil
     end
-    if messageWindow then
-        messageWindow:destroy()
-        messageWindow = nil
-    end
 end
 
 local function showWindow()
@@ -221,6 +215,7 @@ local function layoutPickPanel()
     local slots = child(panel, 'slots')
     local itemWidget = child(panel, 'item')
     local itemName = child(panel, 'itemName')
+    local selectSlot = child(panel, 'selectSlot')
 
     local height, buttonTop = 93, 22
     if state.mode == 'item' then
@@ -236,6 +231,7 @@ local function layoutPickPanel()
 
     slots:destroyChildren()
     slots:setVisible(state.mode == 'item')
+    selectSlot:setVisible(state.mode == 'item' and state.slots > 0)
     itemWidget:setVisible(state.mode ~= 'choice')
     itemName:setVisible(state.mode ~= 'choice')
     child(itemWidget, 'tier'):setVisible(false)
@@ -245,7 +241,8 @@ local function layoutPickPanel()
         local rightMargin = state.slots > 2 and 12 or 47
         slots:setWidth(width)
         slots:setMarginRight(rightMargin)
-        itemWidget:setMarginRight(rightMargin + width + 21)
+        selectSlot:setMarginRight(rightMargin + width + 5)
+        itemWidget:setMarginRight(rightMargin + width + 5 + selectSlot:getTextSize().width + 21)
         itemWidget:setItemId(state.itemId)
         if state.tier > 0 then
             ItemsDatabase.setTier(itemWidget, state.tier, false)
@@ -294,25 +291,9 @@ local function getTierImbuements()
     return list
 end
 
--- Tiers that have a button: the item window shows all of them; the scroll window
--- only when the server offers more than one.
+-- Tiers that have a button: a scroll takes no Basic imbuement.
 local function getTierButtons()
-    if state.mode == 'item' then
-        return { 1, 2, 3 }
-    end
-
-    local found = {}
-    for _, imbuement in ipairs(state.imbuements) do
-        found[getTier(imbuement)] = true
-    end
-
-    local tiers = {}
-    for index = 1, #TIERS do
-        if found[index] then
-            table.insert(tiers, index)
-        end
-    end
-    return #tiers > 1 and tiers or {}
+    return state.mode == 'item' and { 1, 2, 3 } or { 2, 3 }
 end
 
 local function layoutTierButtons(panel)
@@ -323,7 +304,7 @@ local function layoutTierButtons(panel)
     end
 
     local premium = isPremium()
-    local left = math.floor((668 - (#tiers * 144 + math.max(0, #tiers - 1) * 10)) / 2)
+    local left = math.floor((PANEL_WIDTH - (#tiers * 144 + math.max(0, #tiers - 1) * 10)) / 2)
     for index, tier in ipairs(TIERS) do
         local button = child(panel, 'tier' .. index)
         button:setVisible(shown[index] == true)
@@ -354,10 +335,9 @@ local function layoutTierButtons(panel)
             end
         end
     end
-    return #tiers > 0
 end
 
-local function layoutChoices(panel, top, imbuements, fixedWidth)
+local function layoutChoices(panel, top, imbuements)
     local list = child(panel, 'list')
     list:destroyChildren()
     list:setMarginTop(top)
@@ -365,14 +345,11 @@ local function layoutChoices(panel, top, imbuements, fixedWidth)
     local rows = math.max(1, math.ceil(#imbuements / ICONS_PER_ROW))
     list:setHeight(rows * ICON_PITCH - 4)
 
+    -- the whole grid is centered, not each row
+    local left = math.floor((PANEL_WIDTH - (math.min(ICONS_PER_ROW, #imbuements) * ICON_PITCH - 4)) / 2)
     for index, imbuement in ipairs(imbuements) do
         local column = (index - 1) % ICONS_PER_ROW
         local row = math.floor((index - 1) / ICONS_PER_ROW)
-        local left = 19
-        if not fixedWidth then
-            local inRow = math.min(ICONS_PER_ROW, #imbuements - row * ICONS_PER_ROW)
-            left = math.floor((668 - (inRow * ICON_PITCH - 4)) / 2)
-        end
 
         local cell = g_ui.createWidget('ImbuementChoice', list)
         cell:setId('imbuement' .. imbuement.id)
@@ -424,7 +401,7 @@ local function layoutImbuePanel(imbuement)
 
     -- Centered between the last source and the imbue button (panel coordinates).
     local sourcesEnd = 12 + #imbuement.sources * 71 - 5
-    child(panel, 'arrow'):setMarginLeft(math.floor((sourcesEnd + 528) / 2) - 5)
+    child(panel, 'arrow'):setMarginLeft(math.floor((sourcesEnd + PANEL_WIDTH - 140) / 2) - 5)
 
     setCost(child(panel, 'cost'), imbuement.cost)
     available = available and getBalance() >= imbuement.cost
@@ -456,7 +433,7 @@ local function layoutClearPanel(active)
     local duration = math.max(1, imbuement.duration or 0)
     timeBar:setValue(math.max(0, math.min(remaining, duration)), 0, duration)
     child(timeBar, 'timeText'):setText(formatDuration(remaining))
-    setHint(timeBar, hint, tr('Show the time the imbuement is still active for.'))
+    setHint(timeBar, hint, tr('Shows the time the imbuement is still active for.'))
 
     setCost(child(panel, 'cost'), removalCost)
 
@@ -519,7 +496,7 @@ refresh = function()
             list:setMarginTop(52)
             list:setHeight(66)
             local cell = g_ui.createWidget('ImbuementChoice', list)
-            cell:setMarginLeft(301)
+            cell:setMarginLeft(math.floor((PANEL_WIDTH - 66) / 2))
             cell:setOn(true)
             setIcon(cell, active[1].imageId)
 
@@ -528,26 +505,24 @@ refresh = function()
             bottomPanel = clearPanel
             layoutClearPanel(active)
         else
-            local hasTierButtons = layoutTierButtons(selectionPanel)
-            local imbuements = hasTierButtons and getTierImbuements() or state.imbuements
+            layoutTierButtons(selectionPanel)
+            local imbuements = getTierImbuements()
 
             if state.mode == 'scroll' then
-                local tier = imbuements[1] and TIERS[getTier(imbuements[1])].name or 'Powerful'
-                title:setText(tr('Select a %s Imbuement', tier))
+                title:setText(tr('Select an Imbuement'))
 
                 imbuement = getSelectedImbuement()
-                if not imbuement or (hasTierButtons and getTier(imbuement) ~= state.selectedTier) then
+                if not imbuement or getTier(imbuement) ~= state.selectedTier then
                     imbuement = imbuements[1]
                     state.selectedId = imbuement and imbuement.id
                 end
 
-                local listTop = hasTierButtons and 74 or 26
-                local rows = layoutChoices(selectionPanel, listTop, imbuements, true)
-                selectionHeight = listTop + math.max(3, rows) * ICON_PITCH - 4 + 110 - 26
+                local rows = layoutChoices(selectionPanel, 74, imbuements)
+                selectionHeight = 74 + math.max(3, rows) * ICON_PITCH - 4 + 110 - 26
             else
                 title:setText(tr('Select Quality and Imbuement'))
                 imbuement = getSelectedImbuement()
-                local rows = layoutChoices(selectionPanel, 74, imbuements, false)
+                local rows = layoutChoices(selectionPanel, 74, imbuements)
                 selectionHeight = 177 + (rows - 1) * ICON_PITCH
             end
 
@@ -670,26 +645,6 @@ function api.onResourcesBalanceChange()
     if window and window:isVisible() then
         refresh()
     end
-end
-
-function api.onMessageDialog(messageType, content)
-    if messageType > MESSAGE_IMBUING_STATION_NOT_FOUND or not window or not window:isVisible() then
-        return
-    end
-
-    destroyDialogs()
-    window:hide()
-
-    local function confirm()
-        if messageWindow then
-            messageWindow:destroy()
-            messageWindow = nil
-        end
-        showWindow()
-    end
-
-    messageWindow = displayGeneralBox(tr('Message Dialog'), content or '',
-        { { text = tr('Ok'), callback = confirm } }, confirm, confirm)
 end
 
 return api

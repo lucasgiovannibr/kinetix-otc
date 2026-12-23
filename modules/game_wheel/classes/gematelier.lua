@@ -271,11 +271,11 @@ local function drawVessels()
         else
             box:setTooltip(gem and gemName(quality) or '')
             box.onClick = function()
-                selectedVessel = index
-                if gem then
-                    selectedGem = gem.gemID
-                end
-                gemAtelierWindow:getChildById('qualityBox'):setCurrentIndex(quality + 2, true)
+                -- a click on the chosen vessel lets it go, with the gem and the quality filter
+                local chosen = selectedVessel == index
+                selectedVessel = not chosen and index or nil
+                selectedGem = not chosen and gem and gem.gemID or nil
+                gemAtelierWindow:getChildById('qualityBox'):setCurrentIndex(chosen and 1 or quality + 2, true)
                 page = 1
                 GemAtelier.refresh()
             end
@@ -494,8 +494,11 @@ local function drawModEntry(list, gem, slot, mod)
         table.insert(reasons, tr('You need at least %s %s fragments to reshape gems at this position.', cost.fragments,
             cost.greater and tr('greater') or tr('lesser')))
     end
+    if not WheelOfDestiny.isPremium() then
+        table.insert(reasons, tr('Your account must have Premium status to reshape gems.'))
+    end
     if WheelOfDestiny.changeState ~= 1 then
-        table.insert(reasons, tr(GemStaticTooltips[4]))
+        table.insert(reasons, tr('You need to be inside a protection zone to reshape gems.'))
     end
     if gem.locked == 1 then
         table.insert(reasons, tr('Before you can reshape the gem, you must unlock it.'))
@@ -521,27 +524,45 @@ local function drawModify()
 
     local vessel = gem and GemVessels.vesselOfGem(gem.gemID) or nil
     local target = gem and not vessel and targetVessel(gem) or nil
-    local canChange = WheelOfDestiny.changeState == 1
+    local premium, inZone = WheelOfDestiny.isPremium(), WheelOfDestiny.changeState == 1
+    local canChange = premium and inZone
     place:setText(vessel and tr('Remove from Vessel') or tr('Place in Vessel'))
     place:setEnabled(canChange and (vessel ~= nil or target ~= nil))
-    dismantle:setVisible(true)
-    dismantle:setEnabled(canChange and gem ~= nil and gem.locked ~= 1 and vessel == nil)
+    local reasons = {}
+    if gem and not premium then
+        table.insert(reasons, tr('Your account must have Premium status to place or remove gems from Vessels.'))
+    end
+    if gem and not inZone then
+        table.insert(reasons, tr('You must be inside a protection zone to place or remove gems from Vessels.'))
+    end
     if gem and not vessel and not target then
-        place:setTooltip(tr('There is no free unlocked vessel for this gem.'))
-    else
-        place:setTooltip('')
+        table.insert(reasons, tr('There is no free unlocked vessel for this gem.'))
     end
-    if not gem then
-        dismantle:setTooltip('')
-    elseif gem.locked == 1 then
-        dismantle:setTooltip(tr('Before you can dismantle the gem, you must unlock it.'))
-    elseif vessel then
-        dismantle:setTooltip(tr('The gem must be removed from its Vessel before it can be dismantled.'))
-    elseif not canChange then
-        dismantle:setTooltip(tr('You must be inside a protection zone to dismantle gems.'))
-    else
-        dismantle:setTooltip('')
+    place:setTooltip(table.concat(reasons, '\n'))
+
+    -- the server still has a gem in its vessel until the changes are applied
+    local applied = gem and not (WheelOfDestiny.serverState and
+        table.find(WheelOfDestiny.serverState.equipedGems, gem.gemID))
+    reasons = {}
+    if gem then
+        if not premium then
+            table.insert(reasons, tr('Your account must have Premium status to dismantle gems.'))
+        end
+        if not inZone then
+            table.insert(reasons, tr('You must be inside a protection zone to dismantle gems.'))
+        end
+        if vessel then
+            table.insert(reasons, tr('The gem must be removed from its Vessel before it can be dismantled.'))
+        elseif not applied then
+            table.insert(reasons, tr('Before you can dismantle the gem, you must apply the changes to your vessel configuration.'))
+        end
+        if gem.locked == 1 then
+            table.insert(reasons, tr('Before you can dismantle the gem, you must unlock it.'))
+        end
     end
+    dismantle:setVisible(true)
+    dismantle:setEnabled(gem ~= nil and #reasons == 0)
+    dismantle:setTooltip(table.concat(reasons, '\n'))
 
     place.onClick = function()
         if vessel then
@@ -606,6 +627,12 @@ local function drawGems()
         local card = g_ui.createWidget('AtelierCard', list)
         local locker = card:getChildById('locker')
         locker:setChecked(gem.locked == 1)
+        -- canBeChanged of SkillWheelGemAtelierPage.qml: the lock only works in a protection zone
+        local inZone = WheelOfDestiny.changeState == 1
+        locker:setEnabled(inZone)
+        locker:setOpacity(inZone and 1 or 0.6)
+        locker:setTooltip(inZone and tr('Click to lock or unlock your gems.') or
+            tr('You must be inside a protection zone to lock or unlock gems.'))
         locker.onClick = function()
             g_game.gemAction(3, gem.gemID, 0)
         end
@@ -618,7 +645,13 @@ local function drawGems()
         fitMods(card:getChildById('mods'))
         card:getChildById('selection'):setVisible(gem.gemID == selectedGem)
         card.onClick = function()
-            selectedGem = gem.gemID
+            -- a click on the chosen gem lets it go; a gem of a vessel also chooses the vessel
+            if selectedGem == gem.gemID then
+                selectedGem, selectedVessel = nil, nil
+            else
+                selectedGem = gem.gemID
+                selectedVessel = GemVessels.vesselOfGem(gem.gemID) or selectedVessel
+            end
             GemAtelier.refresh()
         end
         for _, child in ipairs(card:getChildById('mods'):getChildren()) do
@@ -682,11 +715,14 @@ local function drawRevelation()
         if owned[quality] < 1 then
             table.insert(reasons, tr(GemStaticTooltips[1]))
         end
-        if WheelOfDestiny.changeState ~= 1 then
-            table.insert(reasons, tr(GemStaticTooltips[2]))
-        end
         if #(WheelOfDestiny.atelierGems or {}) >= MAX_GEMS then
             table.insert(reasons, tr(GemStaticTooltips[3]))
+        end
+        if not WheelOfDestiny.isPremium() then
+            table.insert(reasons, tr('Your account must have Premium status to reveal gems.'))
+        end
+        if WheelOfDestiny.changeState ~= 1 then
+            table.insert(reasons, tr(GemStaticTooltips[2]))
         end
 
         local button = row:getChildById('button')

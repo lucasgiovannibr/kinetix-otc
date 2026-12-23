@@ -21,30 +21,29 @@ ItemPanel < Panel
     phantom: true
     virtual: true
 
+  UIWidget
+    id: itemTooltip
+    anchors.fill: itemSlot
+    tooltip-delayed: true
+
   TibiaTextDefault
     id: itemName
-    !text: tr('Item Name')
     anchors.top: parent.top
-    anchors.left: prev.right
+    anchors.left: itemSlot.right
+    anchors.right: parent.right
     margin-top: 5
     margin-left: 5
-    text-auto-resize: true
+    height: 14
+    text-elide: true
 
-  TibiaText
-    id: dropLabel
-    !text: tr('Loot Drops:')
-    anchors.top: prev.bottom
-    anchors.left: itemSlot.right
-    margin-left: 5
-    text-auto-resize: true
-
-  TibiaText
+  TibiaTextElide
     id: drops
-    !text: tr('0')
-    anchors.top: prev.top
-    anchors.left: prev.right
+    anchors.top: itemName.bottom
+    anchors.left: itemSlot.right
+    anchors.right: parent.right
     margin-left: 5
-    text-auto-resize: true
+    height: 14
+    tooltip-delayed: true
 
   Panel
     id: dropMonster
@@ -74,20 +73,15 @@ MonsterPanel < Panel
     margin-top: 1
     margin-left: 2
     phantom: true
-  TibiaText
+  TibiaTextElide
     id: name
-    !text: tr('Name')
-    anchors.top: prev.top
+    anchors.top: parent.top
     anchors.left: monster.right
+    anchors.right: parent.right
+    margin-top: 1
     margin-left: 5
-    text-auto-resize: true
-  TibiaText
-    id: drops
-    !text: tr('(0)')
-    anchors.top: prev.top
-    anchors.left: prev.right
-    margin-left: 5
-    text-auto-resize: true
+    height: 14
+    tooltip-delayed: true
 
 MiniWindow
   caption-icon: /images/icons/icon-loottracker-widget
@@ -120,19 +114,13 @@ MiniWindow
         type: verticalBox
         fit-children: true
 
-    TibiaImageButton
+    TibiaButton
       id: trackedDropButton
-      size: 108 20
+      !text: tr('Add Tracked Drop')
+      width: $button-width-wider
       anchors.top: prev.bottom
-      anchors.left: parent.left
-      margin-top: 12
-      margin-left: 24
-      image-source: /images/game/analyzer/trackedDrop
-      image-clip: 0 0 108 20
-      $hover !pressed:
-        image-clip: 0 0 108 20
-      $pressed:
-        image-clip: 0 20 108 20
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 20
       @onClick: modules.game_cyclopedia.show("items")
 
   UIWidget

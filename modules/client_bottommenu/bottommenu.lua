@@ -26,6 +26,9 @@ local monsterImage
 local bossOutfit
 local bossImage
 
+-- tooltips of the official client (info_boosted_*); the empty ones show with the question mark
+local CREATURE_EMPTY_TEXT = "There is no boosted creature at the moment."
+local BOSS_EMPTY_TEXT = "Currently, no boss is boosted."
 local CREATURE_BONUS_TEXT = "Today's boosted creature: %s\n\nBoosted creatures yield more experience\npoints, carry more loot than usual and\nrespawn at a faster rate."
 local BOSS_BONUS_TEXT = "Today's boosted boss: %s\n\nBoosted bosses contain more loot and\ncount more kills for your Bosstiary."
 
@@ -62,6 +65,8 @@ function init()
     boostedWindow = bottomMenu:recursiveGetChildById('boostedWindow')
     monsterOutfit = boostedWindow:recursiveGetChildById('creature')
     bossOutfit = boostedWindow:recursiveGetChildById('boss')
+    monsterOutfit:getParent():setTooltip(tr(CREATURE_EMPTY_TEXT))
+    bossOutfit:getParent():setTooltip(tr(BOSS_EMPTY_TEXT))
 
 --  if not Services.status and default_info then
     if default_info then
@@ -600,9 +605,14 @@ end
 
 -- (internal)
 -- set creature/boss to boosted slot
-local function applyToBoostedSlot(raceId, outfitWidget, imageWidget, fileName, tooltipText)
-    -- check if raceId was provided in the JSON response
-    if not raceId then
+local function applyToBoostedSlot(raceId, outfitWidget, imageWidget, fileName, tooltipText, emptyText)
+    outfitWidget:setVisible(false)
+    imageWidget:setVisible(true)
+    outfitWidget:getParent():setTooltip(tr(emptyText))
+
+    -- the JSON response has no race, or 0: nothing is boosted
+    raceId = tonumber(raceId) or 0
+    if raceId == 0 then
         return
     end
 
@@ -621,7 +631,7 @@ local function applyToBoostedSlot(raceId, outfitWidget, imageWidget, fileName, t
     outfitWidget:getCreature():setStaticWalking(1000)
     outfitWidget:setVisible(true)
     imageWidget:setVisible(false)
-    outfitWidget:setTooltip(tr(tooltipText, raceData.name or "Unknown"))
+    outfitWidget:getParent():setTooltip(tr(tooltipText, raceData.name or "Unknown"))
 end
 
 function setBoostedCreatureAndBoss(data)
@@ -636,8 +646,9 @@ function setBoostedCreatureAndBoss(data)
     -- before bosstiary was introduced, the webservice was sending creature race in 'raceid' field
     -- after bosstiary was added, it was changed to 'creatureraceid'
     -- this 'or' statement ensures backwards compatibility
-    applyToBoostedSlot(data.creatureraceid or data.raceid, monsterOutfit, monsterImage, fileName, CREATURE_BONUS_TEXT)
+    applyToBoostedSlot(data.creatureraceid or data.raceid, monsterOutfit, monsterImage, fileName,
+        CREATURE_BONUS_TEXT, CREATURE_EMPTY_TEXT)
 
     -- boosted boss
-    applyToBoostedSlot(data.bossraceid, bossOutfit, bossImage, fileName, BOSS_BONUS_TEXT)
+    applyToBoostedSlot(data.bossraceid, bossOutfit, bossImage, fileName, BOSS_BONUS_TEXT, BOSS_EMPTY_TEXT)
 end

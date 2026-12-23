@@ -93,47 +93,7 @@ function SupplyAnalyser:create()
 		end
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = SupplyAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = SupplyAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = SupplyAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = SupplyAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up contextMenuButton click handler to show our menu
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onSupplyExtra(pos)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = SupplyAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(SupplyAnalyser.window, tr('Click here to configure the Supply Analyser.'), onSupplyExtra)
 end
 
 -- Supply price: the same loot value as the item frames and the Loot Analyser
@@ -159,8 +119,8 @@ function onSupplyExtra(mousePosition)
 	menu:addOption(tr('Reset Data'), function() SupplyAnalyser:reset() return end)
 	menu:addSeparator()
 	menu:addOption(tr('Set Supply Per Hour Target'), function() SupplyAnalyser:openTargetConfig() return end)
-	menu:addCheckBox(tr('Supply Per Hour Gauge'), gaugeVisible, function() SupplyAnalyser:setSupplyPerHourGauge(not gaugeVisible) end)
-	menu:addCheckBox(tr('Supply Per Hour Graph'), graphVisible, function() SupplyAnalyser:setSupplyPerHourGraph(not graphVisible) end)
+	addPremiumCheckBox(menu, tr('Supply Per Hour Gauge'), gaugeVisible, function() SupplyAnalyser:setSupplyPerHourGauge(not gaugeVisible) end)
+	addPremiumCheckBox(menu, tr('Supply Per Hour Graph'), graphVisible, function() SupplyAnalyser:setSupplyPerHourGraph(not graphVisible) end)
 	menu:display(mousePosition)
   return true
 end
@@ -409,15 +369,16 @@ function SupplyAnalyser:addSuppliesItems(itemId)
 end
 
 function SupplyAnalyser:setSupplyPerHourGauge(value)
-	SupplyAnalyser.window.contentsPanel.targetLabel:setVisible(value)
-	SupplyAnalyser.window.contentsPanel.goldLabelIcon:setVisible(value)
-	SupplyAnalyser.window.contentsPanel.goldTarget:setVisible(value)
-	SupplyAnalyser.window.contentsPanel.gauge:setVisible(value)
-	SupplyAnalyser.window.contentsPanel.separatorGauge:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	SupplyAnalyser.window.contentsPanel.targetLabel:setVisible(shown)
+	SupplyAnalyser.window.contentsPanel.goldLabelIcon:setVisible(shown)
+	SupplyAnalyser.window.contentsPanel.goldTarget:setVisible(shown)
+	SupplyAnalyser.window.contentsPanel.gauge:setVisible(shown)
+	SupplyAnalyser.window.contentsPanel.separatorGauge:setVisible(shown)
 
 	SupplyAnalyser.gaugeVisible = value
 
-	if value then
+	if shown then
 		SupplyAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
 	else
 		SupplyAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
@@ -425,7 +386,8 @@ function SupplyAnalyser:setSupplyPerHourGauge(value)
 end
 
 function SupplyAnalyser:setSupplyPerHourGraph(value)
-	SupplyAnalyser.window.contentsPanel.graphPanel:setVisible(value)
+	local shown = value and hasHuntingAnalyserAccess()
+	SupplyAnalyser.window.contentsPanel.graphPanel:setVisible(shown)
 
 	SupplyAnalyser.graphVisible = value
 end
@@ -446,24 +408,6 @@ function SupplyAnalyser:setTarget(value)
 end
 
 function SupplyAnalyser:openTargetConfig()
-	local window = configPopupWindow["lootButton"]
-	window:show()
-	window:setText(tr('Set Supply Target'))
-	window.contentPanel.text:setImageSource('/images/game/analyzer/labels/supply')
-
-	window.onEnter = function()
-		local value = window.contentPanel.lootTarget:getText()
-		SupplyAnalyser:setTarget(value)
-		window:hide()
-	end
-	window.contentPanel.lootTarget:setText(tonumber(SupplyAnalyser.target) or '0')
-
-	window.contentPanel.ok.onClick = function()
-		local value = window.contentPanel.lootTarget:getText()
-		SupplyAnalyser:setTarget(value)
-		window:hide()
-	end
-	window.contentPanel.cancel.onClick = function()
-		window:hide()
-	end
+	openAnalyserValueWindow(tr('Set Supply Target'), tr('Set the desired supply per hour target to compare your current loss with the desired value. Only numbers are allowed.'),
+		SupplyAnalyser.target, function(value) SupplyAnalyser:setTarget(value) end)
 end

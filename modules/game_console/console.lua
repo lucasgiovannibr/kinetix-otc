@@ -235,22 +235,6 @@ function consoleController:onInit()
     consoleTabBar.onDragEnter = onDragEnter
     consoleTabBar.onDragLeave = onDragLeave
     consoleTabBar.onDragMove = onDragMove
-    consolePanel.onKeyPress = function(self, keyCode, keyboardModifiers)
-        if not (g_keyboard.isPrimaryModifierOnly(keyboardModifiers) and keyCode == KeyC) then
-            return false
-        end
-
-        local tab = consoleTabBar:getCurrentTab()
-        local selection = tab and tab.tabPanel:getChildById('consoleBuffer').selectionText or
-            readOnlyPanel:getChildById('panel').selectionText
-        if not selection then
-            return false
-        end
-
-        copyToClipboard(selection)
-        return true
-    end
-
     g_keyboard.bindKeyPress('Shift+Up', function()
         navigateMessageHistory(1)
     end, consolePanel)
@@ -406,7 +390,43 @@ function setChatMode(enabled, temporary)
     end
 end
 
+-- "Chat Text: Copy to clipboard": what is selected in the line being typed, in the channel or in the read-only panel
+function copyChatSelection()
+    if consoleTextEdit:hasSelection() then
+        copyToClipboard(consoleTextEdit:getSelection())
+        return true
+    end
+    local tab = getCurrentTab()
+    local selection = tab and tab.tabPanel:getChildById('consoleBuffer').selectionText or
+        readOnlyPanel:getChildById('panel').selectionText
+    if not selection then
+        return false
+    end
+    copyToClipboard(selection)
+    return true
+end
+
+-- "Chat Text: Select All"
+-- ASSUMED(15.40): the line being typed when it has text, else the messages of the channel
+function selectAllChatText()
+    if #consoleTextEdit:getText() > 0 then
+        consoleTextEdit:selectAll()
+        return true
+    end
+    local tab = getCurrentTab()
+    local buffer = tab and tab.tabPanel:getChildById('consoleBuffer')
+    if not buffer then
+        return false
+    end
+    clearOtherSelections(buffer)
+    selectAll(buffer)
+    return true
+end
+
 CHAT_KEYBINDS = {
+    { "Chat Text", "Copy to clipboard", "Ctrl+C", function() copyChatSelection() end },
+    { "Chat Text", "Select All", { [CHAT_MODE.ON] = "Ctrl+A", [CHAT_MODE.OFF] = "" },
+        function() selectAllChatText() end },
     { "Chat Channel", "Open Help Channel", "Ctrl+T", function() openHelp() end },
     { "Chat Channel", "Open Server Channel", "", function() consoleTabBar:selectTab(serverTab) end },
     { "Chat Channel", "Show Default Channel", "Alt+D", function() consoleTabBar:selectTab(defaultTab) end },
@@ -478,40 +498,40 @@ function updateChatMode()
     switchChat(not consoleToggleChat.isChecked)
 end
 
+-- with the chat off, Ctrl and the key of a direction turn the character (the walking keys are hotkeys of game_walk)
+local boundTurnKeys = {}
+
 local function unbindMovingKeys()
-    local gameWalk = modules.game_walk
-    gameWalk.unbindWalkKey('W')
-    gameWalk.unbindWalkKey('D')
-    gameWalk.unbindWalkKey('S')
-    gameWalk.unbindWalkKey('A')
-
-    gameWalk.unbindWalkKey('E')
-    gameWalk.unbindWalkKey('Q')
-    gameWalk.unbindWalkKey('C')
-    gameWalk.unbindWalkKey('Z')
-
-    gameWalk.unbindTurnKey('Control+W')
-    gameWalk.unbindTurnKey('Control+D')
-    gameWalk.unbindTurnKey('Control+S')
-    gameWalk.unbindTurnKey('Control+A')
+    for _, key in ipairs(boundTurnKeys) do
+        modules.game_walk.unbindTurnKey(key)
+    end
+    boundTurnKeys = {}
+    modules.game_walk.resetWalkKeys()
 end
 
 local function bindMovingKeys()
-    local gameWalk = modules.game_walk
-    gameWalk.bindWalkKey('W', North)
-    gameWalk.bindWalkKey('D', East)
-    gameWalk.bindWalkKey('S', South)
-    gameWalk.bindWalkKey('A', West)
+    unbindMovingKeys()
+    for _, entry in ipairs({ { 'Go North', North }, { 'Go East', East }, { 'Go South', South }, { 'Go West', West } }) do
+        local key = Keybind.getKeybindKeys('Movement', entry[1], CHAT_MODE.OFF).primary
+        if key and key ~= '' then
+            key = 'Control+' .. key
+            modules.game_walk.bindTurnKey(key, entry[2])
+            table.insert(boundTurnKeys, key)
+        end
+    end
+end
 
-    gameWalk.bindWalkKey('E', NorthEast)
-    gameWalk.bindWalkKey('Q', NorthWest)
-    gameWalk.bindWalkKey('C', SouthEast)
-    gameWalk.bindWalkKey('Z', SouthWest)
+-- the keys of a direction changed, or a field of another window that took the keyboard gave it back
+function resumeMovingKeys()
+    if isChatEnabled() then
+        unbindMovingKeys()
+    else
+        bindMovingKeys()
+    end
+end
 
-    gameWalk.bindTurnKey('Control+W', North)
-    gameWalk.bindTurnKey('Control+D', East)
-    gameWalk.bindTurnKey('Control+S', South)
-    gameWalk.bindTurnKey('Control+A', West)
+function suspendMovingKeys()
+    unbindMovingKeys()
 end
 
 function switchChat(enabled)
@@ -2072,6 +2092,12 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
         menu:addOption(tr('Report Name'), function()
             modules.game_bugreport.showNameReport(creatureName)
         end)
+    elseif text and (tab.npcChat or not hasName) then
+        -- what an NPC or the game itself said: a typo report with the speaker and the message
+        addMessageSeparator(menu)
+        menu:addOption(tr('Report Message'), function()
+            modules.game_bugreport.showTypoReport(creatureName or '', text)
+        end)
     end
 
     if hasName then
@@ -2570,8 +2596,11 @@ function onCloseChannel(channelId)
             tab.channelId = nil
             tab.ownerPrivateChannel = nil
             tab.closedByServer = true
-            addTabText(tr('The channel has been closed. You need to re-join the channel if you get invited.'),
-                SpeakTypesSettings.channelRed, tab)
+            -- the Team Finder channels have their own notice (client.exe 15.40, 0x140266360)
+            local notice = getChannelSoundSource(channelId) == ChatSoundSource.TeamFinder and
+                tr('The channel has been closed. Either the corresponding team has been unlisted or you have been rejected by the team leader.') or
+                tr('The channel has been closed. You need to re-join the channel if you get invited.')
+            addTabText(notice, SpeakTypesSettings.channelRed, tab)
         end
         channels[channelId] = nil
     end
@@ -2766,10 +2795,15 @@ function addIgnoredPlayer(name)
     table.insert(communicationSettings.ignoredPlayers, name)
     communicationSettings.temporaryIgnored[name:lower()] = nil
     communicationSettings.useIgnoreList = true
+    modules.game_textmessage.displayLocalMessage(tr('You are now ignoring player %s.', name))
 end
 
 function removeIgnoredPlayer(name)
+    if not isIgnored(name) then
+        return
+    end
     table.removevalue(communicationSettings.ignoredPlayers, name)
+    modules.game_textmessage.displayLocalMessage(tr('You are no longer ignoring player %s.', name))
 end
 
 function isWhitelisted(name)

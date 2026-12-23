@@ -105,8 +105,8 @@ function TaskBoardController:onInit()
     ProtocolGame.registerExtendedOpcode(OPCODE_CREATURES, onCreatureLists)
 
     -- Configurable in Options, no default key
-    Keybind.new("Windows", "Show/hide Task Board", "", "")
-    Keybind.bind("Windows", "Show/hide Task Board", { {
+    Keybind.new("Dialogs", "Open Task Board", "", "")
+    Keybind.bind("Dialogs", "Open Task Board", { {
         type = KEY_DOWN,
         callback = function()
             if g_game.isOnline() then
@@ -191,7 +191,7 @@ end
 
 function TaskBoardController:onTerminate()
     ProtocolGame.unregisterExtendedOpcode(OPCODE_CREATURES)
-    Keybind.delete("Windows", "Show/hide Task Board")
+    Keybind.delete("Dialogs", "Open Task Board")
     if TaskBoardButton then
         TaskBoardButton:destroy()
         TaskBoardButton = nil
@@ -299,6 +299,16 @@ function TaskBoardController:updateButtonHighlight()
 end
 
 function TaskBoardController:show()
+    if not modules.game_premium.hasReachedMain() then
+        self:closeConfirmation()
+        local function close()
+            self:closeConfirmation()
+        end
+        self.confirmBox = displayGeneralBox(tr('Task Board not available'),
+            tr('Characters who have not reached the main continent cannot use the Task Board.'),
+            { { text = tr('Ok'), callback = close } }, close, close)
+        return
+    end
     self.weeklyTaskFinished = false
     self:updateButtonHighlight()
     self:closeConfirmation()
@@ -373,9 +383,8 @@ function TaskBoardController:confirm(title, message, onYes, yesText, noText, hid
         self:closeConfirmation()
     end
     self.confirmBox = displayGeneralBox(title, message, {
-        -- the message box places the first button at the right
-        { text = noText or tr('Cancel'), callback = no },
-        { text = yesText or tr('Yes'), callback = yes }
+        { text = yesText or tr('Yes'), callback = yes },
+        { text = noText or tr('Cancel'), callback = no }
     }, yes, no)
     if hideWindow and self.ui then
         self.confirmHidWindow = true

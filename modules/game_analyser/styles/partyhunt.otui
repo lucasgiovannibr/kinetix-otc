@@ -28,6 +28,14 @@ PartyHuntMember < UIWidget
     $disabled:
       color: $text-disabled
 
+  // so na linha que soma os membros acima do limite (id 0)
+  UIWidget
+    id: nameTooltip
+    anchors.fill: name
+    visible: false
+    tooltip-delayed: true
+    !tooltip: tr('Shows summarised values of all members that exceed the limit for individual display.')
+
   UIWidget
     id: balanceIcon
     size: 11 11

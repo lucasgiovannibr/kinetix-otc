@@ -184,46 +184,7 @@ function InputAnalyser:create()
 		return
 	end
 
-	-- Hide buttons we don't want
-	local toggleFilterButton = InputAnalyser.window:recursiveGetChildById('toggleFilterButton')
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-	
-	local newWindowButton = InputAnalyser.window:recursiveGetChildById('newWindowButton')
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	-- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-	local contextMenuButton = InputAnalyser.window:recursiveGetChildById('contextMenuButton')
-	local minimizeButton = InputAnalyser.window:recursiveGetChildById('minimizeButton')
-	
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-		contextMenuButton:setMarginTop(0)
-		
-		-- Set up the click handler for the context menu
-		contextMenuButton.onClick = function(widget, mousePosition)
-			return onInputExtra(mousePosition)
-		end
-	end
-
-	-- Position lockButton to the left of contextMenuButton
-	local lockButton = InputAnalyser.window:recursiveGetChildById('lockButton')
-	
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)  -- Same margin as in miniwindow style
-		lockButton:setMarginTop(0)
-	end
+	setupAnalyserHeader(InputAnalyser.window, tr('Click here to configure the Damage Input Analyser.'), onInputExtra)
 
 	InputAnalyser.launchTime = g_clock.millis()
 	InputAnalyser.session = 0
@@ -342,6 +303,7 @@ function InputAnalyser:updateWindow(ignoreVisible)
 		widget:setTooltip(string.capitalize(monsterName))
 		local percent = (damageMonster * 100) / InputAnalyser.total
 		widget.desc:setText(string.format("%.1f", percent) .. "%")
+		widget.desc:setTooltip(tr('Absolute: %s', formatMoney(damageMonster, ",")))
 		widget.onClick = function()
 			if InputAnalyser.monsterName == monsterName then
 				InputAnalyser.monsterName = ''
@@ -508,8 +470,8 @@ function onInputExtra(mousePosition)
 	menu:setGameMenu(true)
 	menu:addOption(tr('Reset Data'), function() InputAnalyser:reset() return end)
 	
-	-- Toggle between "Show Session Values" and "Show Current Values" based on current mode
-	local sessionOptionText = InputAnalyser.sessionMode and tr('Show Current Values') or tr('Show Session Values')
+	-- Toggle between "Show Session Values" and "Show Recent Values" based on current mode
+	local sessionOptionText = InputAnalyser.sessionMode and tr('Show Recent Values') or tr('Show Session Values')
 	menu:addOption(sessionOptionText, function()
 		InputAnalyser:toggleSessionMode()
 	end)
