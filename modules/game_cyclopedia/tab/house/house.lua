@@ -1109,15 +1109,19 @@ end
 
 -- window ----------------------------------------------------------------------------------------------
 local function removeFooter()
+    -- the whole window is being destroyed (client closing): it is walking its children, and taking the footer out
+    -- under it crashes; the footer goes with the window
+    if not controllerCyclopedia.ui or controllerCyclopedia.ui:isDestroyed() then
+        footer = {}
+        return
+    end
     for _, widget in pairs(footer) do
         if not widget:isDestroyed() then
             widget:destroy()
         end
     end
     footer = {}
-    if controllerCyclopedia.ui and not controllerCyclopedia.ui:isDestroyed() then
-        controllerCyclopedia.ui.GoldBase:setVisible(true)
-    end
+    controllerCyclopedia.ui.GoldBase:setVisible(true)
 end
 
 -- the Houses tab shows the bank balance and a Refresh button in the window footer
