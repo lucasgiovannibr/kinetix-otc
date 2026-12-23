@@ -329,6 +329,7 @@ TibiaSidebarPanel
 
       TibiaText
         !text: tr('Soul') .. ':'
+        text-horizontal-auto-resize: true
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
@@ -358,6 +359,7 @@ TibiaSidebarPanel
 
       TibiaText
         !text: tr('Cap') .. ':'
+        text-horizontal-auto-resize: true
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
@@ -406,6 +408,7 @@ TibiaSidebarPanel
 
       TibiaText
         !text: tr('Cap') .. ':'
+        text-horizontal-auto-resize: true
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
@@ -428,6 +431,7 @@ TibiaSidebarPanel
 
       TibiaText
         !text: tr('Soul') .. ':'
+        text-horizontal-auto-resize: true
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter

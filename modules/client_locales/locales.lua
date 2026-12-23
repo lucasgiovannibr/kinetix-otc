@@ -1,4 +1,5 @@
 dofile 'neededtranslations'
+dofile 'retranslate'
 
 -- private variables
 local defaultLocaleName = 'en'
@@ -25,7 +26,11 @@ local function getSortedLocales()
 end
 
 function setupLocaleComboBox(comboBox)
-    comboBox.flag:setImageSource('/images/flags/' .. currentLocale.name)
+    local function showFlag()
+        comboBox.flag:setImageSource('/images/flags/' .. currentLocale.name)
+    end
+    showFlag()
+    comboBox.onLanguageChange = showFlag
     comboBox.onMousePress = function(widget, mousePos, mouseButton)
         if mouseButton == MouseLeftButton then
             openLocaleMenu(widget)
@@ -40,7 +45,7 @@ function openLocaleMenu(comboBox)
     for _, locale in ipairs(getSortedLocales()) do
         if locale ~= currentLocale then
             menu:addOption(locale.languageName, function()
-                -- the reload destroys the widget being clicked: let the click end first
+                -- the list closes with the click: let it end first
                 addEvent(function() changeLocale(locale.name) end)
             end)
             menu:getLastChild().flag:setImageSource('/images/flags/' .. locale.name)
@@ -65,17 +70,11 @@ function openLocaleMenu(comboBox)
     menu:display({ x = comboBox:getX(), y = y })
 end
 
--- every text is translated when its window is created, so the modules are loaded again; the options window, where the
--- language is chosen, comes back open
+-- the texts change in place, with every window as it is (see retranslate.lua)
 function changeLocale(name)
-    local options = modules.client_options
-    local optionsWindow = options and options.controller and options.controller.ui
-    local reopen = optionsWindow and optionsWindow:isVisible()
-    if setLocale(name) then
-        g_modules.reloadModules()
-        if reopen then
-            addEvent(function() modules.client_options.show() end)
-        end
+    local from = currentLocale and currentLocale.name
+    if setLocale(name) and from then
+        retranslateClient(from, name)
     end
 end
 
@@ -86,8 +85,8 @@ end
 
 function onExtendedLocales(protocol, opcode, buffer)
     local locale = installedLocales[buffer]
-    if locale and setLocale(locale.name) then
-        g_modules.reloadModules()
+    if locale then
+        changeLocale(locale.name)
     end
 end
 
@@ -194,10 +193,8 @@ function setLocale(name)
         sendLocale(locale.name)
     end
     currentLocale = locale
+    useTranslationHistory(locale, installedLocales)
     g_settings.set('locale', name)
-    if onLocaleChanged then
-        onLocaleChanged(name)
-    end
     return true
 end
 
@@ -226,7 +223,9 @@ function _G.tr(text, ...)
             if number[2] then
                 out = number[2] .. currentLocale.decimalSeperator .. out
             end
-            return out:reverse()
+            out = out:reverse()
+            rememberTranslation(out, text)
+            return out
         elseif tostring(text) then
             local translation = currentLocale.translation[text]
             if not translation then
@@ -237,7 +236,9 @@ function _G.tr(text, ...)
                 end
                 translation = text
             end
-            return string.format(translation, ...)
+            local result = string.format(translation, ...)
+            rememberTranslation(result, text, ...)
+            return result
         end
     end
     return text

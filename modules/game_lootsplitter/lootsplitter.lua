@@ -14,6 +14,10 @@ function terminate()
       lootsplitter:destroy()
       lootsplitter = nil
   end
+  if advancedOptions then
+      advancedOptions:destroy()
+      advancedOptions = nil
+  end
 end
 
 function toggle()

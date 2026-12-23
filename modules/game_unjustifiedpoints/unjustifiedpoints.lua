@@ -24,6 +24,8 @@ function init()
     unjustifiedPointsWindow:setTranslatedCaption('Unjustified Points', 'Unjustified Kills')
     unjustifiedPointsWindow:disableResize()
     unjustifiedPointsWindow:setup()
+    -- closed until the character opens it
+    unjustifiedPointsWindow:close(true)
 
     contentsPanel = unjustifiedPointsWindow:getChildById('contentsPanel')
 
@@ -96,13 +98,14 @@ end
 
 function online()
     if not unjustifiedPointsButton then
-        unjustifiedPointsWindow:setupOnStart() -- load character window configuration
-        -- no lock button (as the official): a lock saved before would hold the window for good
-        unjustifiedPointsWindow:unlock(true)
         unjustifiedPointsButton = modules.game_mainpanel.addToggleButton('unjustifiedPointsButton',
         tr('Unjustified Points'), '/images/options/button_frags', toggle)
-        unjustifiedPointsButton:setOn(false)
     end
+    -- at every login: each character has its own layout. No lock button (as the official): a lock saved before would
+    -- hold the window for good
+    unjustifiedPointsWindow:setupOnStart()
+    unjustifiedPointsWindow:unlock(true)
+    unjustifiedPointsButton:setOn(unjustifiedPointsWindow:isExplicitlyVisible())
 
     refresh()
 end

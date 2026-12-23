@@ -595,7 +595,10 @@ local function showHistory(visible)
     window.arrow:setVisible(not visible)
     window.historyButton:setText(visible and tr('Back') or tr('History'))
     -- official 43 px; a longer translation widens it
-    window.historyButton:setWidth(math.max(43, window.historyButton:getTextSize().width + 6))
+    window.historyButton.onLanguageChange = function(self)
+        self:setWidth(math.max(43, self:getTextSize().width + 6))
+    end
+    window.historyButton:onLanguageChange()
 end
 
 -- ---------------------------------------------------------------- window

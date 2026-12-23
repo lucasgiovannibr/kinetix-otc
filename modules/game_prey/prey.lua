@@ -102,6 +102,7 @@ local function fitText(widget, text, width)
         size = size - 1
         widget:setText(text:sub(1, size) .. '...')
     end
+    widget.elidedText = { text = text, width = width, shown = widget:getText() }
 end
 
 -- title bar of a slot, cut when it does not fit
@@ -777,13 +778,12 @@ local function setupSlotHelp(slot)
         local label = button:getChildById('label')
         label:setImageSource(IMAGES .. image[1])
         label:setSize({ width = image[2], height = 16 })
+        -- the image has the English text
         local text = tr(image[3])
-        if text ~= image[3] then
-            label:setVisible(false)
-            local translated = button:getChildById('translated')
-            translated:setText(text)
-            translated:setVisible(true)
-        end
+        local translated = button:getChildById('translated')
+        label:setVisible(text == image[3])
+        translated:setText(text ~= image[3] and text or '')
+        translated:setVisible(text ~= image[3])
         button.onClick = function()
             if id == 'unlockPermanent' then
                 modules.game_store.openOfferLink(StoreOfferLink.PermanentPreySlot)
@@ -1042,7 +1042,15 @@ local function createTracker()
     end
 end
 
+local function onLanguageChanged()
+    for slot = 0, 2 do
+        setupSlotHelp(slot)
+    end
+    renderAll()
+end
+
 function init()
+    connect(g_app, { onLanguageChanged = onLanguageChanged })
     connect(g_game, { onGameStart = check, onGameEnd = onGameEnd })
     connect(g_game, events)
 
@@ -1061,6 +1069,7 @@ function init()
 end
 
 function terminate()
+    disconnect(g_app, { onLanguageChanged = onLanguageChanged })
     disconnect(g_game, { onGameStart = check, onGameEnd = onGameEnd })
     disconnect(g_game, events)
     removeEvent(freeRerollEvent)

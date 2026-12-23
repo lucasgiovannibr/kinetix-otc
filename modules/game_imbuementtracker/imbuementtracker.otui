@@ -29,6 +29,7 @@ ImbuementTracker < MiniWindow
   !caption: tr('Imbuements')
   header-buttons: contextMenuButton
   id: imbuementTracker
+  &save: true
   @onOpen: modules.game_imbuementtracker.onMiniWindowOpen()
   @onClose: modules.game_imbuementtracker.onMiniWindowClose()
 

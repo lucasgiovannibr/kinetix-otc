@@ -701,7 +701,7 @@ local function toggle()
 end
 
 local function toggleTracker()
-    if trackerMiniWindow:isOn() then
+    if trackerMiniWindow:isVisible() then
         trackerMiniWindow:close()
     else
         if not trackerMiniWindow:getParent() then
@@ -741,11 +741,8 @@ local function ensureQuestTrackerButton()
         end, false, 1001)
 end
 
-local function showQuestTracker()
-    ensureQuestTrackerButton()
-
+local function createQuestTracker()
     if trackerMiniWindow then
-        toggleTracker()
         return
     end
     trackerMiniWindow = g_ui.createWidget('QuestLogTracker')
@@ -886,9 +883,13 @@ local function showQuestTracker()
     if not isReceivingQuestTracker and settings[namePlayer] and #settings[namePlayer] > 0 then
         rebuildTrackerFromSettings()
     end
-    
-    toggleTracker()
+    trackerMiniWindow:close(true)
+end
 
+local function showQuestTracker()
+    ensureQuestTrackerButton()
+    createQuestTracker()
+    toggleTracker()
 end
 
 --[[=================================================
@@ -1210,13 +1211,7 @@ function questLogController:toggleMiniWindowsTracker()
         return
     end
     if trackerMiniWindow:isVisible() then
-        if buttonQuestLogTrackerButton then
-            buttonQuestLogTrackerButton:setOn(false)
-        end
-        return trackerMiniWindow:hide()
-    end
-    if buttonQuestLogTrackerButton then
-        buttonQuestLogTrackerButton:setOn(true)
+        return trackerMiniWindow:close()
     end
     showQuestTracker()
 end
@@ -1463,13 +1458,12 @@ function questLogController:onGameStart()
 
     ensureQuestTrackerButton()
 
-    if trackerMiniWindow then
-        trackerMiniWindow:setupOnStart()
-        -- no lock button (as the official): a lock saved before would hold the window for good
-        trackerMiniWindow:unlock(true)
-        -- Rebuild tracker from saved settings
-        rebuildTrackerFromSettings()
-    end
+    createQuestTracker()
+    trackerMiniWindow:setupOnStart()
+    -- no lock button (as the official): a lock saved before would hold the window for good
+    trackerMiniWindow:unlock(true)
+    buttonQuestLogTrackerButton:setOn(trackerMiniWindow:isExplicitlyVisible())
+    rebuildTrackerFromSettings()
 
     -- Send local tracker cache on login, matching the official client behavior.
     -- The server reconciles this payload during the initial sync window.

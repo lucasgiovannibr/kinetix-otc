@@ -536,6 +536,7 @@ BestiaryTracker < MiniWindow
   caption-icon: /images/icons/icon-bestiarytracker-widget
   header-buttons: additionalButton contextMenuButton
   id: BestiaryTracker
+  &save: true
   @onClose: modules.game_cyclopedia.Cyclopedia.onTrackerClose(self:getText())
 
   MiniWindowContents

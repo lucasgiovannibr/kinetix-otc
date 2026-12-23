@@ -951,6 +951,8 @@ function addTab(name, focus)
         end
     else
         tab = consoleTabBar:addTab(name, nil, processChannelTabMenu)
+        -- what was said stays as it was written
+        tab.tabPanel:getChildById('consoleBuffer').keepLanguage = true
     end
     if focus then
         consoleTabBar:selectTab(tab)

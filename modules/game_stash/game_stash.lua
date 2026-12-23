@@ -112,6 +112,7 @@ local function setElidedText(widget, text, maxWidth)
         length = length - 1
         widget:setText(text:sub(1, length) .. '...')
     end
+    widget.elidedText = { text = text, width = maxWidth, shown = widget:getText() }
 end
 
 local function showCurrentOption(combo)

@@ -178,6 +178,8 @@ function controllerCyclopedia:onGameStart()
     -- Only create if it doesn't exist
     if not trackerMiniWindowBosstiary then
         trackerMiniWindowBosstiary = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
+        -- its own id: the place and size are saved by it
+        trackerMiniWindowBosstiary:setId('BosstiaryTracker')
         
         trackerMiniWindowBosstiary:setTranslatedCaption('Bosstiary Tracker', 'Bosstiary')
 
@@ -224,12 +226,8 @@ function controllerCyclopedia:onGameStart()
     Cyclopedia.loadTrackerFilters("bestiary")
     Cyclopedia.loadTrackerFilters("bosstiary")
 
-    if trackerMiniWindow:isVisible() then
-        trackerButton:setOn(true)
-    end
-    if trackerMiniWindowBosstiary:isVisible() then
-        trackerButtonBosstiary:setOn(true)
-    end
+    trackerButton:setOn(trackerMiniWindow:isExplicitlyVisible())
+    trackerButtonBosstiary:setOn(trackerMiniWindowBosstiary:isExplicitlyVisible())
     
     Cyclopedia.BossSlots.UnlockBosses = {}
     -- own item prices of this character, before the Items tab is opened

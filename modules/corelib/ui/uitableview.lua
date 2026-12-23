@@ -122,6 +122,18 @@ function UITableView:getColumnWidth(colId)
     return math.max(room, 0)
 end
 
+function UITableView:onLanguageChange(translate)
+    if not self.headerColumns or #self.headerColumns == 0 then
+        return
+    end
+    for _, col in ipairs(self.headerColumns) do
+        col.fullText = translate(col.fullText) or col.fullText
+        col.shortText = translate(col.shortText) or col.shortText
+        col:setText(col.fullText)
+    end
+    self:updateColumnWidths()
+end
+
 function UITableView:updateColumnWidths()
     for colId, col in ipairs(self.headerColumns) do
         local width = self:getColumnWidth(colId)

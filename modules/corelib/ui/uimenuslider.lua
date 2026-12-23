@@ -76,6 +76,14 @@ function UIMenuSlider:setGuiHelp(text)
     end
 end
 
+function UIMenuSlider:onLanguageChange(translate)
+    self:setGuiHelp(translate(self.guiHelpText) or self.guiHelpText)
+    if self.label then
+        self.label = translate(self.label) or self.label
+        self:updateLabel()
+    end
+end
+
 -- official text: "<label> <value> <unitSymbol>", followed by the "(off)" marker at the minimum when offAtMinimum is set;
 -- only with a label (screens that write the text themselves keep setText)
 function UIMenuSlider:updateLabel()

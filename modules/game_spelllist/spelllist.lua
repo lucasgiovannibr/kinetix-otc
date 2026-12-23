@@ -358,6 +358,7 @@ local function createWindow()
     spelllistWindow = g_ui.createWidget('SpellListWindow')
     spelllistWindow:setTranslatedCaption('Spell List', 'Spells')
     list = spelllistWindow:recursiveGetChildById('list')
+    list.keepLanguage = true -- the names of the spells are the same in every language
 
     -- header (spelllistwidget.qml): menu, minimize, close (header-buttons in spelllist.otui)
     local menuButton = spelllistWindow:getChildById('contextMenuButton')
@@ -475,7 +476,14 @@ local function onGameEnd()
     Spells.clearModifications()
 end
 
+local function onLanguageChanged()
+    if selectedSpell and spelllistWindow then
+        updateInfo(selectedSpell)
+    end
+end
+
 function init()
+    connect(g_app, { onLanguageChanged = onLanguageChanged })
     connect(g_game, { onGameStart = online, onGameEnd = offline })
     connect(g_game, { onUnlockedSpells = onUnlockedSpells, onSpellDataModification = onSpellDataModification,
         onGameEnd = onGameEnd })
@@ -492,6 +500,7 @@ function init()
 end
 
 function terminate()
+    disconnect(g_app, { onLanguageChanged = onLanguageChanged })
     disconnect(g_game, { onGameStart = online, onGameEnd = offline })
     disconnect(g_game, { onUnlockedSpells = onUnlockedSpells, onSpellDataModification = onSpellDataModification,
         onGameEnd = onGameEnd })

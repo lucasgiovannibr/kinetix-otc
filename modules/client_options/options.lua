@@ -1014,7 +1014,13 @@ end
 controller = Controller:new()
 controller:setUI('options')
 
+-- the order of the hotkeys follows their names
+local function onLanguageChanged()
+    updateKeybinds()
+end
+
 function controller:onInit()
+    connect(g_app, { onLanguageChanged = onLanguageChanged })
     applyPendingImport()
     showAdvanced = g_settings.getBoolean(SHOW_ADVANCED_KEY, false)
 
@@ -1062,10 +1068,14 @@ function controller:onInit()
     syncingAdvanced = true
     controller.ui.showAdvancedCheckBox:setChecked(showAdvanced)
     syncingAdvanced = false
-    -- the frame keeps its 175 px and grows to the left when a translation is longer (the pt text is wider)
+    -- the frame keeps its official width and grows to the left when a translation is longer (the pt text is wider)
     local advancedBox = controller.ui.showAdvancedCheckBox
-    advancedBox:setWidth(math.max(advancedBox:getWidth(),
-        advancedBox:getTextOffset().x + advancedBox:getTextSize().width + 6))
+    local officialWidth = advancedBox:getWidth()
+    advancedBox.onLanguageChange = function()
+        advancedBox:setWidth(math.max(officialWidth,
+            advancedBox:getTextOffset().x + advancedBox:getTextSize().width + 6))
+    end
+    advancedBox.onLanguageChange()
     configureCharacterCategories()
     refreshHelpPage()
 
@@ -1139,6 +1149,7 @@ function controller:onInit()
 end
 
 function controller:onTerminate()
+    disconnect(g_app, { onLanguageChanged = onLanguageChanged })
     -- Make sure all settings are saved before terminating
     g_settings.save()
     

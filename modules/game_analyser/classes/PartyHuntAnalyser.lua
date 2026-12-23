@@ -160,7 +160,7 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 	end
 	local contentsPanel = PartyHuntAnalyser.window.contentsPanel
 
-    contentsPanel.lootType:setText(PartyHuntAnalyser.lootType == PriceTypeEnum.Market and "Market" or "Leader")
+    contentsPanel.lootType:setText(PartyHuntAnalyser.lootType == PriceTypeEnum.Market and tr("Market") or tr("Leader"))
 
 	local session = PartyHuntAnalyser.session
 	if session == 0 then

@@ -34,7 +34,7 @@ ForgeController.showBonus = false
 
 local rightArrow = Helpers.rightArrow
 local filledRightArrow = Helpers.filledRightArrow
-ForgeController.result = cloneValue(Helpers.baseResult)
+ForgeController.result = trTable(cloneValue(Helpers.baseResult), 'title', 'buttonLabel', 'label', 'labelResult')
 ForgeController.baseResult = Helpers.baseResult
 
 function ForgeController:onGameStart()
@@ -112,7 +112,7 @@ local function resetInfo()
     replaceTableContents(ForgeController.fusion.currentList, ForgeController.fusion.items)
     ForgeController.showResult = false
     ForgeController.showBonus = false
-    ForgeController.result = cloneValue(Helpers.baseResult)
+    ForgeController.result = trTable(cloneValue(Helpers.baseResult), 'title', 'buttonLabel', 'label', 'labelResult')
     ForgeController.description = ""
     ForgeController.waitingForResult = false
     if ForgeController.resultTimeout then
@@ -575,7 +575,7 @@ function forgeResultData(rawData)
         return
     end
     
-    ForgeController.result = cloneValue(Helpers.baseResult)
+    ForgeController.result = trTable(cloneValue(Helpers.baseResult), 'title', 'buttonLabel', 'label', 'labelResult')
     ForgeController.showResult = true
     ForgeController.showBonus = false
     local data = cloneValue(rawData)
@@ -673,6 +673,7 @@ ForgeController.fusion = {
     canFusion = false,
     currentList = {},
 }
+trTable(ForgeController.fusion, 'title', 'improveButtonLabel', 'reduceButtonLabel')
 
 -- Store callback in ForgeController to prevent garbage collection
 ForgeController.fusion.handleSelect = function(item)
@@ -740,6 +741,7 @@ ForgeController.transfer = {
     selectedTarget = cloneValue(ForgeController.baseSelected),
     canTransfer = false
 }
+trTable(ForgeController.transfer, 'title')
 function ForgeController:toggleTransferMenu()
     self:showTab('transfer')
 end
@@ -1270,6 +1272,7 @@ ForgeController.conversion = {
         INCREASE_DUST_LIMIT = 4
     },
 }
+trTable(ForgeController.conversion, 'dustToSilverLabel', 'sliverToCoreLabel', 'dustMaxLabel')
 
 function ForgeController.conversion.handleButtons()
     local dustMax = ForgeController.conversion.dustMax or 100

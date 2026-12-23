@@ -145,6 +145,15 @@ function terminate()
     wheelButton:destroy()
     wheelButton = nil
   end
+  -- these are not children of the window
+  if newPresetWindow then
+    newPresetWindow:destroy()
+    newPresetWindow = nil
+  end
+  if renamePresetWindow then
+    renamePresetWindow:destroy()
+    renamePresetWindow = nil
+  end
 end
 
 function toggle()

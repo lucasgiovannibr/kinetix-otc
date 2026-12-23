@@ -89,6 +89,7 @@ QuestLogCheckBox < QtCheckBox
 
 QuestLogTracker < MiniWindow
   id: QuestLogTracker
+  &save: true
   header-buttons: additionalButton contextMenuButton
   icon: /images/topbuttons/icon-questtracker-widget
   icon-offset: 4 2

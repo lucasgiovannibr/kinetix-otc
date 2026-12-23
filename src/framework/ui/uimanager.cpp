@@ -435,6 +435,18 @@ void UIManager::onWidgetDestroy(const UIWidgetPtr& widget)
     }, 1000);
 }
 
+std::vector<UIWidgetPtr> UIManager::getAllWidgets()
+{
+    std::vector<UIWidgetPtr> list;
+    const auto& widgets = g_stats.getWidgets();
+    list.reserve(widgets.size());
+    for (auto* widget : widgets) {
+        if (!widget->isDestroyed())
+            list.emplace_back(widget->static_self_cast<UIWidget>());
+    }
+    return list;
+}
+
 void UIManager::clearStyles()
 {
     m_styles.clear();

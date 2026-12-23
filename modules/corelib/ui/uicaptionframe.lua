@@ -59,6 +59,14 @@ function UICaptionFrame:setElidedText(text, maxWidth)
     return cut
 end
 
+function UICaptionFrame:onLanguageChange(translate)
+    local text = translate(self.captionText)
+    if text then
+        self.captionText = text
+        UICaptionFrame.applyCaption(self)
+    end
+end
+
 function UICaptionFrame:getText()
     local title = self:getChildById('title')
     if title then

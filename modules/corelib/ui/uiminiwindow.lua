@@ -181,6 +181,18 @@ end
 function UIMiniWindow:setTranslatedCaption(key, shortKey)
     local text = tr(key)
     UIMiniWindow.setCaption(self, text, text ~= key and shortKey and tr(shortKey) or nil)
+    self.captionKeys = { key = key, shortKey = shortKey, text = text }
+end
+
+function UIMiniWindow:onLanguageChange(translate)
+    local keys = self.captionKeys
+    if keys and keys.text == self.captionText then
+        UIMiniWindow.setTranslatedCaption(self, keys.key, keys.shortKey)
+    else
+        self.captionText = translate(self.captionText) or self.captionText
+        self.captionShort = translate(self.captionShort) or self.captionShort
+        UIMiniWindow.applyCaption(self)
+    end
 end
 
 function UIMiniWindow.applyCaption(self)
@@ -265,6 +277,7 @@ function UIMiniWindow:open(dontSave)
         self:setSettings({
             closed = false
         })
+        self:saveParent()
         if appearing then
             self:highlightFlash()
             if g_sounds then
@@ -375,91 +388,152 @@ function UIMiniWindow:setup()
     end
 end
 
+-- Saved layout. Each character has its own, as the sidebars.json of the official client: the panel and the order of
+-- every window, its height, minimized or not, open or not (CharMiniWindows of the settings).
+-- A session goes from startSession (game start, or modules loaded again in game) to stopSession (before the game end or
+-- the unload of the modules, which close and empty the windows). A window only saves after it was restored in the
+-- current session; while the session is being restored, only what the player does is saved: the changes made by the
+-- layout (a window shrunk because the others are not in place yet) would spoil the saved state.
+local RESTORE_TIME = 3000
+local session = 0
+local sessionActive = false
+local restoringEvent = nil
+
+function UIMiniWindow.startSession()
+    removeEvent(restoringEvent)
+    session = session + 1
+    sessionActive = true
+    restoringEvent = scheduleEvent(function()
+        restoringEvent = nil
+        -- all in place: what does not fit (a smaller client window than when it was saved) shrinks now
+        modules.game_interface.fitMiniWindows()
+    end, RESTORE_TIME)
+end
+
+function UIMiniWindow.stopSession()
+    removeEvent(restoringEvent)
+    restoringEvent = nil
+    sessionActive = false
+end
+
+function UIMiniWindow.isSessionActive()
+    return sessionActive
+end
+
+function UIMiniWindow.isRestoring()
+    return restoringEvent ~= nil
+end
+
+-- the window is in its place: from now on its changes are saved. For a window without setupOnStart (containers)
+function UIMiniWindow:startSaving()
+    self.restoredSession = session
+end
+
+function UIMiniWindow:isRestored()
+    return self.restoredSession == session
+end
+
+-- saved state of a window of the character in game, nil when there is none
+function UIMiniWindow.getSavedState(id)
+    local char = g_game.getCharacterName()
+    if not char or #char == 0 then
+        return nil
+    end
+    local settings = g_settings.getNode('CharMiniWindows')
+    return settings and settings[char] and settings[char][id] or nil
+end
+
+-- puts the window in the panel and position it was saved in; false when it has none or the panel is hidden
+function UIMiniWindow:restorePlace(saved)
+    local parent = saved.parentId and rootWidget:recursiveGetChildById(saved.parentId)
+    if not parent or not parent:isVisible() then
+        return false
+    end
+    if parent:getClassName() == 'UIMiniWindowContainer' then
+        if not saved.index or not parent:isOn() then
+            return false
+        end
+        parent:insertRestored(self, saved.index)
+        return true
+    elseif saved.position then
+        self:setParent(parent, true)
+        self:setPosition(topoint(saved.position))
+        return true
+    end
+    return false
+end
+
 function UIMiniWindow:setupOnStart()
     local char = g_game.getCharacterName()
     if not char or #char == 0 then
         return
     end
 
-    local oldParent = self:getParent()
-    local newParentSet = false
-    local settings = g_settings.getNode('CharMiniWindows')
+    -- nothing is saved until the window is in place
+    self.restoredSession = nil
 
-    if not settings then
-        settings = {
-            [char] = {}
+    -- the state a window starts with, for a character that has nothing saved: without it the window would keep the
+    -- state of the character that played before
+    local first = not self.defaultState
+    if first then
+        local parent = self:getParent()
+        self.defaultState = {
+            visible = self:isExplicitlyVisible(),
+            height = self:getHeight(),
+            panel = parent and parent:getClassName() == 'UIMiniWindowContainer' and parent or nil
         }
-    elseif not settings[char] then
-        settings[char] = {}
     end
 
-    local selfSettings = settings[char][self:getId()]
-    if selfSettings then
-        if selfSettings.parentId then
-            local parent = rootWidget:recursiveGetChildById(selfSettings.parentId)
-            if parent and parent:isVisible() then
-                if parent:getClassName() == 'UIMiniWindowContainer' and selfSettings.index and parent:isOn() then
-                    self.miniIndex = selfSettings.index
-                    parent:scheduleInsert(self, selfSettings.index)
-                    newParentSet = true
-                elseif selfSettings.position then
-                    self:setParent(parent, true)
-                    self:setPosition(topoint(selfSettings.position))
-                    newParentSet = true
-                end
-            end
+    local saved = UIMiniWindow.getSavedState(self:getId()) or {}
+    if not self:restorePlace(saved) then
+        self.miniIndex = nil
+        local parent = self:getParent()
+        local panel = self.defaultState.panel
+        if not panel or panel:isDestroyed() or not panel:isOn() then
+            panel = modules.game_interface.getRightPanel()
         end
+        if not parent or parent:getClassName() == 'UIMiniWindowContainer' then
+            if parent then
+                parent:removeChild(self)
+            end
+            panel:addChild(self)
+        end
+    end
 
-        if selfSettings.minimized then
-            -- the saved height is the one to give back when the window is maximized
-            if selfSettings.height and self:isResizeable() then
-                self:setHeight(selfSettings.height)
-            end
-            self:minimize(true)
-        elseif selfSettings.height then
-            if self:isResizeable() then
-                self:setHeight(selfSettings.height)
-            else
-                self:eraseSettings({
-                    height = true
-                })
-            end
+    if self:isOn() then
+        self:maximize(true)
+    end
+    if self:isResizeable() then
+        local height = saved.height or (not first and self.defaultState.height)
+        if height then
+            self:setHeight(height)
         end
+    end
+    if saved.minimized then
+        -- the height set above is the one given back when the window is maximized
+        self:minimize(true)
+    end
 
-        if selfSettings.closed then
-            self:close(true)
-        else
-            self:open(true)
-        end
+    local lockButton = self:getChildById('lockButton')
+    if lockButton and lockButton:isExplicitlyVisible() and saved.locked then
+        self:lock(true)
+    elseif lockButton and lockButton:isOn() then
+        self:unlock(true)
+    end
+
+    local closed = saved.closed
+    if closed == nil then
+        closed = not self.defaultState.visible
+    end
+    if closed then
+        self:close(true)
     else
-        if self:getId() == "battleWindow" then
-            self:open(true)
-        end
+        self:open(true)
     end
 
-    local newParent = self:getParent()
-
-    if not oldParent and not newParentSet then
-        oldParent = modules.game_interface.getRightPanel()
-        self:setParent(oldParent)
-    end
-
-    self.miniLoaded = true
-
-    if self.save then
-        if oldParent and oldParent:getClassName() == 'UIMiniWindowContainer' then
-            addEvent(function()
-                oldParent:order()
-            end)
-        end
-        if newParent and newParent:getClassName() == 'UIMiniWindowContainer' and newParent ~= oldParent then
-            addEvent(function()
-                newParent:order()
-            end)
-        end
-    end
-
+    self:startSaving()
     self:fitOnParent()
+
     if self:getId() == "botWindow" then
         local parent = self:getParent()
         local parentId = parent:getId()
@@ -491,7 +565,7 @@ function UIMiniWindow:onDragEnter(mousePos)
         local containerParent = parent:getParent()
         parent:removeChild(self)
         containerParent:addChild(self)
-        parent:saveChildren()
+        parent:saveChildren(true)
     end
 
     local oldPos = self:getPosition()
@@ -600,7 +674,7 @@ function UIMiniWindow:onHeightChange(height)
     if not self:isOn() then
         self:setSettings({
             height = height
-        })
+        }, true)
     end
     self:fitOnParent()
 end
@@ -609,103 +683,70 @@ function UIMiniWindow:getSettings(name)
     if not self.save then
         return nil
     end
-    local char = g_game.getCharacterName()
-    if not char or #char == 0 then
-        return nil
-    end
-
-    local settings = g_settings.getNode('CharMiniWindows')
-    if settings and settings[char] then
-        local selfSettings = settings[char][self:getId()]
-        if selfSettings then
-            return selfSettings[name]
-        end
-    end
-
-    return nil
+    local saved = UIMiniWindow.getSavedState(self:getId())
+    return saved and saved[name]
 end
 
-function UIMiniWindow:setSettings(data)
-    if not self.save then
-        return
-    end
+-- calls "change" with the saved state of this window and writes the settings
+local function updateSavedState(self, change)
     local char = g_game.getCharacterName()
     if not char or #char == 0 then
         return
     end
-
-    local settings = g_settings.getNode('CharMiniWindows')
-    if not settings then
-        settings = {}
-    end
-    if not settings[char] then
-        settings[char] = {}
-    end
-
+    local settings = g_settings.getNode('CharMiniWindows') or {}
+    settings[char] = settings[char] or {}
     local id = self:getId()
-    if not settings[char][id] then
-        settings[char][id] = {}
-    end
-
-    for key, value in pairs(data) do
-        settings[char][id][key] = value
-    end
-
+    settings[char][id] = settings[char][id] or {}
+    change(settings[char], id)
     g_settings.setNode('CharMiniWindows', settings)
+end
+
+-- automatic: the change comes from the layout, not from the player
+function UIMiniWindow:setSettings(data, automatic)
+    if not self.save or not sessionActive or not self:isRestored() or (automatic and UIMiniWindow.isRestoring()) then
+        return
+    end
+    updateSavedState(self, function(windows, id)
+        for key, value in pairs(data) do
+            windows[id][key] = value
+        end
+    end)
 end
 
 function UIMiniWindow:eraseSettings(data)
     if not self.save then
         return
     end
-    local char = g_game.getCharacterName()
-    if not char or #char == 0 then
-        return
-    end
-
-    local settings = g_settings.getNode('CharMiniWindows')
-    if not settings then
-        settings = {}
-    end
-    if not settings[char] then
-        settings[char] = {}
-    end
-
-    local id = self:getId()
-    if not settings[char][id] then
-        settings[char][id] = {}
-    end
-
-    for key, value in pairs(data) do
-        settings[char][id][key] = nil
-    end
-
-    g_settings.setNode('CharMiniWindows', settings)
+    updateSavedState(self, function(windows, id)
+        for key, _ in pairs(data) do
+            windows[id][key] = nil
+        end
+    end)
 end
 
-function UIMiniWindow:saveParent(parent)
+-- forgets the whole saved state of the window (a secondary battle list that was closed)
+function UIMiniWindow:forgetSettings()
+    updateSavedState(self, function(windows, id) windows[id] = nil end)
+end
+
+-- automatic: see setSettings
+function UIMiniWindow:saveParent(parent, automatic)
     local parent = self:getParent()
     if parent then
         if parent:getClassName() == 'UIMiniWindowContainer' then
-            parent:saveChildren()
+            parent:saveChildren(automatic)
         else
-            self:saveParentPosition(parent:getId(), self:getPosition())
+            self:saveParentPosition(parent:getId(), self:getPosition(), automatic)
         end
     end
 end
 
-function UIMiniWindow:saveParentPosition(parentId, position)
-    local selfSettings = {}
-    selfSettings.parentId = parentId
-    selfSettings.position = pointtostring(position)
-    self:setSettings(selfSettings)
+function UIMiniWindow:saveParentPosition(parentId, position, automatic)
+    self:setSettings({ parentId = parentId, position = pointtostring(position) }, automatic)
 end
 
-function UIMiniWindow:saveParentIndex(parentId, index)
-    local selfSettings = {}
-    selfSettings.parentId = parentId
-    selfSettings.index = index
-    self:setSettings(selfSettings)
+function UIMiniWindow:saveParentIndex(parentId, index, automatic)
+    self:setSettings({ parentId = parentId, index = index }, automatic)
     self.miniIndex = index
 end
 
@@ -727,7 +768,7 @@ end
 function UIMiniWindow:setParent(parent, dontsave)
     UIWidget.setParent(self, parent)
     if not dontsave then
-        self:saveParent(parent)
+        self:saveParent(parent, true)
     end
     self:fitOnParent()
 end

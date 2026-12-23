@@ -740,7 +740,7 @@ void UIWidget::mergeStyle(const OTMLNodePtr& styleNode)
     updateStyle();
 }
 
-void UIWidget::applyStyle(const OTMLNodePtr& styleNode)
+void UIWidget::applyStyle(const OTMLNodePtr& styleNode, const bool fromState)
 {
     if (isDestroyed())
         return;
@@ -758,6 +758,12 @@ void UIWidget::applyStyle(const OTMLNodePtr& styleNode)
                 std::string origin = "@" + node->source() + ": [" + node->tag() + "]";
                 g_lua.evaluateExpression(code, origin);
                 std::string value = g_lua.popString();
+
+                // kept so the text can follow a change of language (see retranslateStyle)
+                if (!fromState && code.find("tr(") != std::string::npos) {
+                    std::erase_if(m_translatedStyles, [&](const TranslatedStyle& style) { return style.tag == tag; });
+                    m_translatedStyles.emplace_back(tag, code, origin, value);
+                }
 
                 node->setTag(tag);
                 node->setValue(value);
@@ -781,6 +787,34 @@ void UIWidget::applyStyle(const OTMLNodePtr& styleNode)
         g_logger.traceError("failed to apply style to widget '{}': {}", m_id, e.what());
     }
     setProp(PropLoadingStyle, false);
+}
+
+std::vector<std::vector<std::string>> UIWidget::retranslateStyle()
+{
+    std::vector<std::vector<std::string>> texts;
+    if (isDestroyed())
+        return texts;
+
+    for (auto& style : m_translatedStyles) {
+        std::string value;
+        try {
+            g_lua.evaluateExpression(style.code, style.origin);
+            value = g_lua.popString();
+        } catch (const stdext::exception& e) {
+            g_logger.traceError("failed to translate the style of widget '{}': {}", m_id, e.what());
+            continue;
+        }
+
+        // the base value comes back when a state ($hover, $on...) ends
+        if (m_style) {
+            if (const auto& node = m_style->get(style.tag); node && node->value() == style.value)
+                node->setValue(value);
+        }
+
+        texts.push_back({ style.tag, style.value, value });
+        style.value = std::move(value);
+    }
+    return texts;
 }
 
 void UIWidget::addAnchor(const Fw::AnchorEdge anchoredEdge, const std::string_view hookedWidgetId, const Fw::AnchorEdge hookedEdge)
@@ -1286,6 +1320,7 @@ void UIWidget::setStyle(const std::string_view styleName)
         return;
     }
     styleNode = styleNode->clone();
+    m_translatedStyles.clear();
     applyStyle(styleNode);
     m_style = styleNode;
     updateStyle();
@@ -1293,6 +1328,7 @@ void UIWidget::setStyle(const std::string_view styleName)
 
 void UIWidget::setStyleFromNode(const OTMLNodePtr& styleNode)
 {
+    m_translatedStyles.clear();
     applyStyle(styleNode);
     m_style = styleNode;
     updateStyle();
@@ -1993,7 +2029,7 @@ void UIWidget::updateStyle()
 
     //TODO: prevent setting already set proprieties
 
-    applyStyle(newStateStyle);
+    applyStyle(newStateStyle, true);
     m_stateStyle = newStateStyle;
 }
 
@@ -2311,8 +2347,10 @@ void UIWidget::setShader(const std::string_view name) {
         return;
     }
 
-    g_dispatcher.addEvent([this, shader = std::string(name.data())] {
-        m_shader = g_shaders.getShader(shader);
+    // the event holds the widget: one destroyed before it runs would have the shader written over freed memory
+    g_dispatcher.addEvent([self = static_self_cast<UIWidget>(), shader = std::string(name)] {
+        if (!self->isDestroyed())
+            self->m_shader = g_shaders.getShader(shader);
     });
 }
 

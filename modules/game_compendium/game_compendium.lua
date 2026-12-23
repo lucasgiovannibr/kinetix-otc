@@ -790,6 +790,7 @@ end
 function compendiumController:onInit()
     self:loadHtml("game_compendium.html")
     self.ui:hide()
+    self:findWidget("#closeButton"):getFirstChild():setText(tr("Close"))
 
     local entryList = self:findWidget("#entryList")
     treeView = UITreeView.create()

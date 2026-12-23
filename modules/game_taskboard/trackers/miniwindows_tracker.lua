@@ -214,7 +214,13 @@ local function updateWindowHeight()
     local expanded = killTracker:getHeight() >= border:getMaximum()
     border:setMinimum(ROWS_TOP + ROW_HEIGHT + WINDOW_CHROME)
     border:setMaximum(maximum)
-    if not killTracker:isOn() and (expanded or killTracker:getHeight() > maximum) then
+    -- the tasks come after the login: until then the window keeps the height the character left
+    local saved = UIMiniWindow.isRestoring() and killTracker:getSettings('height')
+    if saved then
+        if not killTracker:isOn() then
+            killTracker:setHeight(math.min(saved, maximum))
+        end
+    elseif not killTracker:isOn() and (expanded or killTracker:getHeight() > maximum) then
         killTracker:setHeight(maximum)
     end
 end
@@ -448,6 +454,13 @@ function TaskBoardController:initTracker()
     } })
 
     self:checkTracker()
+end
+
+-- place, size and state saved for the character, at every login
+function TaskBoardController:restoreTracker()
+    killTracker:setupOnStart()
+    trackerButton:setOn(killTracker:isExplicitlyVisible())
+    renderAll()
 end
 
 function TaskBoardController:terminateTracker()

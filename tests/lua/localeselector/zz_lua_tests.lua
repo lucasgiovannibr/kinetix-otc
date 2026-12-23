@@ -1,6 +1,7 @@
--- Language select of the options window: list, flags, click and reload, no server.
+-- Language select of the options window: list, flags and click, no server.
 --   powershell -File tools\run_lua_tests.ps1 -Suite localeselector
--- The reload brings this module back too, so the second part runs in the next load (stage kept in _G).
+-- When the client starts in another language it is reloaded once in Portuguese, which loads this module again
+-- (counts kept in _G).
 _G.zzLocale = _G.zzLocale or { stage = 1, passed = 0, failed = 0 }
 local state = _G.zzLocale
 
@@ -69,15 +70,12 @@ local stages = {
                 eq(menu():getY() + menu():getHeight(), select():getY(), 'bottom of the list')
             end)
             shot('above')
-            state.stage = 2
             local entry = menu():getChildByIndex(2)
             entry.onClick(entry)
         end,
-    },
-    {
         function() end,
         function()
-            test('click changes the language at once and the options come back open', function()
+            test('click changes the language at once and the options stay open', function()
                 eq(modules.client_locales.getCurrentLocale().name, 'en', 'language')
                 eq(g_settings.get('locale'), 'en', 'saved')
                 eq(options().controller.ui:isVisible(), true, 'options visible')

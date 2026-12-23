@@ -190,11 +190,10 @@ function getView()
     return view
 end
 
--- the choice of the player to keep the widget open or closed, nil while there is none
+-- true when the player already chose to keep the widget open or closed
 local function savedWindow()
-    local settings = g_settings.getNode("CharMiniWindows")
-    local char = g_game.getCharacterName()
-    return settings and settings[char] and settings[char][playerGuideWindow:getId()]
+    local saved = UIMiniWindow.getSavedState(playerGuideWindow:getId())
+    return saved ~= nil and saved.closed ~= nil
 end
 
 -- the official widget starts open, ours closed: a milestone opens it unless the player already opened or closed it
@@ -298,14 +297,9 @@ end
 
 function online()
     createButton()
-    local saved = savedWindow()
     playerGuideWindow:setupOnStart()
-    -- closed until the player opens it the first time
-    if not saved then
-        playerGuideWindow:close(true)
-    end
-    if playerGuideWindow:isVisible() and playerGuideButton then
-        onMiniWindowOpen()
+    if playerGuideButton then
+        playerGuideButton:setOn(playerGuideWindow:isExplicitlyVisible())
     end
     refreshView()
 end
@@ -328,6 +322,8 @@ function init()
     playerGuideWindow = g_ui.loadUI("playerguide")
     playerGuideWindow:setContentMinimumHeight(200)
     playerGuideWindow:setup()
+    -- closed until the player opens it the first time
+    playerGuideWindow:close(true)
     contents().onGeometryChange = function(_, oldRect, newRect)
         if oldRect.height ~= newRect.height then
             addEvent(fitMilestoneView)

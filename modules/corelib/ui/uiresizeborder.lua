@@ -100,6 +100,11 @@ function UIResizeBorder:onMouseMove(mousePos, mouseMoved)
 end
 
 function UIResizeBorder:onMouseRelease(mousePos, mouseButton)
+    -- height chosen by the player for a mini window
+    local parent = self:getParent()
+    if self.vertical and parent and parent.UIMiniWindowContainer and not parent:isOn() then
+        parent:setSettings({ height = parent:getHeight() })
+    end
     if not self:isHovered() then
         -- Restore cursor when mouse is released outside the border
         if modules.client_options and modules.client_options.getOption('nativeCursor') then

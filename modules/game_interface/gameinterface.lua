@@ -84,6 +84,66 @@ function setSidebarArrowEnabled(button, enabled)
     end
 end
 
+-- Open side panels of each character, as the leftSidebarCount and the panels of the official sidebars.json. The options
+-- keep the panels of the character in game; the character without a record starts with the ones on the screen.
+local SIDE_PANEL_OPTIONS = {
+    gameLeftPanel = 'showLeftPanel',
+    gameLeftExtraPanel = 'showLeftExtraPanel',
+    gameRightExtraPanel = 'showRightExtraPanel'
+}
+
+function saveCharacterSidePanel(panel, visible)
+    local option = SIDE_PANEL_OPTIONS[panel:getId()]
+    local char = g_game.getCharacterName()
+    if not option or not char or #char == 0 or not UIMiniWindow.isSessionActive() then
+        return
+    end
+    local saved = g_settings.getNode('CharSidePanels') or {}
+    saved[char] = saved[char] or {}
+    if saved[char][option] ~= visible then
+        saved[char][option] = visible
+        g_settings.setNode('CharSidePanels', saved)
+    end
+end
+
+local function restoreCharacterSidePanels()
+    local options = modules.client_options
+    local char = g_game.getCharacterName()
+    if not options or not options.getOption or not char or #char == 0 then
+        return
+    end
+    local saved = (g_settings.getNode('CharSidePanels') or {})[char] or {}
+    for id, option in pairs(SIDE_PANEL_OPTIONS) do
+        if saved[option] == nil then
+            saveCharacterSidePanel(gameRootPanel:getChildById(id), options.getOption(option))
+        else
+            options.setOption(option, saved[option])
+        end
+    end
+end
+
+function fitMiniWindows()
+    for _, v in ipairs(panelsList) do
+        v.panel:fitAll(nil, true)
+    end
+end
+
+-- Order and height of the windows as they are on the screen, before the game end or the unload of the modules takes them away
+-- (also called by client_locales, which loads every module again)
+function finishMiniWindows()
+    if UIMiniWindow.isSessionActive() then
+        for _, v in ipairs(panelsList) do
+            v.panel:saveChildren(true)
+            for _, child in ipairs(v.panel:getChildren()) do
+                if child.save and child.isRestored and child:isExplicitlyVisible() and not child:isOn() then
+                    child:setSettings({ height = child:getHeight() }, true)
+                end
+            end
+        end
+    end
+    UIMiniWindow.stopSession()
+end
+
 -- Single entry point used by the client_options side panel options and by the
 -- top bar arrows. Keeping it here guarantees that showing/hiding a panel also
 -- relocates its mini windows and refreshes the arrow states.
@@ -101,6 +161,7 @@ function setSidePanelVisible(panel, visible)
     panel:setVisible(visible)
     panel:setWidth(visible and SIDE_PANEL_WIDTH or 0)
 
+    saveCharacterSidePanel(panel, visible)
     updateSidePanelButtons()
 
     if modules.game_actionbar and modules.game_actionbar.updateVisibleWidgetsExternal then
@@ -228,6 +289,8 @@ function init()
     bindKeys()
 
     if g_game.isOnline() then
+        -- modules loaded again in game: the options still have the side panels of this character
+        UIMiniWindow.startSession()
         show()
     end
 
@@ -318,6 +381,8 @@ function terminate()
 end
 
 function onGameStart()
+    UIMiniWindow.startSession()
+    restoreCharacterSidePanels()
     show()
     updateSidePanelButtons()
     applyMobileMargins()
@@ -334,7 +399,10 @@ function onGameStart()
 end
 
 function onGameEnd()
+    finishMiniWindows()
     hide()
+    -- after the other modules saved theirs: a client that is killed later does not lose the layout
+    addEvent(function() g_settings.save() end)
 end
 
 -- The sprites of the place are loaded in the background after the login: the start screen (background, its bars and the
@@ -428,6 +496,7 @@ function hide()
 end
 
 function save()
+    finishMiniWindows()
     local settings = {}
     settings.splitterMarginBottom = bottomSplitter:getMarginBottom()
     g_settings.setNode('game_interface', settings)
@@ -2253,7 +2322,7 @@ function placeMiniWindow(window, exclude)
             current:removeChild(window)
         end
         target:addChild(window)
-        window:saveParent(target)
+        window:saveParent(target, exclude ~= nil)
     end
     if shrinkTo then
         window:setHeight(shrinkTo)
@@ -2600,11 +2669,11 @@ function movePanel(mainpanel)
             if not panel or panel == mainpanel then
                 -- closed, or open with no room anywhere: park it (closed) in the right panel
                 if wasOpen then
-                    widget:close()
+                    widget:close(UIMiniWindow.isRestoring())
                 end
                 mainpanel:removeChild(widget)
                 gameRightPanel:addChild(widget)
-                widget:saveParent(gameRightPanel)
+                widget:saveParent(gameRightPanel, true)
             end
         end
     end

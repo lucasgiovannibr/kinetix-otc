@@ -9,7 +9,7 @@ HOTKEY_ACTION_ATTACK_NEXT = 2
 HOTKEY_ACTION_ATTACK_PREV = 3
 HOTKEY_ACTION_TOGGLE_CHASE = 4
 
-HotkeyActions = {{
+HotkeyActions = trTable({{
     id = HOTKEY_ACTION_TOGGLE_WASD,
     text = tr('Toggle WASD chat mode')
 }, {
@@ -21,7 +21,7 @@ HotkeyActions = {{
 }, {
     id = HOTKEY_ACTION_TOGGLE_CHASE,
     text = tr('Toggle chase mode')
-}}
+}})
 
 HotkeyColors = {
     text = '#888888',
@@ -102,7 +102,7 @@ function init()
 
     hotkeyActionCombo = hotkeysWindow:getChildById('hotkeyActionCombo')
 
-    hotkeyActionCombo:addOption('None', 0)
+    hotkeyActionCombo:addOption(tr('None'), 0)
     for _, action in pairs(HotkeyActions) do
         hotkeyActionCombo:addOption(action.text, action.id)
     end

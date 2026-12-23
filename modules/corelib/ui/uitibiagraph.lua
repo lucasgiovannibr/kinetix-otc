@@ -62,6 +62,12 @@ function UITibiaGraph:onStyleApply(styleName, styleNode)
     end
 end
 
+function UITibiaGraph:onLanguageChange(translate)
+    self.xLabel = translate(self.xLabel) or self.xLabel
+    self.yLabel = translate(self.yLabel) or self.yLabel
+    self:update()
+end
+
 function UITibiaGraph:onSetup()
     self.ready = true
     -- by call: show-labels in the .otui does not reach the engine graph

@@ -238,3 +238,4 @@ table.insertall(AccountBadges, {
     badge(20, 'Tournament Master', tr('Earned at least 5000 Tournament points.')),
     badge(21, 'Tournament Champion', tr('Earned at least 10000 Tournament points.')),
 })
+trTable(AccountBadges)

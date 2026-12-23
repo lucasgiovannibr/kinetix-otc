@@ -458,6 +458,8 @@ void UIWidget::setText(const std::string_view text, const bool dontFireLuaCall)
     m_colorCoordsBuffer.clear();
     m_textEvents.clear();
 
+    m_coloredSource.clear();
+
     const std::string oldText = m_text;
     m_text = _text;
 
@@ -496,6 +498,7 @@ void UIWidget::setColoredText(const std::string_view coloredText, bool dontFireL
     static const std::regex expEvent(R"(\[text-event\](.*?)\[/text-event\])");
 
     std::string _text{ coloredText.data() };
+    m_coloredSource = _text;
     std::string text;
     text.reserve(coloredText.size());
 

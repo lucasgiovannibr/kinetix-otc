@@ -114,7 +114,7 @@ PassiveAbilities = {
     }
 }
 
-ActionBarSpecialActions = {{
+ActionBarSpecialActions = trTable({{
     id = "toggleWasdChatMode",
     text = tr("Toggle WASD chat mode")
 }, {
@@ -126,7 +126,7 @@ ActionBarSpecialActions = {{
 }, {
     id = "toggleChase",
     text = tr("Toggle chase mode")
-}}
+}})
 
 function getActionBarSpecialAction(actionId)
     for _, specialAction in ipairs(ActionBarSpecialActions) do

@@ -45,7 +45,12 @@ local function getOption(key)
     return modules.client_options.getOption(key)
 end
 
+local function onLanguageChanged()
+    ConditionsHUD.setupHudList()
+end
+
 function init()
+    connect(g_app, { onLanguageChanged = onLanguageChanged })
     g_ui.importStyle("game_healthcircle.otui")
     hudPanel = g_ui.createWidget('HudPanel', mapPanel)
     for _, side in ipairs({ 'left', 'right', 'top', 'bottom' }) do
@@ -71,6 +76,7 @@ function init()
 end
 
 function terminate()
+    disconnect(g_app, { onLanguageChanged = onLanguageChanged })
     StatusIconBar.terminate()
     disconnect(LocalPlayer, arcEvents)
     disconnect(mapPanel, { onGeometryChange = refreshArcs })

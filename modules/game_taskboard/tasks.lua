@@ -168,6 +168,7 @@ function TaskBoardController:onGameStart()
     end
 
     self:initTracker()
+    self:restoreTracker()
     self:syncResourceBalances()
     self:updateButtonHighlight()
     -- the server only sends the boards on request or on a kill: ask once, so the button

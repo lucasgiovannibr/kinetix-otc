@@ -5648,6 +5648,10 @@ function g_ui.createWidgetFromOTML(node, parent) end
 ---@return WidgetType
 function g_ui.getRootWidget() end
 
+---Every widget alive, also the ones kept without a parent
+---@return UIWidget[]
+function g_ui.getAllWidgets() end
+
 ---@return WidgetType | nil
 function g_ui.getDraggingWidget() end
 
@@ -5804,6 +5808,10 @@ function UIWidget:unlockChild(child) end
 
 ---@param styleNode OTMLNode
 function UIWidget:mergeStyle(styleNode) end
+
+---Evaluates again the "!tag: tr(...)" of the style. Returns { tag, old value, new value } of each one
+---@return string[][]
+function UIWidget:retranslateStyle() end
 
 ---@param styleNode OTMLNode
 function UIWidget:applyStyle(styleNode) end
@@ -6676,6 +6684,10 @@ function UIWidget:clearText() end
 ---@param text string
 ---@param dontFireLuaCall? boolean false
 function UIWidget:setText(text, dontFireLuaCall) end
+
+---The text with its color marks, as setColoredText received it; empty for a plain text
+---@return string
+function UIWidget:getColoredSource() end
 
 ---@param coloredText string
 ---@param dontFireLuaCall? boolean false

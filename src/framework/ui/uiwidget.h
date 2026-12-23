@@ -414,7 +414,9 @@ public:
     void lockChild(const UIWidgetPtr& child);
     void unlockChild(const UIWidgetPtr& child);
     void mergeStyle(const OTMLNodePtr& styleNode);
-    void applyStyle(const OTMLNodePtr& styleNode);
+    void applyStyle(const OTMLNodePtr& styleNode, bool fromState = false);
+    // evaluates again the "!tag: tr(...)" of the style; returns { tag, old value, new value } of each one
+    std::vector<std::vector<std::string>> retranslateStyle();
     void addAnchor(Fw::AnchorEdge anchoredEdge, std::string_view hookedWidgetId, Fw::AnchorEdge hookedEdge);
     void removeAnchor(Fw::AnchorEdge anchoredEdge);
     void fill(std::string_view hookedWidgetId);
@@ -644,6 +646,16 @@ private:
     static void flushPendingHtmlWidgets();
 
     OTMLNodePtr m_stateStyle;
+
+    struct TranslatedStyle
+    {
+        std::string tag;
+        std::string code;
+        std::string origin;
+        std::string value;
+    };
+    std::vector<TranslatedStyle> m_translatedStyles;
+
     int32_t m_states{ Fw::DefaultState };
 
     // event processing
@@ -1068,6 +1080,7 @@ protected:
     std::vector<std::pair<Color, CoordsBufferPtr>> m_colorCoordsBuffer;
     std::vector<std::pair<Rect, std::string>> m_rectToWord;
     std::vector<TextEvent> m_textEvents;
+    std::string m_coloredSource;
 
     float m_fontScale{ 1.f };
 
@@ -1094,6 +1107,8 @@ public:
 
     void setText(std::string_view text, bool dontFireLuaCall = false);
     void setColoredText(std::string_view coloredText, bool dontFireLuaCall = false);
+    // the text with its color marks, as setColoredText received it; empty for a plain text
+    std::string getColoredSource() { return m_coloredSource; }
     void setTextAlign(const Fw::AlignmentFlag align) {
         if (m_textAlign == align)
             return;

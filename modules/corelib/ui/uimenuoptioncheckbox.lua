@@ -32,6 +32,10 @@ function UIGuiHelpFrame:onStyleApply(styleName, node)
     readGuiHelp(self, node)
 end
 
+function UIGuiHelpFrame:onLanguageChange(translate)
+    setGuiHelp(self, translate(self.guiHelpText) or self.guiHelpText)
+end
+
 -- the style is read before the children exist
 function UIGuiHelpFrame:onSetup()
     setGuiHelp(self, self.guiHelpText)
@@ -46,6 +50,10 @@ end
 function UIMenuOptionCheckBox:onStyleApply(styleName, node)
     signalcall(UIWidget.onStyleApply, self, styleName, node)
     readGuiHelp(self, node)
+end
+
+function UIMenuOptionCheckBox:onLanguageChange(translate)
+    setGuiHelp(self, translate(self.guiHelpText) or self.guiHelpText)
 end
 
 function UIMenuOptionCheckBox:onSetup()

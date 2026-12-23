@@ -499,6 +499,8 @@ function elideLabelText(label, text)
     if width <= 0 or label:getTextSize().width <= width then
         return
     end
+    -- the whole text, for a change of language
+    local elided = { text = text, fit = elideLabelText }
     local low, high = 0, #text
     while low < high do
         local middle = math.ceil((low + high) / 2)
@@ -510,4 +512,6 @@ function elideLabelText(label, text)
         end
     end
     label:setText(text:sub(1, low) .. '...')
+    elided.shown = label:getText()
+    label.elidedText = elided
 end

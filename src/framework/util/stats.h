@@ -97,6 +97,7 @@ public:
 
     void addWidget(UIWidget* widget);
     void removeWidget(UIWidget* widget);
+    const std::set<UIWidget*>& getWidgets() const { return widgets; }
     std::string getWidgetsInfo(int limit, bool pretty);
 
     inline void addTexture() { createdTextures += 1; }

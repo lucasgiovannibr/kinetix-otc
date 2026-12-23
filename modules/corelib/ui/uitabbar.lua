@@ -47,7 +47,11 @@ function UITabBar:addTab(text, panel, icon)
     tab:setText(text)
     local layout = tabsParent:getLayout()
     if not (layout and layout:isUIGridLayout()) then
-        tab:setWidth(tab:getTextSize().width + tab:getPaddingLeft() + tab:getPaddingRight())
+        local function fit()
+            tab:setWidth(tab:getTextSize().width + tab:getPaddingLeft() + tab:getPaddingRight())
+        end
+        fit()
+        tab.onLanguageChange = fit
     end
     tab.onClick = onTabClick
     tab.onMouseRelease = onTabMouseRelease

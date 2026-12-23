@@ -43,6 +43,11 @@ function UIIconButton:updateIconSource()
     end
 end
 
+function UIIconButton:onLanguageChange(translate)
+    self.tooltipChecked = translate(self.tooltipChecked) or self.tooltipChecked
+    self.tooltipUnchecked = translate(self.tooltipUnchecked) or self.tooltipUnchecked
+end
+
 function UIIconButton:onClick()
     if self.checkable then
         self:setChecked(not self:isChecked())

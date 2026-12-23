@@ -91,7 +91,8 @@ end
 function UIComboBox:addOption(text, data)
     table.insert(self.options, {
         text = text,
-        data = data
+        data = data,
+        key = trKey and trKey(text)
     })
     local index = #self.options
     if index == 1 then
@@ -132,6 +133,13 @@ end
 
 function UIComboBox:getPopupMaxHeight()
     return self.popupMaxHeight
+end
+
+function UIComboBox:onLanguageChange(translate)
+    for _, option in ipairs(self.options or {}) do
+        option.text = option.key and tr(option.key) or translate(option.text) or option.text
+        option.tooltip = translate(option.tooltip) or option.tooltip
+    end
 end
 
 function UIComboBox:addOptionFromHtml(text, value)

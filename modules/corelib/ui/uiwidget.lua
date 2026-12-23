@@ -28,6 +28,8 @@ function UIWidget:setElidedText(text, maxWidth)
         length = length - 1
         self:setText(text:sub(1, length) .. '...')
     end
+    -- the whole text, for a change of language
+    self.elidedText = { text = text, width = maxWidth, shown = self:getText() }
     return length < #text
 end
 
@@ -35,6 +37,7 @@ end
 -- room, instead of ending in "...". Use it where there is free space beside the button: @onSetup: self:growToText()
 function UIWidget:growToText()
     local needed = self:getTextSize().width + self:getPaddingLeft() + self:getPaddingRight() + 6
+    self.widthBeforeGrow = self.widthBeforeGrow or self:getWidth()
     if needed > self:getWidth() then
         self:setWidth(needed)
     end

@@ -3,7 +3,6 @@ UIMiniWindowContainer = extends(UIWidget, 'UIMiniWindowContainer')
 
 function UIMiniWindowContainer.create()
     local container = UIMiniWindowContainer.internalCreate()
-    container.scheduledWidgets = {}
     container:setFocusable(false)
     container:setPhantom(true)
     return container
@@ -67,7 +66,8 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, shrinkOnly)
 
     self.fitting = nil
 
-    if excess <= 0 or shrinkOnly or noRemoveChild.opening then
+    -- the windows restored at the login fitted when they were saved: never close one before all are in place
+    if excess <= 0 or shrinkOnly or noRemoveChild.opening or UIMiniWindow.isRestoring() then
         return
     end
 
@@ -179,82 +179,36 @@ function UIMiniWindowContainer:onDrop(widget, mousePos)
     end
 end
 
-function UIMiniWindowContainer:swapInsert(widget, index)
+-- Puts a window being restored in its saved order. The windows are restored one by one, in the order of their modules,
+-- and some of the saved ones may never come (a backpack that is closed now): the window goes before the first one with a
+-- higher saved index, never waiting for the missing ones. Windows not restored yet count as the last ones.
+function UIMiniWindowContainer:insertRestored(widget, index)
     local oldParent = widget:getParent()
-    local oldIndex = self:getChildIndex(widget)
-
-    if oldParent == self and oldIndex ~= index then
-        local oldWidget = self:getChildByIndex(index)
-        if oldWidget then
-            self:removeChild(oldWidget)
-            self:insertChild(oldIndex, oldWidget)
-        end
-        self:removeChild(widget)
-        self:insertChild(index, widget)
+    if oldParent then
+        oldParent:removeChild(widget)
     end
+    widget.miniIndex = index
+    local position = self:getChildCount() + 1
+    for i, child in ipairs(self:getChildren()) do
+        local restored = child.isRestored and child:isRestored() and child.miniIndex
+        if not restored or restored > index then
+            position = i
+            break
+        end
+    end
+    self:insertChild(position, widget)
 end
 
-function UIMiniWindowContainer:scheduleInsert(widget, index)
-    if index - 1 > self:getChildCount() then
-        if self.scheduledWidgets[index] then
-            pdebug('replacing scheduled widget id ' .. widget:getId())
-        end
-        self.scheduledWidgets[index] = widget
-    else
-        local oldParent = widget:getParent()
-        if oldParent ~= self then
-            if oldParent then
-                oldParent:removeChild(widget)
-            end
-            self:insertChild(index, widget)
-        end
-
-        while true do
-            local placed = false
-            for nIndex, nWidget in pairs(self.scheduledWidgets) do
-                if nIndex - 1 <= self:getChildCount() then
-                    local nOldParent = nWidget:getParent()
-                    if nOldParent ~= self then
-                        if nOldParent then
-                            nOldParent:removeChild(nWidget)
-                        end
-                        self:insertChild(nIndex, nWidget)
-                    end
-                    self.scheduledWidgets[nIndex] = nil
-                    placed = true
-                    break
-                end
-            end
-            if not placed then
-                break
-            end
-        end
+-- automatic: see UIMiniWindow:setSettings
+function UIMiniWindowContainer:saveChildren(automatic)
+    if not UIMiniWindow.isSessionActive() or (automatic and UIMiniWindow.isRestoring()) then
+        return
     end
-end
-
-function UIMiniWindowContainer:order()
-    local children = self:getChildren()
-    for i = 1, #children do
-        if not children[i].miniLoaded then
-            return
-        end
-    end
-
-    for i = 1, #children do
-        if children[i].miniIndex then
-            self:swapInsert(children[i], children[i].miniIndex)
-        end
-    end
-end
-
-function UIMiniWindowContainer:saveChildren()
-    local children = self:getChildren()
-    local ignoreIndex = 0
-    for i = 1, #children do
-        if children[i].save then
-            children[i]:saveParentIndex(self:getId(), i - ignoreIndex)
-        else
-            ignoreIndex = ignoreIndex + 1
+    local index = 0
+    for _, child in ipairs(self:getChildren()) do
+        if child.save and child:isRestored() then
+            index = index + 1
+            child:saveParentIndex(self:getId(), index, automatic)
         end
     end
 end

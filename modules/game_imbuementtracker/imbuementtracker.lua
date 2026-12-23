@@ -282,9 +282,11 @@ end
 
 function onGameStart()
     imbuementTrackerButton = modules.game_mainpanel.addToggleButton('imbuementTrackerButton', tr('Imbuement Tracker'), '/images/options/button_imbuementtracker', toggle)
-    g_game.imbuementDurations(imbuementTrackerButton:isOn())
-    imbuementTracker:setupOnStart()
     loadFilters()
+    imbuementTracker:setupOnStart()
+    imbuementTrackerButton:setOn(imbuementTracker:isExplicitlyVisible())
+    -- the server only sends the durations while the window is open
+    g_game.imbuementDurations(imbuementTrackerButton:isOn())
 end
 
 function onGameEnd()

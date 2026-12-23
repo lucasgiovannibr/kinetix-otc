@@ -39,7 +39,6 @@ local BATTLE_FILTERS = {
 -- Battle List Manager
 local BattleListManager = {
     instances = {},
-    nextId = 1,
     primaryId = 0, -- id of the primary battle list ("Set as primary battle list")
     autoSaveEvent = nil,
     isRestoring = false
@@ -71,6 +70,33 @@ local function setBattleCaption(window, name)
     else
         window:setCaption(name)
     end
+end
+
+-- the default name is never saved: it follows the language of the client. Older settings have it saved in the language
+-- of that time, so the default name of any language counts as no name
+local function customNameOf(name)
+    name = name ~= nil and type(name) ~= 'table' and tostring(name) or ''
+    if name == '' or name == 'Battle List' or name == tr('Battle List') then
+        return nil
+    end
+    local locales = modules.client_locales and modules.client_locales.getInstalledLocales() or {}
+    for _, locale in pairs(locales) do
+        if locale.translation and locale.translation['Battle List'] == name then
+            return nil
+        end
+    end
+    return name
+end
+
+local function savedNameOf(settingsKey)
+    local settings = g_settings.getNode(settingsKey)
+    return customNameOf(settings and settings['customName']) or tr('Battle List')
+end
+
+local function saveNameOf(settingsKey, name)
+    local settings = g_settings.getNode(settingsKey) or {}
+    settings['customName'] = customNameOf(name)
+    g_settings.setNode(settingsKey, settings)
 end
 
 local function applyPrimaryLook(window, primary)
@@ -258,145 +284,86 @@ function onPremiumChange()
     end
 end
 
+-- The secondary lists belong to the character (battleListsOptions of the official sidebars.json): which ones are open,
+-- their names, filters and which is the primary one. Place, height and minimized are saved by the mini window itself.
 function BattleListManager:saveInstancesState()
-    local instancesData = {}
+    for _, instance in pairs(self.instances) do
+        instance:saveFilters()
+        instance:saveHideButtonStates()
+        instance:saveLockState()
+    end
+
+    local char = g_game.getCharacterName()
+    -- only after the lists of this character were restored
+    if not char or #char == 0 or self.isRestoring or self.restoredFor ~= char then
+        return
+    end
+    local lists = {}
     for id, instance in pairs(self.instances) do
-        if id ~= 0 then
-            local windowPos = instance.window and instance.window:getPosition()
-            local windowSize = instance.window and instance.window:getSize()
-            local isLocked = false
-            local isMinimized = false
-            if instance.window then
-                isLocked = instance.window:getSettings('locked') or false
-                local lockButton = instance.window:getChildById('lockButton')
-                if lockButton then
-                    isLocked = lockButton:isOn()
-                end
-                -- Check if window is minimized (visible but collapsed)
-                if instance.window:isVisible() then
-                    isMinimized = instance.window:isOn()
-                end
-            end
-            instancesData[id] = {
-                id = instance.id,
-                name = instance:getName(),
-                isOpen = instance.window and instance.window:isVisible(),
-                isMinimized = isMinimized,
-                windowPos = windowPos,
-                windowSize = windowSize,
-                isHidingFilters = instance:isHidingFilters(),
-                isLocked = isLocked,
-                isPrimary = self.primaryId == id
+        if id ~= 0 and instance.window and instance.window:isExplicitlyVisible() then
+            lists['list' .. id] = {
+                id = id,
+                name = customNameOf(instance:getName()),
+                settings = g_settings.getNode(instance:getSettingsKey())
             }
-            instance:saveFilters()
-            instance:saveHideButtonStates()
-            instance:saveLockState()
         end
     end
-    
-    local mainInstance = self.instances[0]
-    if mainInstance then
-        mainInstance:saveLockState()
-        mainInstance:saveFilters()
-        mainInstance:saveHideButtonStates()
+    local saved = g_settings.getNode('CharBattleLists') or {}
+    saved[char] = { primary = self.primaryId, lists = lists }
+    g_settings.setNode('CharBattleLists', saved)
+end
+
+-- closes the secondary lists without forgetting them (game end, unload)
+function BattleListManager:removeInstances()
+    local secondary = {}
+    for id, instance in pairs(self.instances) do
+        if id ~= 0 then
+            table.insert(secondary, instance)
+        end
     end
-    
-    g_settings.mergeNode('BattleListInstances', instancesData)
+    for _, instance in ipairs(secondary) do
+        instance:destroy(true)
+        g_settings.remove(instance:getSettingsKey())
+    end
+    self.primaryId = 0
+    self.restoredFor = nil
 end
 
 function BattleListManager:restoreInstancesState()
-    local instancesData = g_settings.getNode('BattleListInstances')
-    if not instancesData then return end
-    
-    local hasExistingInstances = false
-    for id, instance in pairs(self.instances) do
-        if id ~= 0 then
-            hasExistingInstances = true
-            break
+    -- secondary lists of the old format, shared by all characters
+    g_settings.remove('BattleListInstances')
+    for id = 1, MAX_BATTLE_LISTS do
+        if not self.instances[id] then
+            g_settings.remove('BattleList_' .. id)
         end
     end
-    
-    if hasExistingInstances then
-        g_settings.mergeNode('BattleListInstances', {})
+
+    local char = g_game.getCharacterName()
+    self.restoredFor = char
+    local saved = (g_settings.getNode('CharBattleLists') or {})[char]
+    if not saved then
         return
     end
-    
+
+    local lists = {}
+    for _, data in pairs(saved.lists or {}) do
+        table.insert(lists, data)
+    end
+    table.sort(lists, function(x, y) return tonumber(x.id) < tonumber(y.id) end)
+
     self.isRestoring = true
-    for id, data in pairs(instancesData) do
-        if tonumber(id) and tonumber(id) > 0 then
-            if data.isOpen then
-                local oldSettingsKey = 'BattleList_' .. id
-                local oldSettings = g_settings.getNode(oldSettingsKey)
-                local shouldRestoreSettings = oldSettings ~= nil
-                
-                local customName = data.name and data.name ~= tr('Battle List') and data.name or nil
-                local instance = self:createNewInstance(customName)
-                
-                if instance and instance.window then
-                    if toboolean(tostring(data.isPrimary)) then
-                        self.primaryId = instance.id
-                    end
-                    if shouldRestoreSettings and oldSettings then
-                        local newSettingsKey = instance:getSettingsKey()
-                        local settingsToRestore = tableCopy(oldSettings)
-                        settingsToRestore.customName = data.name
-                        
-                        g_settings.mergeNode(newSettingsKey, settingsToRestore)
-                        
-                        instance.name = data.name
-                        instance:updateTitle()
-                        
-                        scheduleEvent(function()
-                            instance:loadHideButtonStates()
-                            instance:loadFilters()
-                            instance:loadLockState()
-                        end, 50)
-                    end
-                    
-                    if data.windowPos then
-                        instance.window:setPosition(data.windowPos)
-                    end
-                    if data.windowSize then
-                        instance.window:setSize(data.windowSize)
-                    end
-                    
-                    instance.window:unlock(true)
-                    
-                    -- Restore minimized state if window was minimized
-                    if data.isMinimized then
-                        scheduleEvent(function()
-                            instance.window:minimize(true)
-                        end, 150)
-                    end
-                    
-                    scheduleEvent(function()
-                        if toboolean(tostring(data.isHidingFilters)) then
-                            instance:hideFilterPanel()
-                        else
-                            instance:showFilterPanel()
-                        end
-                    end, 200)
-                    
-                    g_settings.set(oldSettingsKey, nil)
-                end
-            else
-                local oldSettingsKey = 'BattleList_' .. id
-                g_settings.set(oldSettingsKey, nil)
+    for _, data in ipairs(lists) do
+        local id = tonumber(data.id)
+        if not self.instances[id] then
+            if data.settings then
+                g_settings.setNode('BattleList_' .. id, data.settings)
             end
+            local instance = self:createNewInstance(data.name and tostring(data.name) or nil, id)
+            instance.window:setupOnStart()
+            instance:applyFilterPanel()
         end
     end
-    
-    local allSettings = g_settings.getNode() or {}
-    for key, _ in pairs(allSettings) do
-        if type(key) == 'string' and key:match('^BattleList_%d+$') then
-            local instanceId = tonumber(key:match('%d+'))
-            if instanceId and instanceId > 0 then
-                g_settings.set(key, nil)
-            end
-        end
-    end
-    
-    g_settings.mergeNode('BattleListInstances', {})
+    self.primaryId = self.instances[tonumber(saved.primary)] and tonumber(saved.primary) or 0
     self.isRestoring = false
     for _, instance in pairs(self.instances) do
         applyPrimaryLook(instance.window, self:isPrimary(instance))
@@ -451,10 +418,16 @@ function BattleListManager:canOpenMoreLists()
     return self:getOpenListCount() < MAX_BATTLE_LISTS
 end
 
-function BattleListManager:createNewInstance(customName)
-    local instance = BattleListInstance:new(self.nextId, customName)
-    self.instances[self.nextId] = instance
-    self.nextId = self.nextId + 1
+-- id: the one the list was saved with; without it, the first free one
+function BattleListManager:createNewInstance(customName, id)
+    if not id then
+        id = 1
+        while self.instances[id] do
+            id = id + 1
+        end
+    end
+    local instance = BattleListInstance:new(id, customName)
+    self.instances[id] = instance
     self:createWindowForInstance(instance)
     return instance
 end
@@ -583,7 +556,13 @@ function BattleListManager:createWindowForInstance(instance)
     local panel = modules.game_interface.findContentPanelAvailable(newWindow, newWindow:getMinimumHeight())
     if panel then
         panel:addChild(newWindow)
-        newWindow:open()
+        if self.isRestoring then
+            newWindow:open(true)
+        else
+            -- opened by the player: it has nothing to restore
+            newWindow:startSaving()
+            newWindow:open()
+        end
     end
     
     instance:applyFilterPanel()
@@ -611,15 +590,6 @@ function BattleListManager:destroyInstance(id)
     local instance = self.instances[id]
     if instance then
         instance:destroy(false)
-        self:removeSavedInstanceState(id)
-    end
-end
-
-function BattleListManager:removeSavedInstanceState(id)
-    local instancesData = g_settings.getNode('BattleListInstances') or {}
-    if instancesData[tostring(id)] then
-        instancesData[tostring(id)] = nil
-        g_settings.mergeNode('BattleListInstances', instancesData)
     end
 end
 
@@ -658,7 +628,7 @@ function BattleListInstance:new(id, customName)
     local instance = {}
     setmetatable(instance, {__index = self})
     
-    instance.id = id or BattleListManager.nextId
+    instance.id = id
     instance.binaryTree = {}
     instance.battleButtons = {}
     instance.lastBattleButtonSwitched = nil
@@ -826,17 +796,11 @@ function BattleListInstance:isSortDesc()
 end
 
 function BattleListInstance:getName()
-    local settings = g_settings.getNode(self:getSettingsKey())
-    if settings and settings['customName'] then
-        return settings['customName']
-    end
-    return tr('Battle List')
+    return savedNameOf(self:getSettingsKey())
 end
 
 function BattleListInstance:setName(name)
-    local settings = g_settings.getNode(self:getSettingsKey()) or {}
-    settings['customName'] = (name == nil or name == '') and tr('Battle List') or name
-    g_settings.mergeNode(self:getSettingsKey(), settings)
+    saveNameOf(self:getSettingsKey(), name)
     self:updateTitle()
     
     if self.id ~= 0 and not BattleListManager.isRestoring then
@@ -901,22 +865,12 @@ end
 
 function BattleListInstance:destroy(saveSettings)
     if not saveSettings then
-        local settingsKey = self:getSettingsKey()
-        local settings = g_settings.getNode(settingsKey)
-        if settings then
-            g_settings.mergeNode(settingsKey, {
-                filters = nil,
-                sortType = nil,
-                sortOrder = nil,
-                hidingFilters = nil,
-                customName = nil,
-                hideButtons = nil,
-                isLocked = nil
-            })
-        end
-        
+        -- closed by the player: a list opened later with the same id starts clean
         if self.id ~= 0 then
-            BattleListManager:removeSavedInstanceState(self.id)
+            g_settings.remove(self:getSettingsKey())
+            if self.window then
+                self.window:forgetSettings()
+            end
         end
     else
         self:saveFilters()
@@ -951,6 +905,9 @@ function BattleListInstance:destroy(saveSettings)
         if mainInstance then
             applyPrimaryLook(mainInstance.window, true)
         end
+    end
+    if self.id ~= 0 and not saveSettings then
+        BattleListManager:saveInstancesState()
     end
 end
 
@@ -1528,17 +1485,11 @@ function saveFilters()
 end
 
 function getBattleListName()
-    local settings = g_settings.getNode('BattleList')
-    if settings and settings['customName'] then
-        return settings['customName']
-    end
-    return tr('Battle List')
+    return savedNameOf('BattleList')
 end
 
 function setBattleListName(name)
-    local settings = g_settings.getNode('BattleList') or {}
-    settings['customName'] = (name == nil or name == '') and tr('Battle List') or name
-    g_settings.mergeNode('BattleList', settings)
+    saveNameOf('BattleList', name)
     updateBattleListTitle()
 end
 
@@ -1700,7 +1651,6 @@ function init()
     battleWindow = g_ui.loadUI('battle')
 
     -- Initialize main instance
-    BattleListManager.nextId = 1
     local mainInstance = BattleListInstance:new(0, tr('Battle List'))
     mainInstance.window = battleWindow
     mainInstance.panel = battleWindow:recursiveGetChildById('battlePanel')
@@ -1819,7 +1769,8 @@ function init()
     end
     
     if g_game.isOnline() then
-        battleWindow:setupOnStart()
+        -- module loaded again in game (language change): the game start does not come again
+        onGameStart()
     end
 end
 
@@ -1906,9 +1857,6 @@ function onGameStart()
 
     -- Initialize all battle list instances
     for _, instance in pairs(BattleListManager.instances) do
-        if instance.window then
-            instance.window:setupOnStart()
-        end
         instance:updateTitle()
         updateMonkButton(instance.window)
         updatePremiumState(instance.window)
@@ -1940,11 +1888,8 @@ function onGameEnd()
     BattleListManager:saveInstancesState() -- This now saves all settings including filters and hide buttons
     for _, instance in pairs(BattleListManager.instances) do
         instance:removeAllCreatures()
-        -- Settings are already saved by saveInstancesState(), just clean up UI elements
-        if instance.id ~= 0 and instance.window then
-            instance.window:setParent(nil, true)
-        end
     end
+    BattleListManager:removeInstances()
 
     disconnecting()
 end
@@ -2866,6 +2811,9 @@ function terminate() -- Terminating the Module (unload)
         mainInstance:saveHideButtonStates()
     end
     
+    BattleListManager:stopPeriodicSave()
+    BattleListManager:removeInstances()
+
     -- Destroy all battle list instances (preserving settings for next session)
     for _, instance in pairs(BattleListManager.instances) do
         instance:destroy(true) -- Preserve settings during module termination

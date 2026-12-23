@@ -63,7 +63,7 @@ function init()
     
   analyserMiniWindow = g_ui.loadUI('analyser')
   analyserMiniWindow:disableResize()
-  analyserMiniWindow:close()
+  analyserMiniWindow:close(true)
   analyserMiniWindow:setup()
 
   -- Hide buttons we don't want in the main analyser selector window
@@ -129,7 +129,7 @@ function init()
     if openedWindows[id] then
       openedWindows[id]:setup()
       openedWindows[id].closeButton.onClick = function() toggleAnalysers(id) end
-      openedWindows[id]:close()
+      openedWindows[id]:close(true)
       local scrollbar = openedWindows[id]:getChildById('miniwindowScrollBar')
       scrollbar:mergeStyle({ ['$!on'] = { }})
     end
@@ -191,6 +191,11 @@ function init()
   Keybind.bind("Windows", "Show/hide party hunt analyser", {
     { type = KEY_DOWN, callback = function() togglePartyHuntAnalyser() end }
   })
+
+  -- module loaded again in game (language change)
+  if g_game.isOnline() then
+    onlineAnalyser()
+  end
 end
 
 function togglePartyHuntAnalyser()
@@ -202,6 +207,9 @@ function togglePartyHuntAnalyser()
 end
 
 function terminate()
+  if g_game.isOnline() then
+    offlineAnalyser()
+  end
   Keybind.delete("Windows", "Show/hide party hunt analyser")
   if analyserButton then
     analyserButton:destroy()
@@ -333,12 +341,58 @@ function updatePremiumState(premium)
   end
 end
 
+-- the Hunting Session Analyser left open waits for the Premium Time, which comes after the game start
+local reopenHunting = false
+
 function onPremiumChange(localPlayer, premium)
   updatePremiumState()
+  if reopenHunting and hasHuntingAnalyserAccess() then
+    reopenHunting = false
+    openedWindows['huntingButton']:open(true)
+    refreshOpenedAnalyser('huntingButton')
+  end
+end
+
+-- buttons and layout of an analyser after its window was shown or hidden
+function refreshOpenedAnalyser(buttonId)
+  local widget = openedWindows[buttonId]
+  local open = widget:isExplicitlyVisible()
+  widget.isOpen = open
+  analyserMiniWindow:recursiveGetChildById(buttonId):setOn(open)
+  if not open then
+    return
+  end
+  if buttonId == 'impactButton' then
+    ImpactAnalyser:checkAnchos()
+  elseif buttonId == 'damageButton' then
+    InputAnalyser:checkAnchos()
+  elseif buttonId == 'xpButton' then
+    XPAnalyser:checkAnchos()
+    XPAnalyser:forceUpdateUI()
+  elseif buttonId == 'bossButton' then
+    toggleBossCDFocus(false)
+  end
+end
+
+-- place, size and state of the selector and of each analyser saved for the character
+function restoreAnalysers()
+  analyserMiniWindow:setupOnStart()
+  analyserMiniWindow.isOpen = analyserMiniWindow:isExplicitlyVisible()
+  analyserButton:setOn(analyserMiniWindow.isOpen)
+  reopenHunting = false
+  for id, widget in pairs(openedWindows) do
+    widget:setupOnStart()
+    if id == 'huntingButton' and widget:isExplicitlyVisible() and not hasHuntingAnalyserAccess() then
+      reopenHunting = true
+      widget:close(true)
+    end
+    refreshOpenedAnalyser(id)
+  end
 end
 
 function onlineAnalyser()
   local benchmark = g_clock.millis()
+  restoreAnalysers()
   startNewSession(true)
   updatePremiumState()
 
@@ -392,7 +446,9 @@ function hide()
 end
 
 function onOpen()
-  analyserMiniWindow:setHeight(SELECTOR_HEIGHT)
+  if not analyserMiniWindow:isOn() then
+    analyserMiniWindow:setHeight(SELECTOR_HEIGHT)
+  end
   analyserMiniWindow.isOpen = true
 end
 

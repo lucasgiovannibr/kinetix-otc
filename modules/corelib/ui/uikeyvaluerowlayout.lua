@@ -82,6 +82,17 @@ function UIKeyValueRowLayout:onGeometryChange(oldRect, newRect)
     end
 end
 
+function UIKeyValueRowLayout:onLanguageChange(translate)
+    self.keyText = translate(self.keyText) or self.keyText
+    self.valueTooltip = translate(self.valueTooltip) or self.valueTooltip
+    local texts = {}
+    for i, text in ipairs(self.valueTexts) do
+        texts[i] = translate(text) or text
+    end
+    self.valueTexts = texts
+    self:updateLayout()
+end
+
 function UIKeyValueRowLayout:setKey(text)
     self.keyText = text
     self:updateLayout()

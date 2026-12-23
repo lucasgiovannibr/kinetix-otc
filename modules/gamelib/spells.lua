@@ -980,4 +980,5 @@ function Spells.fitText(label, text, width)
         size = size - 1
         label:setText(text:sub(1, size) .. '...')
     end
+    label.elidedText = { text = text, width = width, shown = label:getText() }
 end

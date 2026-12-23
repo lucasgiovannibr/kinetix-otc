@@ -176,6 +176,7 @@ end
 
 function terminate()
     stopDropMarker()
+    clean()
     disconnect(g_game, { onGameEnd = onGameEnd })
     terminateSorting()
     closeSortConfirm()
@@ -784,6 +785,10 @@ function onContainerOpen(container, previousContainer)
         containerWindow = g_ui.createWidget('ContainerWindow')
     end
     containerWindow:setId('container' .. container:getId())
+    -- at the login the server opens again the containers left open (0x6E): they go back to the place and height they had,
+    -- as the containers of openWidgetsOrderPerSidebar and containersOptions of the official sidebars.json
+    local saved = not previousContainer and UIMiniWindow.isRestoring() and
+        UIMiniWindow.getSavedState(containerWindow:getId()) or nil
     local containerPanel = containerWindow:getChildById('contentsPanel')
     local containerItemWidget = containerWindow:getChildById('containerItemWidget')
     containerWindow.onClose = function()
@@ -964,13 +969,17 @@ function onContainerOpen(container, previousContainer)
     end
 
     if not previousContainer then
-        local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
-        panel:addChild(containerWindow)
+        if not saved or not containerWindow:restorePlace(saved) then
+            local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
+            panel:addChild(containerWindow)
+        end
         -- a new window flashes once; one that is reused (going in, back, resent) does not
         containerWindow:highlightFlash()
     end
 
-    if not keptHeight then
+    if saved and saved.height then
+        containerWindow:setHeight(math.min(math.max(saved.height, smallestHeight), windowHeightFor(numLines)))
+    elseif not keptHeight then
         -- Always set the content height based on the current container's content, with a minimum of one row
         -- as tall as the filled rows (an empty container opens in the smallest window)
         local function showLines(lines)
@@ -1007,6 +1016,14 @@ function onContainerOpen(container, previousContainer)
         end
     end
     keepSmallestHeight(containerWindow)
+    if saved and saved.minimized then
+        containerWindow:minimize(true)
+    end
+    containerWindow:startSaving()
+    if not UIMiniWindow.isRestoring() then
+        containerWindow:setSettings({ height = containerWindow:isOn() and containerWindow.maximizedHeight or
+            containerWindow:getHeight(), minimized = containerWindow:isOn() })
+    end
     setupDepotSearchButton(containerWindow, container:hasDepotSearch(), isDepotContainer(container))
     layoutTitleButtons(containerWindow)
     if titleWidget then

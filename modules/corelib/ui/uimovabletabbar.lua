@@ -196,6 +196,28 @@ local function showTab(tabBar, tab)
     updateMargins(tabBar)
 end
 
+local function fitTab(tab)
+    if tab:getText():len() > 13 then
+        tab:setWidth(tab:getTextSize().width + 10)
+    else
+        tab:setWidth(tab.tabWidth)
+    end
+end
+
+-- the name of the tab is already in the new language
+local function onTabLanguageChange(tab)
+    local tabBar, width = tab.tabBar, tab:getWidth()
+    fitTab(tab)
+    if tab:getWidth() == width or tabBar:getWidth() <= 0 then
+        return
+    end
+    hideTabs(tabBar, true, tabBar.postTabs, 0)
+    updateTabs(tabBar)
+    if tabBar.currentTab and not table.find(tabBar.tabs, tabBar.currentTab) then
+        showTab(tabBar, tabBar.currentTab)
+    end
+end
+
 local function onTabMousePress(tab, mousePos, mouseButton)
     if mouseButton == MouseRightButton then
         if tab.menuCallback then
@@ -336,11 +358,8 @@ function UIMoveableTabBar:addTab(text, panel, menuCallback)
     tab:setId('tab')
     tab:setDraggable(self.tabsMoveable)
     tab:setText(text)
-    if text:len() > 13 then
-        tab:setWidth(tab:getTextSize().width + 10)
-    else
-        tab:setWidth(tab.tabWidth)
-    end
+    fitTab(tab)
+    tab.onLanguageChange = onTabLanguageChange
     tab.menuCallback = menuCallback or nil
     tab.onClick = onTabClick
     tab.onMousePress = onTabMousePress

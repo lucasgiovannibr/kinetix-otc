@@ -76,6 +76,7 @@ function init()
   configList = contentsPanel.config
   enableButton = contentsPanel.enableButton
   statusLabel = contentsPanel.statusLabel
+  statusLabel.keepLanguage = true
   botMessages = contentsPanel.messages
   botTabs = contentsPanel.botTabs
   botTabs:setContentWidget(contentsPanel.botPanel)
@@ -338,6 +339,7 @@ end
 
 function online()
   botWindow:setupOnStart()
+  botButton:setOn(botWindow:isExplicitlyVisible())
   if not (modules.client_profiles and modules.client_profiles.ChangedProfile) then
     scheduleEvent(refresh, 20)
   end
