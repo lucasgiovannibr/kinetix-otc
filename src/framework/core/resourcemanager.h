@@ -91,6 +91,12 @@ public:
     std::string fileSha256InWorkDir(const std::string& path);
     bool writeDownloadedFile(const std::string& path, std::string destinationPath, bool decompressLzma);
     bool writeDownloadedFileToWorkDir(const std::string& path, std::string destinationPath, bool decompressLzma);
+    // Writes the files of the client (virtual paths) to a ZIP at a path of the system (UTF-8), under their own paths
+    bool writeZip(const std::string& zipPath, const std::vector<std::string>& files);
+    // Extracts a ZIP of the system (UTF-8 path) into a folder of the client, only the entries that are, or are inside,
+    // one of the allowed paths. Returns how many files were written, -1 when the file is not a ZIP and -2 when it is
+    // damaged or could not be written
+    int extractZip(const std::string& zipPath, std::string destinationPath, const std::vector<std::string>& allowed);
     bool extractDownloadedArchive(const std::string& path, std::string destinationPath, const std::string& entryPrefix, bool stripPrefix);
     bool extractDownloadedArchiveToWorkDir(const std::string& path, std::string destinationPath, const std::string& entryPrefix, bool stripPrefix);
     bool extractDownloadedZip(const std::string& path, std::string destinationPath, const std::string& entryPrefix, bool stripPrefix);

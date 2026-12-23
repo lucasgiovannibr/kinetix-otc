@@ -192,7 +192,7 @@ bool LocalPlayer::autoWalk(const Position& destination, const bool retry)
                 return;
             }
             self->m_autoWalkDestination = {};
-            self->callLuaField("onAutoWalkFail", result->status);
+            self->callLuaField("onAutoWalkFail", result->status, result->destination);
             return;
         }
 
@@ -201,7 +201,7 @@ bool LocalPlayer::autoWalk(const Position& destination, const bool retry)
 
         if (result->path.empty()) {
             self->m_autoWalkDestination = {};
-            self->callLuaField("onAutoWalkFail", result->status);
+            self->callLuaField("onAutoWalkFail", result->status, result->destination);
             return;
         }
 

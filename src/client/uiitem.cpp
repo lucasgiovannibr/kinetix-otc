@@ -104,7 +104,8 @@ void UIItem::drawSelf(const DrawPoolType drawPane)
             countFont->drawText(countText, Rect(m_rect.topLeft(), m_rect.bottomRight()), STACK_COLOR, Fw::AlignBottomRight);
         }
 
-        if (countFont && m_showDuration) {
+        const bool showExpiry = countFont && (m_showExpiryOnUnused || !m_item->isBrandNew());
+        if (showExpiry && m_showDuration) {
             const auto secs = m_item->getDurationTime();
             if (secs > 0) {
                 std::string durationText;
@@ -119,7 +120,7 @@ void UIItem::drawSelf(const DrawPoolType drawPane)
             }
         }
 
-        if (countFont && m_showCharges && m_item->getCharges() > 0) {
+        if (showExpiry && m_showCharges && m_item->getCharges() > 0) {
             countFont->drawText(std::to_string(m_item->getCharges()), Rect(m_rect.x() + 2, m_rect.y() + 2, m_rect.width(), m_rect.height()), Color::white, Fw::AlignTopLeft);
         }
 

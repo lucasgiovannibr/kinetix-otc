@@ -4011,6 +4011,9 @@ function UIItem:setShowDuration(value) end
 ---@param value boolean
 function UIItem:setShowCharges(value) end
 
+---@param value boolean time and charges also on items that were never used
+function UIItem:setShowExpiryOnUnused(value) end
+
 ---@return integer
 function UIItem:getItemCountOrSubType() end
 
@@ -4607,16 +4610,20 @@ function g_platform.isConsole() end
 ---@return boolean
 function g_platform.openDir(path, now) end
 
----Folder picker of the system; ask isFolderDialogOpen until it closes. False where there is none
+---File picker of the system for ZIP archives; ask isFileDialogOpen until it closes. False where there is none
 ---@param title string
+---@param save boolean asks where to write instead of what to open
+---@param fileName string suggestion, may be empty
+---@param zipFilter string name of the filter *.zip
+---@param allFilter string name of the filter of all files
 ---@return boolean
-function g_platform.openFolderDialog(title) end
+function g_platform.openZipDialog(title, save, fileName, zipFilter, allFilter) end
 
 ---@return boolean
-function g_platform.isFolderDialogOpen() end
+function g_platform.isFileDialogOpen() end
 
----@return string folder in UTF-8, empty when it was cancelled
-function g_platform.getDialogFolder() end
+---@return string file in UTF-8, empty when it was cancelled
+function g_platform.getDialogFile() end
 
 --------------------------------
 ------------- g_app ------------
@@ -5223,6 +5230,17 @@ function g_resources.writeDownloadedFile(path, destinationPath, decompressLzma) 
 ---@return boolean
 function g_resources.writeDownloadedFileToWorkDir(path, destinationPath, decompressLzma) end
 
+---@param zipPath string path of the system, in UTF-8
+---@param files string[] files of the client; each keeps its own path inside the archive
+---@return boolean
+function g_resources.writeZip(zipPath, files) end
+
+---@param zipPath string path of the system, in UTF-8
+---@param destinationPath string folder of the client
+---@param allowed string[] entries to extract; a path that ends with / takes the whole folder
+---@return integer written files; -1 not a ZIP, -2 damaged or not written
+function g_resources.extractZip(zipPath, destinationPath, allowed) end
+
 ---@param path string
 ---@param destinationPath string
 ---@param entryPrefix string
@@ -5546,6 +5564,12 @@ function g_mouse.popCursor(name) end
 
 ---@return boolean
 function g_mouse.isCursorChanged() end
+
+---@param big boolean the same cursors, two times larger
+function g_mouse.setBigCursor(big) end
+
+---@return boolean
+function g_mouse.isBigCursor() end
 
 ---@param mouseButton? integer 0
 ---@return boolean

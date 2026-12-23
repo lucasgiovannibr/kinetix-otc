@@ -65,6 +65,8 @@ public:
     virtual void displayFatalError(const std::string_view /*message*/) {}
 
     virtual int loadMouseCursor(const std::string& file, const Point& hotSpot);
+    // the image and its hot spot enlarged by a whole factor, without smoothing; -1 where the platform has no such cursor
+    int loadMouseCursorScaled(const std::string& file, const Point& hotSpot, int factor);
     virtual void setMouseCursor(int cursorId) = 0;
     virtual void restoreMouseCursor() = 0;
     virtual void setSystemCursor(const std::string& /*cursorName*/) {}

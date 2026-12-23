@@ -25,9 +25,11 @@
 #include <nlohmann/json_fwd.hpp>
 #include "lzma.h"
 #include "gameconfig.h"
+#include "framework/core/eventdispatcher.h"
 #include "framework/core/filestream.h"
 #include "framework/core/resourcemanager.h"
 #include "framework/graphics/image.h"
+#include "framework/luaengine/luainterface.h"
 
  // warnings related to protobuf
     // https://android.googlesource.com/platform/external/protobuf/+/brillo-m9-dev/vsprojects/readme.txt
@@ -138,6 +140,8 @@ SpriteSheetData SpriteAppearances::getSheetData(const SpriteSheetPtr& sheet, boo
     std::scoped_lock l(m_sheetCacheMutex);
     if (!data) {
         sheet->m_loadingState = SpriteLoadState::FAILED;
+        // once for each sheet; this may be a loading thread, and Lua runs only in the dispatcher
+        g_dispatcher.addEvent([] { g_lua.callGlobalField("g_game", "onImageFileError"); });
         return nullptr;
     }
 

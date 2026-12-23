@@ -1147,9 +1147,9 @@ void ProtocolGame::parseCoinBalanceUpdating(const InputMessagePtr& msg)
 
 void ProtocolGame::parseCompleteStorePurchase(const InputMessagePtr& msg) const
 {
-    msg->getU8();
+    const uint8_t successType = msg->getU8(); // STORE_SUCCESS: 0 purchase, 1 transfer
     const auto& purchaseStatus = msg->getString();
-    g_lua.callGlobalField("g_game", "onParseStoreGetPurchaseStatus", purchaseStatus);
+    g_lua.callGlobalField("g_game", "onParseStoreGetPurchaseStatus", purchaseStatus, successType);
 }
 
 void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) const
@@ -1273,6 +1273,7 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
                 const uint8_t reason = msg->getU8();
                 for (auto k = 0; k < reason; ++k) {
                     subOffer.reasonIdDisable = msg->getU16();
+                    subOffer.disabledReasons.push_back(subOffer.reasonIdDisable);
                 }
             }
             subOffer.state = msg->getU8();
@@ -4307,12 +4308,12 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
 
     if (item->hasClockExpire() || item->hasExpire() || item->hasExpireStop()) {
         item->setDurationTime(msg->getU32());
-        msg->getU8(); // Is brand-new
+        item->setBrandNew(msg->getU8() != 0);
     }
 
     if (item->hasWearOut()) {
         item->setCharges(msg->getU32());
-        msg->getU8(); // Is brand-new
+        item->setBrandNew(msg->getU8() != 0);
     }
 
     if (item->isDecoKit()) {
@@ -4514,6 +4515,7 @@ namespace
         return {
             { "rerollPoints", header.rerollPoints },
             { "claimDaily", header.claimDaily },
+            { "rerollMode", header.rerollMode },
             { "difficulty", header.difficulty },
             { "eliteEnabled", header.eliteEnabled },
             { "rerollLimit", header.rerollLimit }
@@ -4691,8 +4693,8 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
     }
 
     headerData.rerollPoints = msg->getU8();
-    const auto rerollMode = static_cast<Otc::TaskBoardBountyRerollMode_t>(msg->getU8());
-    headerData.claimDaily = rerollMode == Otc::TASK_BOARD_BOUNTY_REROLL_DAILY_CLAIMABLE ? 1 : 0;
+    headerData.rerollMode = msg->getU8();
+    headerData.claimDaily = headerData.rerollMode == Otc::TASK_BOARD_BOUNTY_REROLL_DAILY_CLAIMABLE ? 1 : 0;
     const uint8_t serverDifficulty = msg->getU8();
     headerData.difficulty = std::clamp<uint8_t>(serverDifficulty + 1, 1, 4);
     headerData.eliteEnabled = msg->getU8() != 0 ? 1 : 0; // Elite option (controller setElite/isElite)

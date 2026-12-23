@@ -499,6 +499,12 @@ int push_luavalue(const SubOffer& subOffer) {
         g_lua.setField("disabledReason");
         g_lua.pushInteger(subOffer.reasonIdDisable);
         g_lua.setField("reasonIdDisable");
+        g_lua.createTable(subOffer.disabledReasons.size(), 0);
+        for (size_t i = 0; i < subOffer.disabledReasons.size(); ++i) {
+            g_lua.pushInteger(subOffer.disabledReasons[i]);
+            g_lua.rawSeti(i + 1);
+        }
+        g_lua.setField("disabledReasons");
     }
     g_lua.pushInteger(subOffer.state);
     g_lua.setField("state");

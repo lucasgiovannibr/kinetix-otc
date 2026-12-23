@@ -32,9 +32,12 @@
 #include "framework/util/crypt.h"
 
 #ifndef USE_PRECOMPILED_HEADERS
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <ctime>
 #include <filesystem>
+#include <fstream>
 #endif
 
 #include <lzma.h>
@@ -1093,6 +1096,111 @@ bool ResourceManager::extractDownloadedArchive(const std::string& path, std::str
 
     archive_read_free(archiveReader);
     return wroteFile;
+#endif
+}
+
+bool ResourceManager::writeZip(const std::string& zipPath, const std::vector<std::string>& files)
+{
+#ifndef FRAMEWORK_HAVE_LIBARCHIVE
+    return false;
+#else
+    std::ofstream out(std::filesystem::path(reinterpret_cast<const char8_t*>(zipPath.c_str())), std::ios::binary | std::ios::trunc);
+    if (!out)
+        return false;
+
+    auto* writer = archive_write_new();
+    if (!writer)
+        return false;
+
+    archive_write_set_format_zip(writer);
+    const auto write = [](archive*, void* data, const void* buffer, const size_t length) -> la_ssize_t {
+        auto& stream = *static_cast<std::ofstream*>(data);
+        stream.write(static_cast<const char*>(buffer), static_cast<std::streamsize>(length));
+        return stream ? static_cast<la_ssize_t>(length) : -1;
+    };
+    bool ok = archive_write_open(writer, &out, nullptr, write, nullptr) == ARCHIVE_OK;
+
+    for (const auto& file : files) {
+        if (!ok)
+            break;
+
+        std::string contents;
+        try {
+            contents = readFileContents(file);
+        } catch (const std::exception& e) {
+            g_logger.error("Unable to add '{}' to the archive: {}", file, e.what());
+            ok = false;
+            break;
+        }
+
+        auto* entry = archive_entry_new();
+        archive_entry_set_pathname(entry, file.c_str() + (file.starts_with('/') ? 1 : 0));
+        archive_entry_set_size(entry, static_cast<la_int64_t>(contents.size()));
+        archive_entry_set_filetype(entry, AE_IFREG);
+        archive_entry_set_perm(entry, 0644);
+        archive_entry_set_mtime(entry, std::time(nullptr), 0);
+        ok = archive_write_header(writer, entry) == ARCHIVE_OK &&
+            archive_write_data(writer, contents.data(), contents.size()) == static_cast<la_ssize_t>(contents.size());
+        archive_entry_free(entry);
+    }
+
+    ok = archive_write_close(writer) == ARCHIVE_OK && ok;
+    archive_write_free(writer);
+    out.close();
+    return ok && !out.fail();
+#endif
+}
+
+int ResourceManager::extractZip(const std::string& zipPath, std::string destinationPath, const std::vector<std::string>& allowed)
+{
+#ifndef FRAMEWORK_HAVE_LIBARCHIVE
+    return -1;
+#else
+    std::ifstream in(std::filesystem::path(reinterpret_cast<const char8_t*>(zipPath.c_str())), std::ios::binary);
+    if (!in)
+        return -1;
+    const std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+
+    const std::unique_ptr<archive, decltype(&archive_read_free)> reader(archive_read_new(), &archive_read_free);
+    archive_read_support_format_zip(reader.get());
+    if (archive_read_open_memory(reader.get(), data.data(), data.size()) != ARCHIVE_OK)
+        return -1;
+
+    if (!destinationPath.ends_with('/'))
+        destinationPath.push_back('/');
+
+    const auto isAllowed = [&allowed](const std::string& name) {
+        if (name.empty() || name.ends_with('/') || name.find("..") != std::string::npos || name.find(':') != std::string::npos)
+            return false;
+        return std::ranges::any_of(allowed, [&name](const std::string& path) {
+            return name == path || (path.ends_with('/') && name.starts_with(path));
+        });
+    };
+
+    int written = 0;
+    archive_entry* entry = nullptr;
+    int result;
+    while ((result = archive_read_next_header(reader.get(), &entry)) == ARCHIVE_OK) {
+        const char* path = archive_entry_pathname_utf8(entry);
+        if (!path)
+            path = archive_entry_pathname(entry);
+        std::string name = path ? path : "";
+        std::ranges::replace(name, '\\', '/');
+        if (!isAllowed(name))
+            continue;
+
+        std::string contents;
+        std::array<char, 8192> buffer;
+        la_ssize_t length;
+        while ((length = archive_read_data(reader.get(), buffer.data(), buffer.size())) > 0)
+            contents.append(buffer.data(), static_cast<size_t>(length));
+        if (length < 0 || !writeFileBuffer(destinationPath + name, reinterpret_cast<const uint8_t*>(contents.data()), static_cast<uint32_t>(contents.size()), true))
+            return -2;
+        ++written;
+    }
+    if (result == ARCHIVE_EOF)
+        return written;
+    return written > 0 ? -2 : -1;
 #endif
 }
 

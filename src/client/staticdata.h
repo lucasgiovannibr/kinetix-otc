@@ -96,6 +96,7 @@ struct TaskBoardBountyHeaderData
 {
     uint8_t rerollPoints{ 0 };
     uint8_t claimDaily{ 0 };
+    uint8_t rerollMode{ 0 }; // Otc::TaskBoardBountyRerollMode_t
     uint8_t difficulty{ 1 };
     uint8_t eliteEnabled{ 0 }; // 15.40
     uint8_t rerollLimit{ 0 }; // 15.40
@@ -407,6 +408,7 @@ struct SubOffer
     bool disabled;
     uint16_t disabledReason;
     uint16_t reasonIdDisable;
+    std::vector<uint16_t> disabledReasons; // every reason, as positions in StoreData::disableReasons
     uint8_t state;
     uint32_t validUntil;
     uint32_t basePrice;

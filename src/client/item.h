@@ -90,6 +90,7 @@ public:
     void setDurationTime(uint32_t duration);
     void setDecaying(bool decaying);
     void setCharges(const uint32_t charges) { m_charges = charges; }
+    void setBrandNew(const bool brandNew) { m_brandNew = brandNew; }
     void setTier(const uint8_t tier) { m_tier = tier; }
     void setLootContainerFlags(const uint32_t flags) { m_lootContainerFlags = flags; }
     void setObtainContainerFlags(const uint32_t flags) { m_obtainContainerFlags = flags; }
@@ -106,6 +107,8 @@ public:
     uint32_t getDurationTime() const;
     bool isDecaying() const { return m_decaying; }
     uint32_t getCharges() { return m_charges; }
+    // never used: its time or charges are still the full ones
+    bool isBrandNew() const { return m_brandNew; }
     uint8_t getTier() { return m_tier; }
     // managed containers (quick loot): bit (1 << object category) set for each category
     uint32_t getLootContainerFlags() { return m_lootContainerFlags; }
@@ -198,6 +201,7 @@ private:
     int64_t m_durationEnd{ 0 };
     bool m_decaying{ false };
     uint32_t m_charges{ 0 };
+    bool m_brandNew{ false };
     uint8_t m_tier{ 0 };
     uint8_t m_phase{ 0 };
     uint16_t m_decoKitItemId{ 0 };

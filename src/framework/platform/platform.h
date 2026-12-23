@@ -49,11 +49,12 @@ public:
     ticks_t getFileModificationTime(std::string file);
     bool openUrl(std::string url, bool now = false);
     bool openDir(std::string path, bool now = false);
-    // Folder picker of the system, in its own thread so the game goes on: ask isFolderDialogOpen until it closes, then
-    // getDialogFolder has the folder (UTF-8) or nothing when it was cancelled. False where there is no such window
-    bool openFolderDialog(std::string title);
-    bool isFolderDialogOpen();
-    std::string getDialogFolder();
+    // File picker of the system for ZIP archives, in its own thread so the game goes on: ask isFileDialogOpen until it
+    // closes, then getDialogFile has the file (UTF-8) or nothing when it was cancelled. False where there is no such
+    // window. save: asks where to write (and before replacing a file), with fileName as the suggestion
+    bool openZipDialog(std::string title, bool save, std::string fileName, std::string zipFilter, std::string allFilter);
+    bool isFileDialogOpen();
+    std::string getDialogFile();
     std::string getCPUName();
     // state of the Caps Lock key; false where the platform cannot read it
     bool isCapsLockOn();

@@ -33,6 +33,7 @@ void Mouse::init() {}
 void Mouse::terminate()
 {
     m_cursors.clear();
+    m_cursorSources.clear();
 }
 
 void Mouse::loadCursors(const std::string& filename)
@@ -51,7 +52,7 @@ void Mouse::loadCursors(const std::string& filename)
         // Automatically set 'default' cursor as the main cursor (without pushing to stack)
         if (m_cursors.contains("default")) {
             const int defaultCursorId = m_cursors["default"];
-            g_window.setMouseCursor(defaultCursorId);
+            g_window.setMouseCursor(visibleCursorId(defaultCursorId));
         }
 
     } catch (stdext::exception& e) {
@@ -65,6 +66,9 @@ void Mouse::addCursor(const std::string& name, const std::string& file, const Po
     const int cursorId = g_window.loadMouseCursor(file, hotSpot);
     if (cursorId >= 0) {
         m_cursors[name] = cursorId;
+        auto& source = m_cursorSources[cursorId] = { file, hotSpot };
+        if (m_bigCursor)
+            loadBigCursor(source);
     } else
         g_logger.error("Unable to load cursor {}", name);
 }
@@ -76,7 +80,7 @@ bool Mouse::pushCursor(const std::string& name)
         return false;
 
     const int cursorId = it->second;
-    g_window.setMouseCursor(cursorId);
+    g_window.setMouseCursor(visibleCursorId(cursorId));
     m_cursorStack.push_back(cursorId);
     return true;
 }
@@ -102,12 +106,12 @@ void Mouse::popCursor(const std::string& name)
     }
 
     if (!m_cursorStack.empty()) {
-        g_window.setMouseCursor(m_cursorStack.back());
+        g_window.setMouseCursor(visibleCursorId(m_cursorStack.back()));
     } else {
 
         if (m_cursors.contains("default")) {
             const int defaultCursorId = m_cursors["default"];
-            g_window.setMouseCursor(defaultCursorId);
+            g_window.setMouseCursor(visibleCursorId(defaultCursorId));
         } else {
             g_window.restoreMouseCursor();
         }
@@ -127,8 +131,42 @@ bool Mouse::isPressed(const Fw::MouseButton mouseButton)
 int Mouse::getCursorId(const std::string& name)
 {
     if (m_cursors.contains(name))
-        return m_cursors[name];
+        return visibleCursorId(m_cursors[name]);
     return -1;
+}
+
+int Mouse::visibleCursorId(const int cursorId) const
+{
+    if (!m_bigCursor)
+        return cursorId;
+    const auto it = m_cursorSources.find(cursorId);
+    return it != m_cursorSources.end() && it->second.bigId >= 0 ? it->second.bigId : cursorId;
+}
+
+void Mouse::loadBigCursor(CursorSource& source)
+{
+    if (source.bigId < 0)
+        source.bigId = g_window.loadMouseCursorScaled(source.file, source.hotSpot, 2);
+}
+
+void Mouse::setBigCursor(const bool big)
+{
+    if (m_bigCursor == big)
+        return;
+
+    m_bigCursor = big;
+    if (big) {
+        for (auto& [id, source] : m_cursorSources)
+            loadBigCursor(source);
+    }
+
+    if (m_useNativeCursor)
+        return; // the cursor of the system keeps its size
+
+    if (!m_cursorStack.empty())
+        g_window.setMouseCursor(visibleCursorId(m_cursorStack.back()));
+    else if (m_cursors.contains("default"))
+        g_window.setMouseCursor(visibleCursorId(m_cursors["default"]));
 }
 
 void Mouse::checkStackSize()

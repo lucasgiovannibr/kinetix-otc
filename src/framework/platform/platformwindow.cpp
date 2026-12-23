@@ -61,6 +61,32 @@ int PlatformWindow::loadMouseCursor(const std::string& file, const Point& hotSpo
     return internalLoadMouseCursor(image, hotSpot);
 }
 
+static ImagePtr enlargeImage(const ImagePtr& image, const int factor)
+{
+    const auto& enlarged = std::make_shared<Image>(image->getSize() * factor, image->getBpp());
+    for (int y = 0; y < enlarged->getHeight(); ++y) {
+        for (int x = 0; x < enlarged->getWidth(); ++x)
+            enlarged->setPixel(x, y, image->getPixel(x / factor, y / factor));
+    }
+    return enlarged;
+}
+
+int PlatformWindow::loadMouseCursorScaled(const std::string& file, const Point& hotSpot, const int factor)
+{
+#ifdef __EMSCRIPTEN__
+    return -1; // the browser takes the cursor straight from the file
+#else
+    const auto& image = Image::load(file);
+    if (!image || image->getBpp() != 4)
+        return -1;
+
+    const auto& enlarged = enlargeImage(image, factor);
+    for (const auto& frame : image->getAnimation())
+        enlarged->addAnimationFrame(enlargeImage(frame.image, factor), frame.delay);
+    return internalLoadMouseCursor(enlarged, hotSpot * factor);
+#endif
+}
+
 void PlatformWindow::setTitleBarColor(int r, int g, int b)
 {
     setTitleBarColor(Color(r, g, b));

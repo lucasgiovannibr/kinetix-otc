@@ -38,14 +38,30 @@ public:
     bool isPressed(Fw::MouseButton mouseButton);
     int getCursorId(const std::string& name);
     
+    // official "Show Big Mouse Cursor": the same images and hot spots, two times larger
+    void setBigCursor(bool big);
+    bool isBigCursor() const { return m_bigCursor; }
+
     void setUseNativeCursor(bool useNative) { m_useNativeCursor = useNative; }
     bool isUsingNativeCursor() const { return m_useNativeCursor; }
 
 private:
+    struct CursorSource
+    {
+        std::string file;
+        Point hotSpot;
+        int bigId{ -1 };
+    };
+
     void checkStackSize();
+    // the stack and m_cursors hold the ids of the normal size; this is the one to show now
+    int visibleCursorId(int cursorId) const;
+    void loadBigCursor(CursorSource& source);
 
     stdext::map<std::string, int> m_cursors;
+    std::unordered_map<int, CursorSource> m_cursorSources;
     std::deque<int> m_cursorStack;
+    bool m_bigCursor{ false };
     bool m_useNativeCursor{ false };
 };
 

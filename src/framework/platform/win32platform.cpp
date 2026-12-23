@@ -187,28 +187,48 @@ bool Platform::openDir(std::string path, const bool now)
     return true;
 }
 
-static std::atomic_bool folderDialogOpen = false;
-static std::mutex folderDialogMutex;
-static std::string folderDialogResult;
+static std::atomic_bool fileDialogOpen = false;
+static std::mutex fileDialogMutex;
+static std::string fileDialogResult;
 
-static std::string runFolderDialog(const std::wstring& title)
+struct ZipDialogRequest
 {
-    std::string folder;
-    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)))
-        return folder;
+    std::wstring title;
+    std::wstring fileName;
+    std::wstring zipFilter;
+    std::wstring allFilter;
+    bool save;
+};
 
-    IFileOpenDialog* dialog = nullptr;
-    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
+static std::string runZipDialog(const ZipDialogRequest& request)
+{
+    std::string file;
+    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)))
+        return file;
+
+    IFileDialog* dialog = nullptr;
+    const auto created = request.save
+        ? CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog))
+        : CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
+    if (SUCCEEDED(created)) {
         DWORD options = 0;
         dialog->GetOptions(&options);
-        dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR);
-        dialog->SetTitle(title.c_str());
+        options |= FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR;
+        options |= request.save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST;
+        dialog->SetOptions(options);
+        dialog->SetTitle(request.title.c_str());
+
+        const COMDLG_FILTERSPEC filters[] = { { request.zipFilter.c_str(), L"*.zip" }, { request.allFilter.c_str(), L"*" } };
+        dialog->SetFileTypes(2, filters);
+        dialog->SetDefaultExtension(L"zip");
+        if (!request.fileName.empty())
+            dialog->SetFileName(request.fileName.c_str());
 
         IShellItem* item = nullptr;
         if (SUCCEEDED(dialog->Show(nullptr)) && SUCCEEDED(dialog->GetResult(&item))) {
             PWSTR path = nullptr;
             if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
-                folder = stdext::utf16_to_utf8(path);
+                file = stdext::utf16_to_utf8(path);
                 CoTaskMemFree(path);
             }
             item->Release();
@@ -216,36 +236,38 @@ static std::string runFolderDialog(const std::wstring& title)
         dialog->Release();
     }
     CoUninitialize();
-    return folder;
+    return file;
 }
 
-bool Platform::openFolderDialog(std::string title)
+bool Platform::openZipDialog(std::string title, const bool save, std::string fileName, std::string zipFilter, std::string allFilter)
 {
-    if (folderDialogOpen.exchange(true))
+    if (fileDialogOpen.exchange(true))
         return false;
 
     {
-        const std::scoped_lock lock(folderDialogMutex);
-        folderDialogResult.clear();
+        const std::scoped_lock lock(fileDialogMutex);
+        fileDialogResult.clear();
     }
 
-    std::thread([title = stdext::latin1_to_utf16(title)] {
-        auto folder = runFolderDialog(title);
+    ZipDialogRequest request{ stdext::latin1_to_utf16(title), stdext::latin1_to_utf16(fileName),
+                              stdext::latin1_to_utf16(zipFilter), stdext::latin1_to_utf16(allFilter), save };
+    std::thread([request = std::move(request)] {
+        auto file = runZipDialog(request);
         {
-            const std::scoped_lock lock(folderDialogMutex);
-            folderDialogResult = std::move(folder);
+            const std::scoped_lock lock(fileDialogMutex);
+            fileDialogResult = std::move(file);
         }
-        folderDialogOpen = false;
+        fileDialogOpen = false;
     }).detach();
     return true;
 }
 
-bool Platform::isFolderDialogOpen() { return folderDialogOpen; }
+bool Platform::isFileDialogOpen() { return fileDialogOpen; }
 
-std::string Platform::getDialogFolder()
+std::string Platform::getDialogFile()
 {
-    const std::scoped_lock lock(folderDialogMutex);
-    return folderDialogResult;
+    const std::scoped_lock lock(fileDialogMutex);
+    return fileDialogResult;
 }
 
 bool Platform::isCapsLockOn()

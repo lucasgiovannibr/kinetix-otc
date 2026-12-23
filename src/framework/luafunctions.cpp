@@ -141,9 +141,9 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_platform", "isBrowser", &Platform::isBrowser, &g_platform);
     g_lua.bindSingletonFunction("g_platform", "isConsole", &Platform::isConsole, &g_platform);
     g_lua.bindSingletonFunction("g_platform", "openDir", &Platform::openDir, &g_platform);
-    g_lua.bindSingletonFunction("g_platform", "openFolderDialog", &Platform::openFolderDialog, &g_platform);
-    g_lua.bindSingletonFunction("g_platform", "isFolderDialogOpen", &Platform::isFolderDialogOpen, &g_platform);
-    g_lua.bindSingletonFunction("g_platform", "getDialogFolder", &Platform::getDialogFolder, &g_platform);
+    g_lua.bindSingletonFunction("g_platform", "openZipDialog", &Platform::openZipDialog, &g_platform);
+    g_lua.bindSingletonFunction("g_platform", "isFileDialogOpen", &Platform::isFileDialogOpen, &g_platform);
+    g_lua.bindSingletonFunction("g_platform", "getDialogFile", &Platform::getDialogFile, &g_platform);
 
     // Application
     g_lua.registerSingletonClass("g_app");
@@ -287,6 +287,8 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_resources", "fileSha256InWorkDir", &ResourceManager::fileSha256InWorkDir, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "writeDownloadedFile", &ResourceManager::writeDownloadedFile, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "writeDownloadedFileToWorkDir", &ResourceManager::writeDownloadedFileToWorkDir, &g_resources);
+    g_lua.bindSingletonFunction("g_resources", "writeZip", &ResourceManager::writeZip, &g_resources);
+    g_lua.bindSingletonFunction("g_resources", "extractZip", &ResourceManager::extractZip, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "extractDownloadedArchive", &ResourceManager::extractDownloadedArchive, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "extractDownloadedArchiveToWorkDir", &ResourceManager::extractDownloadedArchiveToWorkDir, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "extractDownloadedZip", &ResourceManager::extractDownloadedZip, &g_resources);
@@ -468,6 +470,8 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_mouse", "isCursorChanged", &Mouse::isCursorChanged, &g_mouse);
     g_lua.bindSingletonFunction("g_mouse", "setUseNativeCursor", &Mouse::setUseNativeCursor, &g_mouse);
     g_lua.bindSingletonFunction("g_mouse", "isUsingNativeCursor", &Mouse::isUsingNativeCursor, &g_mouse);
+    g_lua.bindSingletonFunction("g_mouse", "setBigCursor", &Mouse::setBigCursor, &g_mouse);
+    g_lua.bindSingletonFunction("g_mouse", "isBigCursor", &Mouse::isBigCursor, &g_mouse);
     g_lua.bindSingletonFunction("g_mouse", "isPressed", &Mouse::isPressed, &g_mouse);
     g_lua.bindSingletonFunction("g_mouse", "getCursorId", &Mouse::getCursorId, &g_mouse);
 
