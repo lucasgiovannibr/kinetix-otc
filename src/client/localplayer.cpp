@@ -25,6 +25,7 @@
 #include "container.h"
 #include "game.h"
 #include "item.h"
+#include "luavaluecasts_client.h"
 #include "map.h"
 #include "tile.h"
 #include "framework/core/clock.h"
