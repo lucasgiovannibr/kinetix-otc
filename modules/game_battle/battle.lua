@@ -1591,6 +1591,32 @@ function disconnecting(gameEvent)
     return true
 end
 
+-- the PvP and the combat frames of the creatures have no event: the open lists look at them often
+local FRAMES_REFRESH_INTERVAL = 100
+local framesRefreshEvent = nil
+
+function refreshBattleFrames()
+    for _, instance in pairs(BattleListManager.instances) do
+        if instance.panel and instance.panel:isVisible() then
+            for _, battleButton in pairs(instance.battleButtons) do
+                if battleButton:isVisible() then
+                    battleButton:refreshFrames()
+                end
+            end
+        end
+    end
+end
+
+function startFramesRefresh()
+    stopFramesRefresh()
+    framesRefreshEvent = cycleEvent(refreshBattleFrames, FRAMES_REFRESH_INTERVAL)
+end
+
+function stopFramesRefresh()
+    removeEvent(framesRefreshEvent)
+    framesRefreshEvent = nil
+end
+
 function init()
     -- Initialize Battle Button Pool
     if not ObjectPool then
@@ -1844,6 +1870,7 @@ function binaryInsert(tbl, value, comparator, ...)
 end
 
 function onGameStart()
+    startFramesRefresh()
     battleWindow:setupOnStart() -- load character window configuration
 
     -- Update battle list title in case it was customized
@@ -1877,6 +1904,7 @@ function onGameStart()
 end
 
 function onGameEnd()
+    stopFramesRefresh()
     -- Stop periodic auto-save
     BattleListManager:stopPeriodicSave()
     
@@ -2800,6 +2828,7 @@ function toggle() -- Close/Open the battle window or Pressing Ctrl + B
 end
 
 function terminate() -- Terminating the Module (unload)
+    stopFramesRefresh()
     -- Save battle list instances state before destroying
     BattleListManager:saveInstancesState()
     

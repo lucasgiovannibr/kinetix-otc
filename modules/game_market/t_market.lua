@@ -116,14 +116,37 @@ local sortButtons = {
 local enableCategories = {17, 18, 19, 20, 21, 27, 32, MarketCategoryWeaponsAxes, MarketCategoryWeaponsClubs,
                           MarketCategoryWeaponsDistance, MarketCategoryWeaponsSwords, MarketCategoryWeaponsWands,
                           MarketCategoryWeaponsAll}
--- Categories that enable classification/tier filters
-local enableClassification = {1, 3, 7, 8, 13, 15, 17, 18, 19, 20, 21, 24, 25, 27, 31, 32, MarketCategoryWeaponsAxes,
-                              MarketCategoryWeaponsClubs, MarketCategoryWeaponsDistance, MarketCategoryWeaponsSwords,
-                              MarketCategoryWeaponsWands, MarketCategoryWeaponsAll}
+-- client.exe 15.40: Class and Tier can be used when at least one item of the category has a classification
+local function hasClassifiedItems(categoryId)
+    for _, data in ipairs(marketItems[categoryId] or {}) do
+        if data.thingType:getClassification() > 0 then
+            return true
+        end
+    end
+    return false
+end
+
+-- client.exe 15.40: the categories come from a fixed list, in this order; Premium Scrolls are not in it
+local CATEGORY_ORDER = { MarketCategory.Armors, MarketCategory.Amulets, MarketCategory.Boots, MarketCategory.Containers,
+    MarketCategory.CreatureProducts, MarketCategory.Decoration, MarketCategory.Food, MarketCategory.HelmetsHats,
+    MarketCategory.Legs, MarketCategory.Others, MarketCategory.Potions, MarketCategory.Quivers, MarketCategory.Rings,
+    MarketCategory.Runes, MarketCategory.Shields, MarketCategory.SoulCores, MarketCategory.TibiaCoins,
+    MarketCategory.Tools, MarketCategory.Valuables, MarketCategoryWeaponsAmmo, MarketCategoryWeaponsAxes,
+    MarketCategoryWeaponsClubs, MarketCategoryWeaponsDistance, MarketCategory.FistWeapons, MarketCategoryWeaponsSwords,
+    MarketCategoryWeaponsWands, MarketCategoryWeaponsAll }
+local WEAPON_CATEGORY_NAMES = {
+    [MarketCategoryWeaponsAmmo] = 'Weapons: Ammo',
+    [MarketCategoryWeaponsAxes] = 'Weapons: Axes',
+    [MarketCategoryWeaponsClubs] = 'Weapons: Clubs',
+    [MarketCategoryWeaponsDistance] = 'Weapons: Distance',
+    [MarketCategoryWeaponsSwords] = 'Weapons: Swords',
+    [MarketCategoryWeaponsWands] = 'Weapons: Wands',
+    [MarketCategoryWeaponsAll] = 'Weapons: All'
+}
 
 -- MarketCategorySelection.qml (15.40): the Class combo is enabled only with enableTierAndClassificationSelection
 -- (the category has classified items, or a search is typed) and the Tier combo only with that and
--- enableTierSelection; the Tier options are availableTiers. ASSUMED(15.40): the C++ controller decides both. Here a
+-- enableTierSelection; the Tier options are availableTiers. "None" has no tier; for the other classes a
 -- tier can be chosen unless the class is "None" (class 0 has no tier), and the options go up to the highest tier of
 -- the chosen class, as the Exaltation Forge allows (class n -> tier n, class 4 -> tier 10; "All" -> 10).
 local MAX_TIER = 10
@@ -755,31 +778,9 @@ function configureList()
     end
 
     categoryList = {}
-    -- Add all categories from 1 to 31
-    for i = 1, 31 do
-        -- Skip weapon categories as they will be added as subcategories
-        if i >= MarketCategory.Ammunition and i <= MarketCategory.WandsRods then
-            -- Skip these, we'll add them as "Weapons: X" format
-        else
-            local categoryName = getMarketCategoryName(i)
-            if categoryName then
-                table.insert(categoryList, {i, categoryName})
-            end
-        end
+    for _, id in ipairs(CATEGORY_ORDER) do
+        table.insert(categoryList, { id, WEAPON_CATEGORY_NAMES[id] or getMarketCategoryName(id) })
     end
-
-    -- Add weapon subcategories with proper naming
-    table.insert(categoryList, {MarketCategoryWeaponsAmmo, "Weapons: Ammo"})
-    table.insert(categoryList, {MarketCategoryWeaponsAxes, "Weapons: Axes"})
-    table.insert(categoryList, {MarketCategoryWeaponsClubs, "Weapons: Clubs"})
-    table.insert(categoryList, {MarketCategoryWeaponsDistance, "Weapons: Distance"})
-    table.insert(categoryList, {MarketCategoryWeaponsSwords, "Weapons: Swords"})
-    table.insert(categoryList, {MarketCategoryWeaponsWands, "Weapons: Wands"})
-    table.insert(categoryList, {MarketCategoryWeaponsAll, "Weapons: All"})
-
-    table.sort(categoryList, function(a, b)
-        return a[2] < b[2]
-    end)
     marketItemsReady = true
 end
 
@@ -898,7 +899,7 @@ function onSelectChildCategory(keepFilter)
     if not keepFilter then
         sortButtons["classFilter"] = -1
         sortButtons["tierFilter"] = 0
-        updateMarketClassFilter(table.contains(enableClassification, categoryId))
+        updateMarketClassFilter(hasClassifiedItems(categoryId))
     end
 
     marketWindow.contentPanel.selectedItem:setItemId(0)
@@ -1435,23 +1436,11 @@ function onMarketEnter(items, offerCount, balance, vocation)
         return
     end
 
-    -- official order: "Armors" before "Amulets", and "Weapons: All" is the last one
     local category = marketWindow.contentPanel.category
-    local categories = table.copy(categoryList)
-    if #categories > 1 then
-        categories[1], categories[2] = categories[2], categories[1]
-    end
-    for i, pair in ipairs(categories) do
-        if pair[2] == 'Weapons: All' then
-            table.insert(categories, table.remove(categories, i))
-            break
-        end
-    end
-
     category.onSelectionChange = nil
     category:setColumns({ { text = '' } })
     category:clearData()
-    for _, pair in ipairs(categories) do
+    for _, pair in ipairs(categoryList) do
         local row = category:addRow({ tr(pair[2]) })
         row.categoryId = pair[1]
     end
@@ -2016,7 +2005,7 @@ function onClearSearch(clearHands)
         sortButtons["tierFilter"] = 0
         updateMarketClassFilter(false)
     else
-        updateMarketClassFilter(table.contains(enableClassification, categoryId))
+        updateMarketClassFilter(hasClassifiedItems(categoryId))
     end
     marketWindow.contentPanel.itemList:updateScrollBars()
 end

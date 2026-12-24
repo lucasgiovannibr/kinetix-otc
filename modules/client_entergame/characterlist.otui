@@ -95,7 +95,7 @@ PremiumBenefit < UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 6
-    text-align: topcenter
+    text-align: top
 
 TibiaMainDialog
   id: charactersWindow

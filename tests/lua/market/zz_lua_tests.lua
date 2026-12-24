@@ -80,7 +80,14 @@ local function run()
     test('category: official order, nothing chosen on opening', function()
         eq(category.rows[1]:getChildByIndex(1):getText(), 'Armors')
         eq(category.rows[2]:getChildByIndex(1):getText(), 'Amulets')
-        eq(category.rows[#category.rows]:getChildByIndex(1):getText(), 'Weapons: All')
+        local names = {}
+        for i, row in ipairs(category.rows) do
+            names[i] = row:getChildByIndex(1):getText()
+        end
+        eq(table.concat(names, ','), 'Armors,Amulets,Boots,Containers,Creature Products,Decoration,Food,' ..
+            'Helmets and Hats,Legs,Others,Potions,Quivers,Rings,Runes,Shields,Soul Cores,Tibia Coins,Tools,Valuables,' ..
+            'Weapons: Ammo,Weapons: Axes,Weapons: Clubs,Weapons: Distance,Weapons: Fist,Weapons: Swords,' ..
+            'Weapons: Wands,Weapons: All')
         eq(category:getSelectedRow(), nil)
         eq(list:getChildCount(), 0)
     end)

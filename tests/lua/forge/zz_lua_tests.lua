@@ -580,8 +580,8 @@ local steps = {
         F:toggleHistoryMenu()
         local list = {}
         for i = 1, 9 do
-            list[i] = { createdAt = 1765500000 - i * 4000, actionType = i % 3,
-                description = i % 3 == 2 and 'Spent 39 dust to increase the dust limit to 410.' or 'Successful<br>x' }
+            list[i] = { createdAt = 1765500000 - i * 4000, actionType = i % 5,
+                description = i % 5 == 2 and 'Spent 39 dust to increase the dust limit to 410.' or 'Successful<br>x' }
         end
         modules.game_forge.onBrowseForgeHistory(1, 20, 9, list)
         test('history: page label is the official "Page 2/20"', function()

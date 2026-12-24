@@ -86,7 +86,20 @@ step(function()
         eq(w:recursiveGetChildById('checkBoxOutfit'):getText(), 'Show Outfits', 'outfits checkbox')
         eq(w:getChildById('createCharacterButton'):getText(), 'Create Character', 'create button')
         eq(w:getChildById('manageAccountButton'):getText(), 'Manage Account', 'manage button')
-        eq(w:recursiveGetChildById('premiumBenefit1'):getChildById('text'):getText(), 'Cast all powerful spells', 'benefit 1')
+        local main = { [0] = true, [1] = true, [2] = true, [4] = true, [5] = true, [31] = true }
+        local others = {}
+        for _ = 1, 300 do
+            local drawn = CharacterList.drawPremiumBenefits()
+            eq(#drawn, 3, 'three benefits')
+            assert(main[drawn[1]], 'the first one is a main benefit: ' .. drawn[1])
+            assert(drawn[1] ~= drawn[2] and drawn[2] ~= drawn[3] and drawn[1] ~= drawn[3], 'no benefit twice')
+            others[drawn[2]], others[drawn[3]] = true, true
+        end
+        assert(table.size(others) > 20, 'the others come from the whole list')
+        for index = 1, 3 do
+            local text = w:recursiveGetChildById('premiumBenefit' .. index):getChildById('text'):getText()
+            assert(#text > 5 and not text:find('%%', 1, true), 'benefit ' .. index .. ': ' .. text)
+        end
         eq(w:getChildById('accountStatusLabel'):getText(), 'Free Account', 'status')
     end)
     test('type to search', function()

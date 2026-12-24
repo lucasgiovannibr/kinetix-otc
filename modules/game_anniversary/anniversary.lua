@@ -142,7 +142,10 @@ end
 -- rows of the official progress bar (measured on the 15.40 prints): grey track and green fill, 18 rows of 1 px
 local function drawProgress()
     local claims, required = data.claims, REQUIRED_CLAIMS
-    window.content.counter:setText(tostring(claims))
+    local counter = window.content.counter
+    counter:setText(tostring(claims))
+    counter:setTextOffset({ x = claims < 10 and 22 or 17, y = 0 })
+    counter:setOn(claims >= required)
     window.content.xp:setText(string.format('+%d%%', data.xp))
     window.content.bar:setValue(math.min(claims, required), 0, required)
     window.content.intro:setText(tr('Claim at least %d rewards by %s to become eligible for the Anniversary Mount.',

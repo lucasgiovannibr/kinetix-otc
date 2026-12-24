@@ -1397,8 +1397,8 @@ local historyActionLabels = {
     [0] = 'Fusion',
     [1] = 'Transfer',
     [2] = 'Conversion',
-    [3] = 'Conversion',
-    [4] = 'Conversion'
+    [3] = 'Convergence Fusion',
+    [4] = 'Convergence Transfer'
 }
 
 -- text for the HTML: every caption of the window goes through tr()
@@ -1484,7 +1484,7 @@ function onBrowseForgeHistory(page, lastPage, currentCount, historyList)
         local actionLabel = historyActionLabels[actionTypeNum]
         entry.actionType = actionLabel or 'Unknown'
         entry.description = entry.description or ''
-        if entry.actionType == historyActionLabels[0] or entry.actionType == historyActionLabels[1] then
+        if actionLabel and actionTypeNum ~= 2 then
             -- the fusion and transfer details come as HTML; the first line is the outcome
             -- ("Successful", "Unsuccessful (convergence)")
             local outcome = entry.description:match('^(.-)%s*<br>') or entry.description

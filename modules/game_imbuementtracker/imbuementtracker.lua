@@ -171,12 +171,30 @@ local function itemTitle(item)
     return (name:gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end))
 end
 
+-- ImbuementTrackerWidget.qml onObjectClicked: a click acts on the item of that inventory slot, as in the inventory
+local function onTrackedItemMouseRelease(slot, mousePos, mouseButton)
+    local player = g_game.getLocalPlayer()
+    local item = player and player:getInventoryItem(slot)
+    if not item then
+        return false
+    end
+    local otherButton = mouseButton == MouseLeftButton and MouseRightButton or MouseLeftButton
+    if modules.client_options.getOption('classicControl') and g_mouse.isPressed(otherButton) then
+        g_game.look(item)
+        return true
+    end
+    return modules.game_interface.processMouseAction(mousePos, mouseButton, nil, item, item, nil, nil) == true
+end
+
 local function addTrackedItem(item)
     local trackedItem = g_ui.createWidget('InventoryItem')
     trackedItem.item:setItem(item['item'])
     ItemsDatabase.setTier(trackedItem.item, trackedItem.item:getItem())
     trackedItem.item:setVirtual(true)
     trackedItem.item:setTooltip(itemTitle(item['item']))
+    trackedItem.item.onMouseRelease = function(widget, mousePos, mouseButton)
+        return widget:containsPoint(mousePos) and onTrackedItemMouseRelease(item['slot'], mousePos, mouseButton)
+    end
     local maxDuration = 0
     
     -- Slots imbuidos chegam como slots[id + 1] so para os ocupados: a tabela pode ter buracos
@@ -195,6 +213,7 @@ local function addTrackedItem(item)
         if imbuementSlot then
             cell:setId('slot' .. slotIndex)
             cell:setImbuement(imbuementSlot['iconId'], imbuementSlot['name'], imbuementSlot['duration'])
+            imbuementSlot['cell'] = cell
             if imbuementSlot['duration'] > maxDuration then
                 maxDuration = imbuementSlot['duration']
             end
@@ -233,13 +252,17 @@ local function countDown()
     for _, item in ipairs(lastItems) do
         for _, slot in pairs(item['slots'] or {}) do
             if slot['state'] and slot['duration'] > 0 then
-                local before = UIImbuementInfoCell.formatTime(slot['duration'])
+                local before = UIImbuementInfoCell.colorFor(slot['duration'])
                 slot['duration'] = math.max(0, slot['duration'] - elapsed)
-                changed = changed or before ~= UIImbuementInfoCell.formatTime(slot['duration'])
+                changed = changed or slot['duration'] == 0 or before ~= UIImbuementInfoCell.colorFor(slot['duration'])
+                local cell = slot['cell']
+                if cell and not cell:isDestroyed() then
+                    cell:setImbuement(slot['iconId'], slot['name'], slot['duration'])
+                end
             end
         end
     end
-    -- the list is only redrawn when a text on screen changes (once a minute, or each second in the last one)
+    -- the texts change in place; the list is only built again when an item can enter or leave a filter
     if changed then
         showItems(lastItems)
     end

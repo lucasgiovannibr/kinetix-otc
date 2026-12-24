@@ -102,6 +102,8 @@ local function run(finish)
         assert(msg.consumed(), 'bytes left over or missing')
         eq(controller.ui:isVisible(), true, 'every packet opens the window')
         eq(controller.ui.content.counter:getText(), '1', 'claims: the days in the claimed state')
+        eq(controller.ui.content.counter:getImageSource():find('progressbar-tip-grey', 1, true) ~= nil, true, 'circle')
+        eq(controller.ui.content.counter:getX(), controller.ui.content.bar:getX() + controller.ui.content.bar:getWidth(), 'after the bar')
         eq(controller.ui.content.xp:getText(), '+7%', 'XP percent of the packet')
     end)
 

@@ -138,8 +138,7 @@ HouseCardLabel < TibiaText
   text-auto-resize: true
   phantom: true
 
-// "auctioned" of the status. ASSUMED(15.40): the QML shows the text ready from the executable (shortStatusString),
-// without its colour; this green is the one of the reference of the tab
+// "auctioned" of the status: client.exe 15.40 writes it in #00F000
 HouseCardAuctioned < HouseCardLabel
   color: #00F000
 

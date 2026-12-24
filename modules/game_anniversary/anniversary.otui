@@ -193,14 +193,23 @@ NewMainWindow
       backdrop-source: /images/bars/progressbar-grey-18px
       fill-source: /images/bars/progressbar-green-large
 
-    DarkField
+    // ProgressBarWithSplits.qml: the tip of the bar, a circle with the number of claims; green once the bar is full
+    UIWidget
       id: counter
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 58
-      margin-left: 635
-      size: 30 30
+      anchors.left: bar.right
+      margin-top: 56
+      margin-left: 1
+      size: 43 34
+      image-source: /images/bars/progressbar-tip-grey
+      font: $font-default
+      color: $text-dialog
+      text-align: left
+      text-offset: 22 0
       text: 0
+
+      $on:
+        image-source: /images/bars/progressbar-tip-green
 
     DarkField
       id: xp

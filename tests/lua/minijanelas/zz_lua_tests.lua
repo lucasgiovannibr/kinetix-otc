@@ -105,14 +105,22 @@ local function run(finish)
         eq(cells[2]:getX() - (cells[1]:getX() + cells[1]:getWidth()), 3, 'between cells')
         local imbued = slots:getChildById('slot1')
         assert(imbued:getImageSource():find('1pixel-down-frame', 1, true), imbued:getImageSource())
-        eq(imbued.remainingTime:getText(), '2h00', 'time text')
+        eq(imbued.remainingTime:getText(), '2h00', 'time text: the long form does not fit')
         eq(hex(imbued.remainingTime:getColor()), '#f8db38', 'Used colour (1 h to 3 h)')
-        eq(imbued:getTooltip(), 'Powerful Void\n\n' .. tr('Time remaining:') .. ' 2h00', 'tooltip')
+        eq(imbued:getTooltip(), 'Powerful Void\n\n' .. tr('Time remaining:') .. ' 2h 0min', 'tooltip')
         eq(imbued:getWidth(), 34, 'width')
         local reserved = slots:getChildById('reservedSlot2')
         eq(reserved:getOpacity(), 0, 'cell past the slot count hidden')
         eq(reserved:isExplicitlyVisible(), true, 'but keeps its place')
         local cell = g_ui.createWidget('TibiaImbuementInfoCell', g_ui.getRootWidget())
+        cell:setImbuement(1, 'X', 9000)
+        eq(cell.remainingTime:getText(), '2h30', 'short form: the long one does not fit')
+        eq(cell:getTooltip(), 'X\n\n' .. tr('Time remaining:') .. ' 2h 30min', 'the tooltip has the long form')
+        for seconds, texts in pairs({ [45] = { '45s', '45s' }, [545] = { '9m05', '9min 5s' }, [2700] = { '45m', '45min' },
+            [35999] = { '9h59', '9h 59min' }, [36060] = { '10h', '10h 1min' } }) do
+            eq(UIImbuementInfoCell.formatTime(seconds), texts[1], 'short ' .. seconds)
+            eq(UIImbuementInfoCell.formatLongTime(seconds), texts[2], 'long ' .. seconds)
+        end
         cell:setImbuement(1, 'X', 1800)
         eq(hex(cell.remainingTime:getColor()), '#d33c3c', 'AlmostGone')
         cell:setImbuement(1, 'X', 72000)
@@ -510,6 +518,7 @@ local function run(finish)
             getNameGlow = Creature.getNameGlow,
             isMonster = function() return opts.monster or false end,
             getPosition = function() return opts.pos end,
+            hasPvpFrame = function() return false end, isTimedSquareVisible = function() return false end,
             showStaticSquare = function(_, color) square = color end,
             hideStaticSquare = function() square = nil end,
             getSquare = function() return square end

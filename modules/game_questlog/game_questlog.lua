@@ -1124,10 +1124,9 @@ function filterQuestList(searchText)
         if not showComplete and isCompleted then
             visible = false
         end
-        if showHidden then
-            visible = visible and isHidden
-        else
-            visible = visible and not isHidden
+        -- official: ticked, the hidden lines are listed together with the others
+        if isHidden and not showHidden then
+            visible = false
         end
         child:setVisible(visible)
         if visible then

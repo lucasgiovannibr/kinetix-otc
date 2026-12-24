@@ -159,26 +159,47 @@ function UICreatureButton:refreshNameColor()
     end
 end
 
--- frames outer to inner. The target is a single one: attacked, or followed, or only hovered (FUN_1405b2530). The list
--- keeps it while "Mark Target Visually" has the frame or the highlight (FUN_1406952f0); the map needs the frame.
--- The PvP and the combat frames, inside it in the official list, are only on the map here
-function UICreatureButton:getFrameColors()
+-- The target frame is a single one: attacked, or followed, or only hovered (FUN_1405b2530). The list keeps it while
+-- "Mark Target Visually" has the frame or the highlight (FUN_1406952f0); the map needs the frame.
+function UICreatureButton:getTargetColor()
     if not g_game.isShowTargetFrame() and not g_game.isShowTargetHighlight() then
-        return {}
+        return nil
     end
     local tone = self.isHovered and 'hovered' or 'notHovered'
     if self.isTarget then
-        return { CreatureButtonColors.onTargeted[tone] }
+        return CreatureButtonColors.onTargeted[tone]
     elseif self.isFollowed then
-        return { CreatureButtonColors.onFollowed[tone] }
+        return CreatureButtonColors.onFollowed[tone]
     elseif self.isHovered then
-        return { CreatureButtonColors.onIdle.hovered }
+        return CreatureButtonColors.onIdle.hovered
     end
-    return {}
+    return nil
+end
+
+-- frames outer to inner, one inside the other (FUN_1405cd650): target, PvP, combat. The last two are the ones of the
+-- creature on the map, and follow the same options
+function UICreatureButton:getFrameColors()
+    local colors = { self:getTargetColor() }
+    local creature = self.creature
+    if creature and creature:hasPvpFrame() and g_game.isShowPvpFrames() then
+        colors[#colors + 1] = colortostring(creature:getPvpFrameColor())
+    end
+    if creature and creature:isTimedSquareVisible() and g_game.isShowCombatFrames() then
+        colors[#colors + 1] = colortostring(creature:getTimedSquareColor())
+    end
+    return colors
+end
+
+-- the PvP and the combat frames change without an event: the list calls this often, and only a change draws again
+function UICreatureButton:refreshFrames()
+    if self.creature and table.concat(self:getFrameColors(), ' ') ~= self.frameColors then
+        self:update()
+    end
 end
 
 function UICreatureButton:update()
     local colors = self:getFrameColors()
+    self.frameColors = table.concat(colors, ' ')
     for index = 1, 3 do
         local frame = self.box['frame' .. index]
         if colors[index] then
@@ -189,8 +210,9 @@ function UICreatureButton:update()
         end
     end
     if self.creature then
-        if colors[1] then
-            self.creature:showStaticSquare(colors[1])
+        local targetColor = self:getTargetColor()
+        if targetColor then
+            self.creature:showStaticSquare(targetColor)
         else
             self.creature:hideStaticSquare()
         end
@@ -311,6 +333,7 @@ function UICreatureButton:resetState()
     self.isHovered = false
     self.isTarget = false
     self.isFollowed = false
+    self.frameColors = nil
     if self.creature then
         self.creature:hideStaticSquare()
     end
