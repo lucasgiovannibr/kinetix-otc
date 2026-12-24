@@ -105,6 +105,7 @@ local function has(text, part, label)
 end
 local function buttonCount() return C:findWidget('#panelBotons'):getChildCount() end
 
+local openingPlaces, watchingPlaces
 local steps = {}
 local function step(fn) steps[#steps + 1] = fn end
 
@@ -565,11 +566,27 @@ step(function()
         eq(C.baseWidth, 450, 'width back')
         eq(C.contentHeight, 400, 'height back')
     end)
+    -- every place the window has from the opening on, polled each frame until the next step
+    local window = ui()
+    openingPlaces = { window:getX() .. ',' .. window:getY() }
+    local function watch()
+        if window:isDestroyed() or window ~= ui() then return end
+        local place = window:getX() .. ',' .. window:getY()
+        if place ~= openingPlaces[#openingPlaces] then openingPlaces[#openingPlaces + 1] = place end
+        if watchingPlaces then scheduleEvent(watch, 1) end
+    end
+    watchingPlaces = true
+    watch()
+    addEvent(watch)
 end)
 
 step(function()
     test('the window comes back where it was left', function()
         eq(ui():getX() .. ',' .. ui():getY(), '100,120', 'position back')
+    end)
+    test('the window never shows in another place when it opens', function()
+        watchingPlaces = false
+        eq(table.concat(openingPlaces, ' > '), '100,120', 'places since the opening')
     end)
     test('resized dialog lays out its parts', function()
         eq(frameRect().width .. 'x' .. frameRect().height, '450x445', 'frame')
@@ -1047,6 +1064,21 @@ end)
 step(function()
     test('a click inside the trade area keeps the frame', function()
         eq(frameShown(), true, 'still shown')
+        -- buttons watched while the trade has the focus: inside keeps it, outside releases it at once
+        local realPressed, realPosition = g_mouse.isPressed, g_window.getMousePosition
+        local r = C:findWidget('#tradePanel'):getRect()
+        g_mouse.isPressed = function(button) return button == MouseLeftButton end
+        g_window.getMousePosition = function() return { x = r.x + 20, y = r.y + 20 } end
+        C:checkTradeClick()
+        local inside = frameShown()
+        g_window.getMousePosition = function() return { x = r.x - 60, y = r.y + 20 } end
+        C:checkTradeClick()
+        local outside = frameShown()
+        g_mouse.isPressed, g_window.getMousePosition = realPressed, realPosition
+        eq(inside, true, 'press inside')
+        eq(outside, false, 'press outside')
+        eq(C.tradeClickEvent, nil, 'nothing watched without the focus')
+        focusChain(C:findWidget('#amountInput'))
     end)
     focusChain(C:findWidget('.inputConsole'))
 end)

@@ -715,9 +715,38 @@ local TRADE_FOCUS_FIELDS = { "#tradeSearchInput", "#amountInput" }
 -- or amount field taking the active focus calls onTradeRequestTakeFocus; ESC in them calls
 -- onTradeRequestReleaseFocus. While it has the focus a TClickAreaEventFilter watches every mouse press,
 -- release and double click of the application: inside the trade area it keeps the focus, outside it
--- releases it. The engine has no global mouse hook for Lua, so here the focus is kept while the focused
--- chain stays inside the trade panel (a mouse press focuses the clicked widget and its parents) and is
--- released when it leaves the panel or the dialog loses the focus (a click elsewhere).
+-- releases it. The engine has no global mouse hook for Lua, so while the trade has the focus the mouse
+-- buttons are watched (watchTradeClicks); the focus also goes when the focused chain leaves the panel.
+local TRADE_CLICK_INTERVAL = 20
+local TRADE_CLICK_BUTTONS = { MouseLeftButton, MouseRightButton, MouseMidButton }
+
+function controllerNpcTrader:stopTradeClickWatch()
+    removeEvent(self.tradeClickEvent)
+    self.tradeClickEvent = nil
+end
+
+function controllerNpcTrader:checkTradeClick()
+    local panel = self.tradeHasFocus and self.ui and not self.ui:isDestroyed() and self:findWidget("#tradePanel")
+    if not panel then
+        self:stopTradeClickWatch()
+        return
+    end
+    for _, button in ipairs(TRADE_CLICK_BUTTONS) do
+        if g_mouse.isPressed(button) then
+            if not panel:containsPoint(g_window.getMousePosition()) then
+                self:releaseTradeFocus()
+            end
+            return
+        end
+    end
+end
+
+function controllerNpcTrader:watchTradeClicks()
+    if not self.tradeClickEvent then
+        self.tradeClickEvent = cycleEvent(function() self:checkTradeClick() end, TRADE_CLICK_INTERVAL)
+    end
+end
+
 function controllerNpcTrader:updateTradeFocus()
     local focused = false
     if self.isTradeOpen and self.ui and not self.ui:isDestroyed() then
@@ -734,6 +763,11 @@ function controllerNpcTrader:updateTradeFocus()
         end
     end
     self.tradeHasFocus = focused
+    if focused then
+        self:watchTradeClicks()
+    else
+        self:stopTradeClickWatch()
+    end
     local frame = self:findWidget("#tradeFocusFrame")
     if frame then
         frame:setVisible(focused)

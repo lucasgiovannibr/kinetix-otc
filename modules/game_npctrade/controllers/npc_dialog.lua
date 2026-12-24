@@ -225,9 +225,9 @@ function controllerNpcTrader:saveDialogSettings()
     g_settings.setNode(SETTINGS_KEY, node)
 end
 
--- Puts the window on lockedPosition. The HTML engine applies placement="center" in a task queue that
--- can run after the window was moved (in game the queue is longer than in the offline tests): every
--- time the window leaves its place without a drag, it is put back.
+-- Puts the window on lockedPosition. The HTML engine applies the placement in a task queue that runs after
+-- the window was moved: with placement="center" the window showed for a moment in the centre. So the place
+-- becomes the placement itself (top left corner plus margins) and the late task finds the same position.
 function controllerNpcTrader:moveToLockedPosition()
     local window = self.ui
     local pos = self.lockedPosition
@@ -241,6 +241,13 @@ function controllerNpcTrader:moveToLockedPosition()
     local now = window:getPosition()
     if now.x ~= pos.x or now.y ~= pos.y then
         self.lockedPosition = { x = now.x, y = now.y }
+    end
+    local parent = window:getParent()
+    local area = parent and parent:getPaddingRect()
+    if area then
+        window:setMarginLeft(now.x - area.x)
+        window:setMarginTop(now.y - area.y)
+        window:setPlacement("top-left")
     end
 end
 
@@ -275,6 +282,7 @@ function controllerNpcTrader:onDialogDropped()
     if self.ui then
         local pos = self.ui:getPosition()
         self.lockedPosition = { x = pos.x, y = pos.y }
+        self:moveToLockedPosition()
     end
     self.positionChanged = true
     self:saveDialogSettings()
@@ -293,8 +301,8 @@ function controllerNpcTrader:applySavedPosition()
     end
     self.positionChanged = true
     self.lockedPosition = { x = pos.x, y = pos.y }
-    -- the HTML layout centres the window (placement="center") after loading; watchLockedPosition
-    -- puts it back whenever that happens, this is the first move
+    -- before the first frame; once more after the layout, when the window has its size
+    self:moveToLockedPosition()
     addEvent(function()
         if window == self.ui then
             self:moveToLockedPosition()
